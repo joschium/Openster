@@ -37,7 +37,13 @@ button{background:#1f1d1b;color:#fff;font-weight:700}
 #dgbox[open] summary::after{transform:rotate(90deg)}
 #dgbox small{display:block;font-weight:400;color:#6d665c}}
 @media screen{.page:not(.back){display:none}.back{direction:ltr}}
-.card{background:linear-gradient(#000,#000) left top/8px 1px,linear-gradient(#000,#000) left top/1px 8px,linear-gradient(#000,#000) right top/8px 1px,linear-gradient(#000,#000) right top/1px 8px,linear-gradient(#000,#000) left bottom/8px 1px,linear-gradient(#000,#000) left bottom/1px 8px,linear-gradient(#000,#000) right bottom/8px 1px,linear-gradient(#000,#000) right bottom/1px 8px;background-repeat:no-repeat}
+@media screen{.card{box-shadow:inset 0 0 0 1px #e5ded1}}
+@media screen{#pickbox,#setbox{background:#fff;border:1px solid #cfc6b6;border-radius:14px;margin:8px 0;padding:0 14px}
+#pickbox summary,#setbox summary{padding:14px 0;font-weight:600}
+#lists,#sets{max-height:45vh;overflow:auto}
+#ui #lists button,#ui .row button{background:#f4efe6;color:#1f1d1b;border:0;text-align:left;margin:0 0 8px}
+.row{display:flex;gap:8px}
+#ui .row .del{width:auto}}
 </style>
 </head>
 <body>
@@ -45,6 +51,8 @@ button{background:#1f1d1b;color:#fff;font-weight:700}
 <a href="./">‹ Zurück</a>
 <h1>Karten erstellen</h1>
 <p>Füge den Link einer eigenen Playlist ein (in Spotify: Teilen → Link kopieren).</p>
+<details id="pickbox"><summary>Meine Playlists</summary><div id="lists"></div></details>
+<details id="setbox" hidden><summary>Gespeicherte Karten</summary><div id="sets"></div></details>
 <input id="link" autocomplete="off" placeholder="Playlist-Link" aria-label="Playlist-Link">
 <details id="dgbox">
 <summary><span>Jahreszahlen prüfen (empfohlen)<small id="dgstate"></small></span></summary>
@@ -53,6 +61,7 @@ button{background:#1f1d1b;color:#fff;font-weight:700}
 <input id="dg" placeholder="Discogs-Token (leer = ohne Prüfung)" aria-label="Discogs-Token">
 </details>
 <button id="go">Karten erzeugen</button>
+<button id="save" hidden>Karten speichern</button>
 <button id="print" hidden>PDF drucken oder sichern</button>
 <p id="msg" role="status"></p>
 <button id="stop" hidden>Prüfung abbrechen</button>
@@ -108,8 +117,80 @@ async function dgYear(t){
 
 async function get(path){
   const r=await fetch('https://api.spotify.com/v1/'+path,{headers:{Authorization:'Bearer '+access}});
-  if(!r.ok)throw Error('Die Songs konnten nicht geladen werden (Spotify-Fehler '+r.status+').');
+  if(!r.ok)throw Error('Daten konnten nicht geladen werden (Spotify-Fehler '+r.status+').');
   return r.json();
+}
+
+let saved=null,listName='';
+const sets=()=>{try{return JSON.parse(localStorage.sets||'[]')}catch(e){return []}};
+
+function render(cards){
+  $('out').innerHTML='';
+  const out=[];
+  for(let i=0;i<cards.length;i+=12){
+    const front=el($('out'),'div','page'),back=el($('out'),'div','page back');
+    for(const d of cards.slice(i,i+12)){
+      el(front,'div','card').qr=new QRCode(document.createElement('div'),{text:d.id,correctLevel:QRCode.CorrectLevel.M})._oQRCode;
+      const c=el(back,'div','card');
+      c.dataset.id=d.id;
+      const a=el(c,'span','',d.artist),year=el(c,'b','',d.year),name=el(c,'em','',d.title);
+      for(const e of [a,year,name])e.contentEditable=true;
+      out.push({c,year});
+    }
+  }
+  $('print').hidden=$('hint').hidden=$('save').hidden=!cards.length;
+  return out;
+}
+
+function store(){
+  const cards=[...document.querySelectorAll('.back .card')].map(c=>({id:c.dataset.id,artist:c.querySelector('span').textContent,year:c.querySelector('b').textContent,title:c.querySelector('em').textContent}));
+  if(!cards.length)return;
+  const all=sets().filter(x=>x.key!=saved);
+  saved=saved||Date.now();
+  try{
+    localStorage.sets=JSON.stringify([{key:saved,name:listName||'Karten',cards},...all]);
+    showSets();
+  }catch(e){say('Speichern nicht möglich, der Speicher ist voll.')}
+}
+
+function showSets(){
+  const box=$('sets');
+  box.innerHTML='';
+  $('setbox').hidden=!sets().length;
+  for(const x of sets()){
+    const row=el(box,'div','row');
+    el(row,'button','',`${x.name} (${x.cards.length}, ${new Date(x.key).toLocaleDateString('de-DE')})`).onclick=()=>{
+      stopped=true;saved=x.key;listName=x.name;pdf=null;render(x.cards);say('Gespeicherte Karten geladen.');$('setbox').open=false;
+    };
+    const del=el(row,'button','del','×');
+    del.onclick=()=>{
+      if(del.textContent=='×')return del.textContent='Löschen?';
+      localStorage.sets=JSON.stringify(sets().filter(y=>y.key!=x.key));
+      if(saved==x.key)saved=null;
+      showSets();
+    };
+  }
+}
+
+async function showPlaylists(){
+  const box=$('lists');
+  if(!$('pickbox').open||box.childElementCount)return;
+  try{
+    if(!await connect())return;
+    box.textContent='Lädt …';
+    const me=(await get('me')).id,all=[];
+    for(let offset=0;;offset+=50){
+      const d=await get('me/playlists?limit=50&offset='+offset);
+      all.push(...d.items.filter(x=>x&&(x.owner.id==me||x.collaborative)));
+      if(!d.next)break;
+    }
+    box.textContent=all.length?'':'Keine eigenen Playlists gefunden.';
+    for(const x of all)el(box,'button','',x.name).onclick=()=>{
+      $('pickbox').open=false;
+      $('link').value='https://open.spotify.com/playlist/'+x.id;
+      start();
+    };
+  }catch(e){box.textContent='';say(e.message)}
 }
 
 async function build(id,isAlbum){
@@ -135,26 +216,18 @@ async function build(id,isAlbum){
     say(songs.length+' Songs geladen …');
     if(!d.next)break;
   }
-  $('out').innerHTML='';
-  $('print').hidden=true;
-  $('hint').hidden=true;
   if(!songs.length)throw Error('Keine Songs erhalten. '+OWN);
-  const checks=[];
-  for(let i=0;i<songs.length;i+=12){
-    const group=songs.slice(i,i+12);
-    const front=el($('out'),'div','page'),back=el($('out'),'div','page back');
-    for(const t of group){
-      el(front,'div','card').qr=new QRCode(document.createElement('div'),{text:t.id,correctLevel:QRCode.CorrectLevel.M})._oQRCode;
-      const c=el(back,'div','card');
-      el(c,'span','',t.artists.map(a=>a.name).join(', ')).contentEditable=true;
-      const year=el(c,'b','',(t.album.release_date||'').slice(0,4));
-      year.contentEditable=true;
-      checks.push({t,c,year});
-      const name=el(c,'em','',t.name.replace(/\s+-\s+[^-]*\b(remaster(ed)?|version|edit|mix|mono|stereo)\b.*$/i,'').replace(/\s*[([][^)\]]*\b(remaster(ed)?|version|edit|mix|mono|stereo)\b[^)\]]*[)\]]/ig,''));
-      name.textContent=name.textContent.replace(/\s*[([](feat\.?|ft\.|featuring)\s[^)\]]*[)\]]/ig,'').replace(/\s+(-\s+)?(feat\.|ft\.|featuring)\s.*$/i,'');
-      name.contentEditable=true;
-    }
-  }
+  saved=null;
+  const checks=render(songs.map(t=>({
+    id:t.id,
+    artist:t.artists.map(a=>a.name).join(', '),
+    year:(t.album.release_date||'').slice(0,4),
+    title:t.name
+      .replace(/\s+-\s+[^-]*\b(remaster(ed)?|version|edit|mix|mono|stereo)\b.*$/i,'')
+      .replace(/\s*[([][^)\]]*\b(remaster(ed)?|version|edit|mix|mono|stereo)\b[^)\]]*[)\]]/ig,'')
+      .replace(/\s*[([](feat\.?|ft\.|featuring)\s[^)\]]*[)\]]/ig,'')
+      .replace(/\s+(-\s+)?(feat\.|ft\.|featuring)\s.*$/i,'')
+  }))).map((x,i)=>({...x,t:songs[i]}));
   let n=0,open=0;
   stopped=false;
   $('print').hidden=$('hint').hidden=!songs.length;
@@ -201,13 +274,18 @@ async function start(){
   $('go').disabled=true;
   pdf=null;
   try{
-    if(await connect()){say('Lädt …');await build(id,isAlbum)}
+    if(await connect()){say('Lädt …');listName=await get((isAlbum?'albums/':'playlists/')+id).then(x=>x.name).catch(()=>'');
+      await build(id,isAlbum)}
   }catch(e){say(e.message)}
   $('go').disabled=false;
   $('stop').hidden=true;
 }
 
 $('go').onclick=start;
+$('pickbox').ontoggle=showPlaylists;
+$('save').onclick=()=>{store();say('Gespeichert. Änderungen werden ab jetzt mitgespeichert.')};
+for(const type of ['input','click'])$('out').addEventListener(type,()=>{if(saved)store()});
+showSets();
 let pdf;
 $('out').addEventListener('input',e=>{
   pdf=null;
@@ -263,8 +341,11 @@ function makePdf(){
       else{
         drawDisc(doc,card.qr,x+30,y+30);
       }
-      doc.setDrawColor(0);doc.setLineWidth(.15);
-      for(const px of [x,x+60])for(const py of [y,y+60]){doc.line(px-1.5,py,px+1.5,py);doc.line(px,py-1.5,px,py+1.5)}
+      if(!back){
+      doc.setDrawColor(170);doc.setLineWidth(.1);
+      for(const px of [x,x+60])for(const py of [y,y+60]){doc.line(px-1,py,px+1,py);doc.line(px,py-1,px,py+1)}
+      doc.setDrawColor(0);
+      }
     });
   });
   return new File([doc.output('blob')],'openster-karten.pdf',{type:'application/pdf'});
