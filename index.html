@@ -156,47 +156,48 @@ async function loadTargets(){
 const refresh=()=>{if(!document.hidden&&localStorage.refresh)loadTargets().catch(()=>{})};
 document.addEventListener('visibilitychange',refresh);
 
+let snap; // zuletzt bekannter Song und Stelle
 $('target').onchange=async()=>{
   if($('toggle').hidden)return;
+  const toPhone=!$('target').value;
   try{
+    const st=await api('').catch(()=>null);
+    const song=sessionStorage.song;
+    if(st&&st.item&&st.item.id==song&&(st.progress_ms>3000||!snap))snap={uri:st.item.uri,pos:st.progress_ms};
     let id=$('target').value;
-    if(!id){
+    if(toPhone){
       const phones=(await api('/devices')).devices.filter(x=>x.type=='Smartphone');
       const d=phones.find(x=>x.name==localStorage.phone)||(phones.length==1?phones[0]:null);
-      if(!d){
-        wantPhone=true;
-        $('open').hidden=false;
-        throw Error('Dein Handy ist nicht bereit. Tippe auf „Spotify öffnen“ und komm dann zurück.');
-      }
+      if(!d)throw Error('nicht gefunden');
       id=d.id;
     }
-    const st=await api('').catch(()=>null);
-    try{await api('','PUT',{device_ids:[id],play:playing})}
-    catch(e){
-      // Ersatzweg: denselben Song an derselben Stelle auf dem neuen Gerät starten
-      if(!st||!st.item)throw e;
-      await new Promise(w=>setTimeout(w,800));
-      await api('/play?device_id='+id,'PUT',{uris:[st.item.uri],position_ms:st.progress_ms});
+    const start=async()=>{
+      await api('/play?device_id='+id,'PUT',{uris:[snap.uri],position_ms:snap.pos});
       if(!playing)await api('/pause?device_id='+id,'PUT');
-    }
+    };
+    if(toPhone&&snap)await start();
+    else try{await api('','PUT',{device_ids:[id],play:playing})}
+    catch(e){if(!snap)throw e;await start()}
     device=id;
     sessionStorage.device=id;
     current=$('target').value;
+    snap=null;
     $('open').hidden=true;
     say('');
   }catch(e){
-    const toPhone=!$('target').value;
     $('target').value=current;
     if(toPhone){
       wantPhone=true;
       $('open').hidden=false;
-      say('Wechsel aufs Handy nicht möglich ('+e.message+'). Tippe auf „Spotify öffnen“, spiele dort kurz weiter und komm zurück.');
+      say('Dein Handy ist nicht bereit. Tippe auf „Spotify öffnen“ und komm dann zurück.');
     }else say(e.message);
   }
 };
 
 async function play(id){
   pending=null;$('open').hidden=true;say('');
+  sessionStorage.song=id;
+  snap=null;
   const other=current=$('target').value;
   wantPhone=false;
   if(other){
