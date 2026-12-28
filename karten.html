@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Blindplay Karten</title>
+<title>Openster Karten</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
 @page{size:A4 portrait;margin:10mm}
@@ -30,7 +31,6 @@ button{background:#24145c;color:#fff;font-weight:700}
 <div id="ui">
 <a href="./">‹ Zurück</a>
 <h1>Karten erstellen</h1>
-<p id="app" hidden>Zum Drucken die Karten in Safari erzeugen: <a id="safari">In Safari öffnen</a></p>
 <p>Füge den Link einer eigenen Playlist ein (in Spotify: Teilen → Link kopieren).</p>
 <input id="link" placeholder="Playlist-Link" aria-label="Playlist-Link">
 <details id="dgbox">
@@ -40,9 +40,9 @@ button{background:#24145c;color:#fff;font-weight:700}
 <input id="dg" placeholder="Discogs-Token (leer = ohne Prüfung)" aria-label="Discogs-Token">
 </details>
 <button id="go">Karten erzeugen</button>
-<button id="print" hidden>Drucken oder als PDF sichern</button>
+<button id="print" hidden>PDF drucken oder sichern</button>
 <p id="msg" role="status"></p>
-<p>Jahreszahlen kannst du antippen und ändern. Beidseitig drucken, an der langen Kante spiegeln, 100 % Größe.</p>
+<p>Interpret, Titel und Jahr kannst du antippen und ändern. Beidseitig drucken, an der langen Kante spiegeln, 100 % Größe.</p>
 </div>
 <div id="out"></div>
 <script>
@@ -115,11 +115,12 @@ async function build(id){
       f.innerHTML='<svg viewBox="-28 -28 56 56" aria-hidden="true"><circle r="27.4" stroke-width="1.2"/><circle r="25.6" stroke-width=".3"/><circle r="24.2" stroke-width=".3"/></svg>';
       new QRCode(f,{text:'spotify:track:'+t.id,width:300,height:300});
       const c=el(back,'div','card');
-      el(c,'span','',t.artists.map(a=>a.name).join(', '));
+      el(c,'span','',t.artists.map(a=>a.name).join(', ')).contentEditable=true;
       const year=el(c,'b','',(t.album.release_date||'').slice(0,4));
       year.contentEditable=true;
       checks.push({t,c,year});
-      el(c,'em','',t.name.replace(/\s+-\s+[^-]*\b(remaster(ed)?|version|edit|mix|mono|stereo)\b.*$/i,'').replace(/\s*[([][^)\]]*\b(remaster(ed)?|version|edit|mix|mono|stereo)\b[^)\]]*[)\]]/ig,''));
+      const name=el(c,'em','',t.name.replace(/\s+-\s+[^-]*\b(remaster(ed)?|version|edit|mix|mono|stereo)\b.*$/i,'').replace(/\s*[([][^)\]]*\b(remaster(ed)?|version|edit|mix|mono|stereo)\b[^)\]]*[)\]]/ig,''));
+      name.contentEditable=true;
     }
   }
   let n=0,open=0;
@@ -158,6 +159,7 @@ async function start(){
   localStorage.playlist=$('link').value;
   localStorage.discogs=$('dg').value.trim();
   $('go').disabled=true;
+  pdf=null;
   try{
     if(await connect()){say('Lädt …');await build(id)}
   }catch(e){say(e.message)}
@@ -165,15 +167,64 @@ async function start(){
 }
 
 $('go').onclick=start;
-$('print').onclick=()=>print();
+let pdf;
+$('out').addEventListener('input',()=>{pdf=null});
+$('out').addEventListener('click',()=>{pdf=null});
+
+function backImage(card){
+  const c=document.createElement('canvas');c.width=c.height=600;
+  const g=c.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,0,600,600);
+  g.fillStyle='#000';g.textAlign='center';g.textBaseline='middle';
+  const wrap=(text,font,y,step,up)=>{
+    g.font=font;
+    const lines=[''];
+    for(const w of text.split(' ')){
+      const n=(lines.at(-1)+' '+w).trim();
+      if(g.measureText(n).width>520&&lines.at(-1))lines.push(w);else lines[lines.length-1]=n;
+    }
+    lines.slice(0,3).forEach((l,i,a)=>g.fillText(l,300,y+(i-(up?a.length-1:0))*step,540));
+  };
+  const txt=q=>card.querySelector(q).textContent.trim();
+  wrap(txt('span'),'38px sans-serif',180,46,true);
+  wrap(txt('b'),'bold 130px sans-serif',300,130);
+  wrap(txt('em'),'italic 38px sans-serif',420,46);
+  return c.toDataURL('image/jpeg',.92);
+}
+
+function makePdf(){
+  const doc=new jspdf.jsPDF({unit:'mm',format:'a4',compress:true});
+  [...$('out').children].forEach((page,p)=>{
+    if(p)doc.addPage();
+    const back=page.classList.contains('back');
+    [...page.children].forEach((card,i)=>{
+      const x=15+60*(back?2-i%3:i%3),y=28.5+60*Math.floor(i/3);
+      if(back)doc.addImage(backImage(card),'JPEG',x+1,y+1,58,58);
+      else{
+        doc.setLineDashPattern([],0);
+        for(const [r,w] of [[27.4,1.2],[25.6,.3],[24.2,.3]]){doc.setLineWidth(w);doc.circle(x+30,y+30,r)}
+        doc.addImage(card.querySelector('canvas').toDataURL('image/png'),'PNG',x+14,y+14,32,32,undefined,'FAST');
+      }
+      doc.setDrawColor(150);doc.setLineWidth(.2);doc.setLineDashPattern([1,1],0);doc.rect(x,y,60,60);doc.setDrawColor(0);
+    });
+  });
+  return new File([doc.output('blob')],'openster-karten.pdf',{type:'application/pdf'});
+}
+
+$('print').onclick=async()=>{
+  try{
+    pdf=pdf||makePdf();
+    if(navigator.canShare&&navigator.canShare({files:[pdf]}))await navigator.share({files:[pdf]});
+    else{
+      const a=document.createElement('a');a.href=URL.createObjectURL(pdf);a.download=pdf.name;a.click();
+    }
+  }catch(e){
+    if(e.name=='NotAllowedError')say('PDF ist fertig. Tippe nochmal auf den Button.');
+    else if(e.name!='AbortError')say('PDF-Fehler: '+e.message);
+  }
+};
 $('link').value=localStorage.playlist||'';
 $('dg').value=localStorage.discogs||'';
-$('app').hidden=!navigator.standalone;
-if(location.hash.startsWith('#p='))$('link').value='https://open.spotify.com/playlist/'+location.hash.slice(3);
-$('safari').onclick=()=>{
-  const id=($('link').value.match(/playlist[\/:]([A-Za-z0-9]{22})/)||[])[1];
-  $('safari').href='x-safari-'+location.origin+location.pathname+(id?'#p='+id:'');
-};
 </script>
 </body>
 </html>
