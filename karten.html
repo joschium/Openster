@@ -48,6 +48,7 @@ button{background:#1f1d1b;color:#fff;font-weight:700}
 .card small a{color:#7a5310}
 @media screen{#linkbox{margin:4px 0 8px}#linkbox summary{padding:8px 2px;font-size:14px;color:#6d665c}}
 .card small.ok{margin-top:6px;padding:4px 10px;border:1px solid #000;border-radius:20px;background:#fff;cursor:pointer}
+.card small.ok a{display:block;margin:-4px -10px;padding:4px 10px;color:#000;text-decoration:none}
 </style>
 </head>
 <body>
@@ -246,10 +247,10 @@ async function check(){
     if(typeof found!='number'||found<old){
       c.classList.add('warn');open++;
       if(typeof found=='number'){
-        const hint=el(c,'small','',source+': '+found+' (antippen)');
+        const hint=el(c,'small','ok',source+': '+found+' übernehmen');
         hint.onclick=()=>{year.textContent=found;c.querySelectorAll('small').forEach(x=>x.remove());c.classList.remove('warn')};
       }else{
-        const link=el(el(c,'small'),'a','',(found||'Nichts gefunden')+' · Googeln');
+        const link=el(el(c,'small','ok'),'a','',(found||'Nichts gefunden')+' · Googeln');
         link.href='https://www.google.com/search?q='+encodeURIComponent(t.artists[0].name+' '+clean(t.name)+' Erscheinungsjahr');
         link.target='_blank';link.rel='noopener';
       }
