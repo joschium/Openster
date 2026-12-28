@@ -44,23 +44,27 @@ button{background:#1f1d1b;color:#fff;font-weight:700}
 #ui #lists button,#ui .row button{background:#f4efe6;color:#1f1d1b;border:0;text-align:left;margin:0 0 8px}
 .row{display:flex;gap:8px}
 #ui .row .del{width:auto}}
+.card small a{color:#7a5310}
+@media screen{#linkbox{margin:4px 0 8px}#linkbox summary{padding:8px 2px;font-size:14px;color:#6d665c}}
 </style>
 </head>
 <body>
 <div id="ui">
 <a href="./">‹ Zurück</a>
 <h1>Karten erstellen</h1>
-<p>Füge den Link einer eigenen Playlist ein (in Spotify: Teilen → Link kopieren).</p>
+<p>Wähle eine deiner Playlists.</p>
 <details id="pickbox"><summary>Meine Playlists</summary><div id="lists"></div></details>
-<details id="setbox" hidden><summary>Gespeicherte Karten</summary><div id="sets"></div></details>
+<details id="linkbox"><summary>Per Link einfügen</summary>
 <input id="link" autocomplete="off" placeholder="Playlist-Link" aria-label="Playlist-Link">
+<button id="go">Karten erzeugen</button>
+</details>
+<details id="setbox" hidden><summary>Gespeicherte Karten</summary><div id="sets"></div></details>
 <details id="dgbox">
 <summary><span>Jahreszahlen prüfen (empfohlen)<small id="dgstate"></small></span></summary>
 <p>Spotify zeigt bei Best-ofs oder Remasters oft ein zu spätes Jahr. Die Datenbank Discogs kann das frühere vorschlagen. Dafür braucht die App einen Token (eine Art Passwort, nicht weitergeben):</p>
 <ol><li>Konto auf discogs.com anlegen</li><li><a href="https://www.discogs.com/settings/developers" target="_blank">Einstellungen</a> öffnen, „Generate new token“ antippen</li><li>Token hier einfügen</li></ol>
 <input id="dg" placeholder="Discogs-Token (leer = ohne Prüfung)" aria-label="Discogs-Token">
 </details>
-<button id="go">Karten erzeugen</button>
 <button id="save" hidden>Karten speichern</button>
 <button id="print" hidden>PDF drucken oder sichern</button>
 <p id="msg" role="status"></p>
@@ -103,16 +107,31 @@ async function dgYear(t){
   const token=localStorage.discogs;
   if(!token)return 'kein Token';
   try{
+   for(const type of ['master','release']){
     let r;
     for(let i=0;i<3;i++){
       if(i)await new Promise(w=>setTimeout(w,20000));
-      r=await fetch('https://api.discogs.com/database/search?'+new URLSearchParams({type:'master',artist:t.artists[0].name,track:clean(t.name),per_page:50,token}));
+      r=await fetch('https://api.discogs.com/database/search?'+new URLSearchParams({type,artist:t.artists[0].name,track:clean(t.name),per_page:50,token}));
       if(r.status!=429)break;
     }
     if(!r.ok)return 'Fehler '+r.status;
     const years=(await r.json()).results.map(x=>parseInt(x.year)).filter(y=>y>1900);
-    return years.length?Math.min(...years):null;
+    if(years.length)return Math.min(...years);
+    await new Promise(w=>setTimeout(w,1100));
+   }
+   return null;
   }catch(e){return 'Verbindungsfehler'}
+}
+
+async function mbYear(t){
+  const q=x=>'"'+x.replace(/["\\]/g,' ')+'"',title=clean(t.name);
+  try{
+    await new Promise(w=>setTimeout(w,1100));
+    const r=await fetch('https://musicbrainz.org/ws/2/recording?fmt=json&limit=100&query='+encodeURIComponent(`recording:${q(title)} AND artist:${q(t.artists[0].name)}`));
+    if(!r.ok)return null;
+    const years=(await r.json()).recordings.filter(x=>x.score>=90&&norm(clean(x.title))==norm(title)).map(x=>parseInt(x['first-release-date'])).filter(y=>y>1900);
+    return years.length?Math.min(...years):null;
+  }catch(e){return null}
 }
 
 async function get(path){
@@ -236,26 +255,23 @@ async function build(id,isAlbum){
     say(`Prüfe Jahr ${++n} von ${checks.length} …`);
     const old=+year.textContent||9999;
     if(stopped||!localStorage.discogs)break;
-    const results=[['Discogs',await dgYear(t)]];
-    if(c.dataset.edited)continue;
-    let mark=false;
-    for(const [source,found] of results){
-      const early=typeof found=='number'&&found<old;
-      if(!early&&typeof found=='number')continue;
-      const hint=el(c,'small','',source+': '+(early?found+' (antippen)':found||'kein Treffer'));
-      mark=true;
-      if(source=='Discogs'&&typeof found=='string'){
-        hint.textContent+=' (neu versuchen)';
-        hint.onclick=async()=>{
-          hint.textContent='lädt …';
-          const y=await dgYear(t);
-          hint.textContent='Discogs: '+(y||'kein Treffer')+(typeof y=='number'?' (antippen)':typeof y=='string'?' (neu versuchen)':'');
-          if(typeof y=='number')hint.onclick=()=>{year.textContent=y;hint.remove();c.classList.remove('warn')};
-        };
-      }
-      if(early)hint.onclick=()=>{year.textContent=found;c.querySelectorAll('small').forEach(x=>x.remove());c.classList.remove('warn')};
+    let found=await dgYear(t),source='Discogs';
+    if(typeof found!='number'){
+      const mb=await mbYear(t);
+      if(mb){found=mb;source='MusicBrainz'}
     }
-    if(mark){c.classList.add('warn');open++}
+    if(c.dataset.edited)continue;
+    if(typeof found!='number'||found<old){
+      c.classList.add('warn');open++;
+      if(typeof found=='number'){
+        const hint=el(c,'small','',source+': '+found+' (antippen)');
+        hint.onclick=()=>{year.textContent=found;c.querySelectorAll('small').forEach(x=>x.remove());c.classList.remove('warn')};
+      }else{
+        const link=el(el(c,'small'),'a','',(found||'Nichts gefunden')+' · Googeln');
+        link.href='https://www.google.com/search?q='+encodeURIComponent(t.artists[0].name+' '+clean(t.name)+' Erscheinungsjahr');
+        link.target='_blank';link.rel='noopener';
+      }
+    }
     await new Promise(r=>setTimeout(r,1200));
   }
   $('stop').hidden=true;
@@ -286,6 +302,7 @@ $('pickbox').ontoggle=showPlaylists;
 $('save').onclick=()=>{store();say('Gespeichert. Änderungen werden ab jetzt mitgespeichert.')};
 for(const type of ['input','click'])$('out').addEventListener(type,()=>{if(saved)store()});
 showSets();
+if(localStorage.refresh&&(localStorage.scopes||'').includes('playlist-read-private'))$('pickbox').open=true;
 let pdf;
 $('out').addEventListener('input',e=>{
   pdf=null;
@@ -365,6 +382,7 @@ $('print').onclick=async()=>{
 };
 localStorage.removeItem('playlist');
 $('link').value=sessionStorage.link||'';
+if($('link').value)$('linkbox').open=true;
 sessionStorage.removeItem('link');
 let used=false,stopped=false;
 $('stop').onclick=()=>{stopped=true;$('stop').hidden=true;say('Wird abgebrochen …')};
