@@ -403,7 +403,7 @@ function makePdf(){
       }
     });
   });
-  return new File([doc.output('blob')],'openster-karten.pdf',{type:'application/pdf'});
+  return new File([doc.output('blob')],'Openster '+(listName.replace(/[\\/:*?"<>|]/g,' ').replace(/\s+/g,' ').trim().slice(0,60)||'Karten')+'.pdf',{type:'application/pdf'});
 }
 
 $('print').onclick=async()=>{
