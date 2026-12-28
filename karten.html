@@ -36,6 +36,7 @@ button{background:#1f1d1b;color:#fff;font-weight:700}
 #dgbox summary::after{content:"›";font-size:28px;line-height:1;color:#7a5310;transition:transform .2s}
 #dgbox[open] summary::after{transform:rotate(90deg)}
 #dgbox small{display:block;font-weight:400;color:#6d665c}}
+@media screen{.page:not(.back){display:none}.back{direction:ltr}}
 </style>
 </head>
 <body>
@@ -54,7 +55,7 @@ button{background:#1f1d1b;color:#fff;font-weight:700}
 <button id="print" hidden>PDF drucken oder sichern</button>
 <p id="msg" role="status"></p>
 <button id="stop" hidden>Prüfung abbrechen</button>
-<p id="hint" hidden>Interpret, Titel und Jahr kannst du antippen und ändern. Beidseitig drucken, an der langen Kante spiegeln, 100 % Größe.</p>
+<p id="hint" hidden><b>Vorschau der Rückseiten.</b> Die QR-Codes kommen im PDF auf die andere Seite jeder Karte. Interpret, Titel und Jahr kannst du antippen und ändern. Beidseitig drucken, an der langen Kante spiegeln, 100 % Größe.</p>
 </div>
 <div id="out"></div>
 <script>
