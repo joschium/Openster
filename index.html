@@ -127,6 +127,21 @@ document.addEventListener('visibilitychange',()=>{
   setTimeout(()=>play(id).catch(e=>say(e.message)),1000);
 });
 
+let current='';
+let wantPhone=false;
+function showDevice(d){
+  const sel=$('target');
+  current=d.type=='Smartphone'&&(!localStorage.phone||d.name==localStorage.phone)?'':d.id;
+  if(current&&![...sel.options].some(o=>o.value==current))sel.add(new Option(d.name,current));
+  sel.value=current;
+  sel.hidden=sel.options.length<2;
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden||!wantPhone)return;
+  wantPhone=false;
+  setTimeout(()=>{$('target').value='';$('target').onchange()},1500);
+});
+
 async function loadTargets(){
   const sel=$('target'),chosen=sel.value,name=sel.selectedOptions[0].text;
   const list=(await api('/devices')).devices.filter(x=>x.id&&!(x.type=='Smartphone'&&x.name==localStorage.phone));
@@ -145,19 +160,29 @@ $('target').onchange=async()=>{
     if(!id){
       const phones=(await api('/devices')).devices.filter(x=>x.type=='Smartphone');
       const d=phones.find(x=>x.name==localStorage.phone)||(phones.length==1?phones[0]:null);
-      if(!d)throw Error('Dein Handy ist nicht bereit. Öffne Spotify kurz und wähle es erneut.');
+      if(!d){
+        wantPhone=true;
+        $('open').hidden=false;
+        throw Error('Dein Handy ist nicht bereit. Tippe auf „Spotify öffnen“ und komm dann zurück.');
+      }
       id=d.id;
     }
     await api('','PUT',{device_ids:[id],play:playing});
     device=id;
     sessionStorage.device=id;
+    current=$('target').value;
+    $('open').hidden=true;
     say('');
-  }catch(e){say(e.message)}
+  }catch(e){
+    $('target').value=current;
+    say(e.message);
+  }
 };
 
 async function play(id){
   pending=null;$('open').hidden=true;say('');
-  const other=$('target').value;
+  const other=current=$('target').value;
+  wantPhone=false;
   if(other){
     device=other;
     $('dev').hidden=true;
@@ -239,7 +264,12 @@ resetTip();
 async function restore(){
   if(document.hidden||!localStorage.refresh||!sessionStorage.device)return;
   const st=await api('');
-  if(st&&st.device.id==sessionStorage.device){device=st.device.id;setPlaying(st.is_playing)}
+  if(st&&st.device.id){
+    device=st.device.id;
+    setPlaying(st.is_playing);
+    await loadTargets();
+    showDevice(st.device);
+  }
 }
 document.addEventListener('visibilitychange',()=>restore().catch(()=>{}));
 
