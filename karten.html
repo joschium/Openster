@@ -159,8 +159,9 @@ async function build(id){
 }
 
 async function start(){
-  const id=($('link').value.match(/playlist[\/:]([A-Za-z0-9]{22})/)||[])[1];
-  if(!id)return say('Bitte einen Playlist-Link einfügen.');
+  const id=($('link').value.match(/playlist[\/:]([A-Za-z0-9]+)/)||[])[1];
+  used=true;
+  if(!id)return say($('link').value.trim()?'Diesen Link kann ich nicht lesen. Ein Playlist-Link enthält „open.spotify.com/playlist/“.\n\n'+OWN:'Bitte einen Playlist-Link einfügen.');
   localStorage.discogs=$('dg').value.trim();
   $('go').disabled=true;
   pdf=null;
@@ -230,7 +231,8 @@ $('print').onclick=async()=>{
 localStorage.removeItem('playlist');
 $('link').value=sessionStorage.link||'';
 sessionStorage.removeItem('link');
-$('link').onfocus=()=>{$('link').value='';say('')};
+let used=false;
+$('link').onfocus=()=>{if(used){$('link').value='';used=false;say('')}};
 $('dg').value=localStorage.discogs||'';
 </script>
 </body>
