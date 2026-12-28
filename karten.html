@@ -60,7 +60,7 @@ button{background:#1f1d1b;color:#fff;font-weight:700}
 <div id="out"></div>
 <script>
 const $=id=>document.getElementById(id);
-const say=t=>$('msg').textContent=t;
+const say=t=>$('msg').textContent=t.replace(/Load failed|Failed to fetch/,'Verbindung fehlgeschlagen. Prüfe dein Internet und versuche es erneut.');
 let access;
 const OWN='Das geht nur mit eigenen Playlists (oder solchen, bei denen du mitarbeitest).\n\nSo machst du eine eigene Kopie:\n1. Playlist in Spotify öffnen\n2. Drei Punkte antippen\n3. „Zu Playlist hinzufügen“ → „Neue Playlist“\n4. Link der neuen Playlist hier einfügen';
 

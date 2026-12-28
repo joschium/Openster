@@ -87,7 +87,7 @@ input{border:1px solid #cfc6b6;background:#fff;color:#1f1d1b;border-radius:12px}
 <script>
 const $=id=>document.getElementById(id);
 const redirect=location.origin+location.pathname;
-const say=t=>$('msg').textContent=t;
+const say=t=>$('msg').textContent=t.replace(/Load failed|Failed to fetch/,'Verbindung fehlgeschlagen. Prüfe dein Internet und versuche es erneut.');
 const trackId=s=>(s.match(/(?:spotify:track:|open\.spotify\.com\/(?:intl-[\w-]+\/)?track\/)([A-Za-z0-9]{22})/)||[])[1];
 let scanner,playing=false,device;
 
