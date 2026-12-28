@@ -167,7 +167,15 @@ $('target').onchange=async()=>{
       }
       id=d.id;
     }
-    await api('','PUT',{device_ids:[id],play:playing});
+    const st=await api('').catch(()=>null);
+    try{await api('','PUT',{device_ids:[id],play:playing})}
+    catch(e){
+      // Ersatzweg: denselben Song an derselben Stelle auf dem neuen Gerät starten
+      if(!st||!st.item)throw e;
+      await new Promise(w=>setTimeout(w,800));
+      await api('/play?device_id='+id,'PUT',{uris:[st.item.uri],position_ms:st.progress_ms});
+      if(!playing)await api('/pause?device_id='+id,'PUT');
+    }
     device=id;
     sessionStorage.device=id;
     current=$('target').value;
