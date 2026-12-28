@@ -165,6 +165,7 @@ async function build(id,isAlbum){
     const old=+year.textContent||9999;
     if(stopped||!localStorage.discogs)break;
     const results=[['Discogs',await dgYear(t)]];
+    if(c.dataset.edited)continue;
     let mark=false;
     for(const [source,found] of results){
       const early=typeof found=='number'&&found<old;
@@ -209,7 +210,13 @@ async function start(){
 
 $('go').onclick=start;
 let pdf;
-$('out').addEventListener('input',()=>{pdf=null});
+$('out').addEventListener('input',e=>{
+  pdf=null;
+  const c=e.target.closest('.card');
+  c.classList.remove('warn');
+  c.querySelectorAll('small').forEach(x=>x.remove());
+  c.dataset.edited=1;
+});
 $('out').addEventListener('click',()=>{pdf=null});
 
 function backImage(card){
