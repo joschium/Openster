@@ -53,6 +53,7 @@ button{background:#1f1d1b;color:#fff;font-weight:700}
 <button id="go">Karten erzeugen</button>
 <button id="print" hidden>PDF drucken oder sichern</button>
 <p id="msg" role="status"></p>
+<button id="stop" hidden>Prüfung abbrechen</button>
 <p id="hint" hidden>Interpret, Titel und Jahr kannst du antippen und ändern. Beidseitig drucken, an der langen Kante spiegeln, 100 % Größe.</p>
 </div>
 <div id="out"></div>
@@ -154,10 +155,13 @@ async function build(id,isAlbum){
     }
   }
   let n=0,open=0;
+  stopped=false;
+  $('print').hidden=$('hint').hidden=!songs.length;
+  $('stop').hidden=!(songs.length&&localStorage.discogs);
   for(const {t,c,year} of checks){
     say(`Prüfe Jahr ${++n} von ${checks.length} …`);
     const old=+year.textContent||9999;
-    if(!localStorage.discogs)continue;
+    if(stopped||!localStorage.discogs)break;
     const results=[['Discogs',await dgYear(t)]];
     let mark=false;
     for(const [source,found] of results){
@@ -179,6 +183,8 @@ async function build(id,isAlbum){
     if(mark){c.classList.add('warn');open++}
     await new Promise(r=>setTimeout(r,1200));
   }
+  $('stop').hidden=true;
+  if(stopped)return say(`${songs.length} Karten fertig. Prüfung abgebrochen.`);
   say(`${songs.length} Karten fertig. ${open} gelb markierte bitte prüfen.`);
   $('print').hidden=!songs.length;
   $('hint').hidden=!songs.length;
@@ -196,6 +202,7 @@ async function start(){
     if(await connect()){say('Lädt …');await build(id,isAlbum)}
   }catch(e){say(e.message)}
   $('go').disabled=false;
+  $('stop').hidden=true;
 }
 
 $('go').onclick=start;
@@ -258,7 +265,8 @@ $('print').onclick=async()=>{
 localStorage.removeItem('playlist');
 $('link').value=sessionStorage.link||'';
 sessionStorage.removeItem('link');
-let used=false;
+let used=false,stopped=false;
+$('stop').onclick=()=>{stopped=true;$('stop').hidden=true;say('Wird abgebrochen …')};
 $('link').onfocus=()=>{if(used){$('link').value='';used=false;say('')}};
 $('dg').value=localStorage.discogs||'';
 const dgState=()=>$('dgstate').textContent=localStorage.discogs?'Eingerichtet ✓':'Antippen zum Einrichten';
