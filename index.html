@@ -49,6 +49,7 @@ main{box-sizing:border-box;padding-top:calc(72px + env(safe-area-inset-top))!imp
 <p id="msg" role="status"></p>
 
 <section id="setup" hidden>
+<p id="home" hidden><b>Tipp, zuerst erledigen:</b> Tippe in Safari auf „Teilen“ → „Zum Home-Bildschirm“ (mit „Als Web-App öffnen“). Öffne Openster dann über das neue Symbol und verbinde dich dort.</p>
 <h2>Einmal mit Spotify verbinden</h2>
 <p>Du brauchst eine <b>Client ID</b>. Sie ist eine Art Kennung, mit der Spotify deine App erkennt. Dafür ist Spotify Premium nötig.</p>
 <ol>
@@ -195,6 +196,8 @@ $('disc').onclick=async()=>{
 };
 
 $('toggle').onclick=()=>api((playing?'/pause':'/play')+'?device_id='+device,'PUT').then(()=>setPlaying(!playing)).catch(e=>say(e.message));
+
+$('home').hidden=!(/iPhone|iPad|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1&&!navigator.standalone);
 
 (async()=>{
   $('uri').textContent=redirect;
