@@ -175,9 +175,13 @@ $('target').onchange=async()=>{
       await api('/play?device_id='+id,'PUT',{uris:[snap.uri],position_ms:snap.pos});
       if(!playing)await api('/pause?device_id='+id,'PUT');
     };
-    if(toPhone&&snap)await start();
-    else try{await api('','PUT',{device_ids:[id],play:playing})}
-    catch(e){if(!snap)throw e;await start()}
+    try{
+      await api('','PUT',{device_ids:[id],play:playing});
+      if(snap){
+        await new Promise(w=>setTimeout(w,800));
+        await api('/seek?position_ms='+snap.pos+'&device_id='+id,'PUT').catch(()=>{});
+      }
+    }catch(e){if(!snap)throw e;await start()}
     device=id;
     sessionStorage.device=id;
     current=$('target').value;
@@ -189,7 +193,7 @@ $('target').onchange=async()=>{
     if(toPhone){
       wantPhone=true;
       $('open').hidden=false;
-      say('Dein Handy ist nicht bereit. Tippe auf „Spotify öffnen“ und komm dann zurück.');
+      say('Dein Handy ist nicht bereit. Tippe auf „Spotify öffnen“ und komm dann zurück. ('+e.message+')');
     }else say(e.message);
   }
 };
