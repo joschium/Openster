@@ -152,6 +152,7 @@ async function build(id,isAlbum){
       year.contentEditable=true;
       checks.push({t,c,year});
       const name=el(c,'em','',t.name.replace(/\s+-\s+[^-]*\b(remaster(ed)?|version|edit|mix|mono|stereo)\b.*$/i,'').replace(/\s*[([][^)\]]*\b(remaster(ed)?|version|edit|mix|mono|stereo)\b[^)\]]*[)\]]/ig,''));
+      name.textContent=name.textContent.replace(/\s*[([](feat\.?|ft\.|featuring)\s[^)\]]*[)\]]/ig,'').replace(/\s+(-\s+)?(feat\.|ft\.|featuring)\s.*$/i,'');
       name.contentEditable=true;
     }
   }
