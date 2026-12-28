@@ -102,7 +102,7 @@ async function api(path,method='GET',body){
   if(Date.now()>+localStorage.until)await token({grant_type:'refresh_token',refresh_token:localStorage.refresh});
   const r=await fetch('https://api.spotify.com/v1/me/player'+path,{method,headers:{Authorization:'Bearer '+localStorage.access},body:body&&JSON.stringify(body)});
   if(!r.ok)throw Error(r.status==403?'Spotify hat abgelehnt. Premium und User Management prüfen.':r.status==404?'Kein Gerät gefunden. Öffne Spotify kurz und komm zurück.':'Spotify-Fehler '+r.status);
-  return path=='/devices'?r.json():null;
+  return method=='GET'&&r.status!=204?r.json():null;
 }
 
 $('login').onclick=async()=>{
@@ -166,6 +166,7 @@ async function play(id){
 
 function setPlaying(p){
   playing=p;
+  sessionStorage.device=device;
   $('disc').classList.toggle('on',p);
   $('toggle').hidden=false;
   $('toggle').innerHTML='<svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor" aria-hidden="true"><path d="'+(p?'M6 5h4v14H6zM14 5h4v14h-4z':'M7 4l13 8-13 8z')+'"/></svg>';
@@ -218,6 +219,13 @@ document.addEventListener('pointerdown',resetTip);
 document.addEventListener('visibilitychange',resetTip);
 resetTip();
 
+async function restore(){
+  if(document.hidden||!localStorage.refresh||!sessionStorage.device)return;
+  const st=await api('');
+  if(st&&st.device.id==sessionStorage.device){device=st.device.id;setPlaying(st.is_playing)}
+}
+document.addEventListener('visibilitychange',()=>restore().catch(()=>{}));
+
 (async()=>{
   $('uri').textContent=redirect;
   $('cid').value=localStorage.cid||'';
@@ -233,6 +241,7 @@ resetTip();
   if(code&&sessionStorage.next){delete sessionStorage.next;return location.replace('karten.html')}
   $(localStorage.refresh&&!want?'app':'setup').hidden=false;
   refresh();
+  restore().catch(()=>{});
 })().catch(e=>{say(e.message);$('setup').hidden=false});
 </script>
 </body>
