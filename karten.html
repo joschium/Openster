@@ -33,7 +33,7 @@ button{background:#24145c;color:#fff;font-weight:700}
 <a href="./">‹ Zurück</a>
 <h1>Karten erstellen</h1>
 <p>Füge den Link einer eigenen Playlist ein (in Spotify: Teilen → Link kopieren).</p>
-<input id="link" placeholder="Playlist-Link" aria-label="Playlist-Link">
+<input id="link" autocomplete="off" placeholder="Playlist-Link" aria-label="Playlist-Link">
 <details id="dgbox">
 <summary>Jahreszahlen prüfen (optional)</summary>
 <p>Die Musikdatenbank Discogs kann frühere Erscheinungsjahre vorschlagen. Dafür braucht sie einen <b>Token</b>, eine Art persönliches Passwort. Gib ihn nicht weiter. Er wird nur in deinem Browser gespeichert.</p>
@@ -50,9 +50,11 @@ button{background:#24145c;color:#fff;font-weight:700}
 const $=id=>document.getElementById(id);
 const say=t=>$('msg').textContent=t;
 let access;
+const OWN='Das geht nur mit eigenen Playlists (oder solchen, bei denen du mitarbeitest).\n\nSo machst du eine eigene Kopie:\n1. Playlist in Spotify öffnen\n2. Drei Punkte antippen\n3. „Zu Playlist hinzufügen“ → „Neue Playlist“\n4. Link der neuen Playlist hier einfügen';
 
 async function connect(){
   if(!localStorage.refresh||!(localStorage.scopes||'').includes('playlist-read-private')){
+    sessionStorage.link=$('link').value;
     location.href='./?login=karten';
     return false;
   }
@@ -95,9 +97,10 @@ async function build(id){
   const songs=[];
   for(let offset=0;;offset+=50){
     const r=await fetch(`https://api.spotify.com/v1/playlists/${id}/items?limit=50&offset=${offset}`,{headers:{Authorization:'Bearer '+access}});
-    if(r.status==403||r.status==404)throw Error('Das geht nur mit eigenen Playlists (oder solchen, bei denen du mitarbeitest).\n\nSo machst du eine eigene Kopie:\n1. Playlist in Spotify öffnen\n2. Drei Punkte antippen\n3. „Zu Playlist hinzufügen“ → „Neue Playlist“\n4. Link der neuen Playlist hier einfügen');
+    if(r.status==403||r.status==404)throw Error(OWN);
     if(!r.ok)throw Error('Spotify-Fehler '+r.status);
     const d=await r.json();
+    if(!d.items)throw Error(OWN);
     for(const x of d.items){
       const t=x.item||x.track;
       if(t&&t.type=='track'&&!x.is_local&&t.id)songs.push(t);
@@ -107,6 +110,7 @@ async function build(id){
   }
   $('out').innerHTML='';
   $('print').hidden=true;
+  if(!songs.length)throw Error('Keine Songs erhalten. '+OWN);
   const checks=[];
   for(let i=0;i<songs.length;i+=12){
     const group=songs.slice(i,i+12);
@@ -157,7 +161,6 @@ async function build(id){
 async function start(){
   const id=($('link').value.match(/playlist[\/:]([A-Za-z0-9]{22})/)||[])[1];
   if(!id)return say('Bitte einen Playlist-Link einfügen.');
-  localStorage.playlist=$('link').value;
   localStorage.discogs=$('dg').value.trim();
   $('go').disabled=true;
   pdf=null;
@@ -224,7 +227,10 @@ $('print').onclick=async()=>{
     else if(e.name!='AbortError')say('PDF-Fehler: '+e.message);
   }
 };
-$('link').value=localStorage.playlist||'';
+localStorage.removeItem('playlist');
+$('link').value=sessionStorage.link||'';
+sessionStorage.removeItem('link');
+$('link').onfocus=()=>{$('link').value='';say('')};
 $('dg').value=localStorage.discogs||'';
 </script>
 </body>
