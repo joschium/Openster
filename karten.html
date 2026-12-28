@@ -397,8 +397,11 @@ function makePdf(){
         drawDisc(doc,card.qr,x+30,y+30);
       }
       if(!back){
-      doc.setDrawColor(170);doc.setLineWidth(.1);
+      doc.setDrawColor(140);doc.setLineWidth(.1);
       for(const px of [x,x+60])for(const py of [y,y+60]){doc.line(px-1,py,px+1,py);doc.line(px,py-1,px,py+1)}
+      // kurzer Strich in der Mitte jeder Kartenkante
+      for(const py of [y,y+60])doc.line(x+29,py,x+31,py);
+      for(const px of [x,x+60])doc.line(px,y+29,px,y+31);
       doc.setDrawColor(0);
       }
     });
