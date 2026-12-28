@@ -49,6 +49,9 @@ button{background:#1f1d1b;color:#f4efe6;border-radius:14px;font-weight:600}
 input{border:1px solid #cfc6b6;background:#fff;color:#1f1d1b;border-radius:12px}
 #tip{margin:4px 0;visibility:hidden;opacity:0;transition:opacity .6s}
 #tip.show{visibility:visible;opacity:.75}
+#app{flex:1;display:flex;flex-direction:column}
+#app>*{flex-shrink:0}
+#target{position:static;transform:none;align-self:center;margin:auto 0 0;padding-top:20px}
 </style>
 </head>
 <body>
@@ -182,8 +185,13 @@ $('target').onchange=async()=>{
     $('open').hidden=true;
     say('');
   }catch(e){
+    const toPhone=!$('target').value;
     $('target').value=current;
-    say(e.message);
+    if(toPhone){
+      wantPhone=true;
+      $('open').hidden=false;
+      say('Wechsel aufs Handy nicht möglich ('+e.message+'). Tippe auf „Spotify öffnen“, spiele dort kurz weiter und komm zurück.');
+    }else say(e.message);
   }
 };
 
