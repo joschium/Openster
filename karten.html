@@ -249,6 +249,7 @@ sessionStorage.removeItem('link');
 let used=false;
 $('link').onfocus=()=>{if(used){$('link').value='';used=false;say('')}};
 $('dg').value=localStorage.discogs||'';
+$('dg').oninput=()=>{localStorage.discogs=$('dg').value.trim()};
 </script>
 </body>
 </html>
