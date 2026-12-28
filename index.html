@@ -47,6 +47,8 @@ button{background:#1f1d1b;color:#f4efe6;border-radius:14px;font-weight:600}
 #disc.on{box-shadow:0 0 0 6px var(--hot),0 18px 40px rgba(31,29,27,.22)}
 #setup a{color:#7a5310}
 input{border:1px solid #cfc6b6;background:#fff;color:#1f1d1b;border-radius:12px}
+#tip{margin:4px 0;visibility:hidden;opacity:0;transition:opacity .6s}
+#tip.show{visibility:visible;opacity:.75}
 </style>
 </head>
 <body>
@@ -71,6 +73,7 @@ input{border:1px solid #cfc6b6;background:#fff;color:#1f1d1b;border-radius:12px}
 
 <section id="app" hidden>
 <div id="disc" role="button" tabindex="0" aria-label="Karte scannen"><div id="reader"></div><svg id="note" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><path d="M12 4a8 8 0 0 1 8 8M12 20a8 8 0 0 1-8-8" fill="none" stroke="#1f1d1b" stroke-width="2.2" stroke-linecap="round"/></svg></div>
+<p id="tip">Zum Scannen die Disc antippen</p>
 <select id="dev" aria-label="Mein Handy" hidden></select>
 <button id="open" hidden>Spotify öffnen</button>
 <button id="toggle" hidden></button>
@@ -204,6 +207,16 @@ $('disc').onclick=async()=>{
 $('toggle').onclick=()=>api((playing?'/pause':'/play')+'?device_id='+device,'PUT').then(()=>setPlaying(!playing)).catch(e=>say(e.message));
 
 $('home').hidden=!(/iPhone|iPad|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1&&!navigator.standalone);
+
+let idle;
+function resetTip(){
+  clearTimeout(idle);
+  $('tip').classList.remove('show');
+  idle=setTimeout(()=>{if(!scanner&&!playing)$('tip').classList.add('show')},8000);
+}
+document.addEventListener('pointerdown',resetTip);
+document.addEventListener('visibilitychange',resetTip);
+resetTip();
 
 (async()=>{
   $('uri').textContent=redirect;
