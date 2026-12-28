@@ -8,10 +8,10 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
 <style>
-:root{--bg:#5a43c2;--fg:#fff4d6;--hot:#ffcc33}
+:root{--bg:#f4efe6;--fg:#1f1d1b;--hot:#d9a54c}
 body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.5 system-ui,sans-serif;text-align:center}
 main{max-width:420px;margin:auto;padding:24px 16px}
-button{font:inherit;font-weight:700;width:100%;padding:16px;margin:6px 0;border:0;border-radius:40px;background:var(--hot);color:#24145c}
+button{font:inherit;font-weight:700;width:100%;padding:16px;margin:6px 0;border:0;border-radius:40px;background:var(--hot);color:#1f1d1b}
 button.alt{background:none;color:var(--fg);border:2px solid var(--fg)}
 input,textarea{box-sizing:border-box;width:100%;font:inherit;padding:10px;margin:6px 0;border-radius:8px;border:0}
 #disc{width:220px;height:220px;margin:24px auto;border-radius:50%;background:radial-gradient(circle,var(--hot) 0 18%,#000 19% 24%,transparent 25%),repeating-radial-gradient(circle,#111 0 3px,#333 4px 5px)}
@@ -34,13 +34,19 @@ main{box-sizing:border-box;padding-top:calc(72px + env(safe-area-inset-top))!imp
 #disc{animation:s 2.5s linear infinite paused}
 #disc.on{animation:s 2.5s linear infinite}
 #disc.scan{animation:none}
-#note{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;fill:#24145c}
+#note{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;fill:#1f1d1b}
 #disc.scan #note{display:none}
 #reader{opacity:0;transition:opacity .25s}
 #reader.ready{opacity:1}
 #cardsLink{position:fixed;right:12px;top:calc(28px + env(safe-area-inset-top));color:var(--fg);opacity:.75;font-size:14px;text-decoration:none}
 #setup{text-align:left}
 #setup a{color:var(--hot)}
+button{background:#1f1d1b;color:#f4efe6;border-radius:14px;font-weight:600}
+#toggle{border:1.5px solid #1f1d1b;border-radius:50%;background:none;color:#1f1d1b}
+#disc{box-shadow:0 18px 40px rgba(31,29,27,.22)}
+#disc.on{box-shadow:0 0 0 6px var(--hot),0 18px 40px rgba(31,29,27,.22)}
+#setup a{color:#7a5310}
+input{border:1px solid #cfc6b6;background:#fff;color:#1f1d1b;border-radius:12px}
 </style>
 </head>
 <body>
@@ -64,7 +70,7 @@ main{box-sizing:border-box;padding-top:calc(72px + env(safe-area-inset-top))!imp
 </section>
 
 <section id="app" hidden>
-<div id="disc" role="button" tabindex="0" aria-label="Karte scannen"><div id="reader"></div><svg id="note" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><path d="M12 4a8 8 0 0 1 8 8M12 20a8 8 0 0 1-8-8" fill="none" stroke="#24145c" stroke-width="2.2" stroke-linecap="round"/></svg></div>
+<div id="disc" role="button" tabindex="0" aria-label="Karte scannen"><div id="reader"></div><svg id="note" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><path d="M12 4a8 8 0 0 1 8 8M12 20a8 8 0 0 1-8-8" fill="none" stroke="#1f1d1b" stroke-width="2.2" stroke-linecap="round"/></svg></div>
 <select id="dev" aria-label="Mein Handy" hidden></select>
 <button id="open" hidden>Spotify öffnen</button>
 <button id="toggle" hidden></button>
