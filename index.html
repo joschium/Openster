@@ -204,7 +204,15 @@ async function play(id){
   const phones=(await api('/devices')).devices.filter(x=>x.type=='Smartphone');
   let d=phones.find(x=>x.name==localStorage.phone)||(phones.length==1&&!localStorage.phone?phones[0]:null);
   if(!d){
-    if(!phones.length)notReady(id);
+    if(!phones.length){
+      // Handy fehlt in der Liste: trotzdem das zuletzt benutzte Gerät versuchen
+      if(!localStorage.phoneId)notReady(id);
+      try{
+        await api('/play?device_id='+localStorage.phoneId,'PUT',{uris:['spotify:track:'+id]});
+      }catch(e){notReady(id)}
+      device=localStorage.phoneId;
+      return setPlaying(true);
+    }
     const sel=$('dev');
     sel.replaceChildren(new Option('Welches ist dein Handy?',''),...phones.map(x=>new Option(x.name,x.name)));
     sel.hidden=false;
@@ -212,6 +220,7 @@ async function play(id){
     return say('Bitte wähle einmal dein Handy aus.');
   }
   localStorage.phone=d.name;
+  localStorage.phoneId=d.id;
   $('dev').hidden=true;
   device=d.id;
   await api('/play?device_id='+device,'PUT',{uris:['spotify:track:'+id]}).catch(e=>{if(e.message.startsWith('Kein Gerät'))notReady(id);throw e});
