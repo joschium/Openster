@@ -32,8 +32,8 @@ button{background:#24145c;color:#fff;font-weight:700}
 <div id="ui">
 <a href="./">‹ Zurück</a>
 <h1>Karten erstellen</h1>
-<p>Füge den Link eines Albums oder einer eigenen Playlist ein (in Spotify: Teilen → Link kopieren).</p>
-<input id="link" autocomplete="off" placeholder="Playlist- oder Album-Link" aria-label="Playlist- oder Album-Link">
+<p>Füge den Link einer eigenen Playlist ein (in Spotify: Teilen → Link kopieren).</p>
+<input id="link" autocomplete="off" placeholder="Playlist-Link" aria-label="Playlist-Link">
 <details id="dgbox">
 <summary>Jahreszahlen prüfen (optional)</summary>
 <p>Die Musikdatenbank Discogs kann frühere Erscheinungsjahre vorschlagen. Dafür braucht sie einen <b>Token</b>, eine Art persönliches Passwort. Gib ihn nicht weiter. Er wird nur in deinem Browser gespeichert.</p>
@@ -95,7 +95,7 @@ async function dgYear(t){
 
 async function get(path){
   const r=await fetch('https://api.spotify.com/v1/'+path,{headers:{Authorization:'Bearer '+access}});
-  if(!r.ok)throw Error('Album konnte nicht geladen werden (Spotify-Fehler '+r.status+').');
+  if(!r.ok)throw Error('Die Songs konnten nicht geladen werden (Spotify-Fehler '+r.status+').');
   return r.json();
 }
 
@@ -176,7 +176,7 @@ async function start(){
   const id=($('link').value.match(/(?:playlist|album)[\/:]([A-Za-z0-9]+)/)||[])[1];
   const isAlbum=/album[\/:]/.test($('link').value);
   used=true;
-  if(!id)return say($('link').value.trim()?'Diesen Link kann ich nicht lesen. Er sollte „open.spotify.com/playlist/“ oder „/album/“ enthalten.\n\n'+OWN:'Bitte einen Link einfügen.');
+  if(!id)return say($('link').value.trim()?'Diesen Link kann ich nicht lesen. Er sollte „open.spotify.com/playlist/“ enthalten.\n\n'+OWN:'Bitte einen Link einfügen.');
   localStorage.discogs=$('dg').value.trim();
   $('go').disabled=true;
   pdf=null;
