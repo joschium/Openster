@@ -32,8 +32,8 @@ button{background:#24145c;color:#fff;font-weight:700}
 <div id="ui">
 <a href="./">‹ Zurück</a>
 <h1>Karten erstellen</h1>
-<p>Füge den Link einer eigenen Playlist ein (in Spotify: Teilen → Link kopieren).</p>
-<input id="link" autocomplete="off" placeholder="Playlist-Link" aria-label="Playlist-Link">
+<p>Füge den Link eines Albums oder einer eigenen Playlist ein (in Spotify: Teilen → Link kopieren).</p>
+<input id="link" autocomplete="off" placeholder="Playlist- oder Album-Link" aria-label="Playlist- oder Album-Link">
 <details id="dgbox">
 <summary>Jahreszahlen prüfen (optional)</summary>
 <p>Die Musikdatenbank Discogs kann frühere Erscheinungsjahre vorschlagen. Dafür braucht sie einen <b>Token</b>, eine Art persönliches Passwort. Gib ihn nicht weiter. Er wird nur in deinem Browser gespeichert.</p>
@@ -93,9 +93,23 @@ async function dgYear(t){
   }catch(e){return 'Verbindungsfehler'}
 }
 
-async function build(id){
+async function get(path){
+  const r=await fetch('https://api.spotify.com/v1/'+path,{headers:{Authorization:'Bearer '+access}});
+  if(!r.ok)throw Error('Album konnte nicht geladen werden (Spotify-Fehler '+r.status+').');
+  return r.json();
+}
+
+async function build(id,isAlbum){
   const songs=[];
-  for(let offset=0;;offset+=50){
+  if(isAlbum){
+    const album=await get('albums/'+id);
+    for(let offset=0;;offset+=50){
+      const d=await get(`albums/${id}/tracks?limit=50&offset=${offset}`);
+      songs.push(...d.items.filter(t=>t.id).map(t=>({...t,album})));
+      if(!d.next)break;
+    }
+  }
+  for(let offset=0;!isAlbum;offset+=50){
     const r=await fetch(`https://api.spotify.com/v1/playlists/${id}/items?limit=50&offset=${offset}`,{headers:{Authorization:'Bearer '+access}});
     if(r.status==403||r.status==404)throw Error(OWN);
     if(!r.ok)throw Error('Spotify-Fehler '+r.status);
@@ -159,14 +173,15 @@ async function build(id){
 }
 
 async function start(){
-  const id=($('link').value.match(/playlist[\/:]([A-Za-z0-9]+)/)||[])[1];
+  const id=($('link').value.match(/(?:playlist|album)[\/:]([A-Za-z0-9]+)/)||[])[1];
+  const isAlbum=/album[\/:]/.test($('link').value);
   used=true;
-  if(!id)return say($('link').value.trim()?'Diesen Link kann ich nicht lesen. Ein Playlist-Link enthält „open.spotify.com/playlist/“.\n\n'+OWN:'Bitte einen Playlist-Link einfügen.');
+  if(!id)return say($('link').value.trim()?'Diesen Link kann ich nicht lesen. Er sollte „open.spotify.com/playlist/“ oder „/album/“ enthalten.\n\n'+OWN:'Bitte einen Link einfügen.');
   localStorage.discogs=$('dg').value.trim();
   $('go').disabled=true;
   pdf=null;
   try{
-    if(await connect()){say('Lädt …');await build(id)}
+    if(await connect()){say('Lädt …');await build(id,isAlbum)}
   }catch(e){say(e.message)}
   $('go').disabled=false;
 }
