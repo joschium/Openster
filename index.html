@@ -156,14 +156,10 @@ async function loadTargets(){
 const refresh=()=>{if(!document.hidden&&localStorage.refresh)loadTargets().catch(()=>{})};
 document.addEventListener('visibilitychange',refresh);
 
-let snap; // zuletzt bekannter Song und Stelle
 $('target').onchange=async()=>{
   if($('toggle').hidden)return;
   const toPhone=!$('target').value;
   try{
-    const st=await api('').catch(()=>null);
-    const song=sessionStorage.song;
-    if(st&&st.item&&st.item.id==song&&(st.progress_ms>3000||!snap))snap={uri:st.item.uri,pos:st.progress_ms};
     let id=$('target').value;
     if(toPhone){
       const phones=(await api('/devices')).devices.filter(x=>x.type=='Smartphone');
@@ -171,21 +167,17 @@ $('target').onchange=async()=>{
       if(!d)throw Error('nicht gefunden');
       id=d.id;
     }
-    const start=async()=>{
-      await api('/play?device_id='+id,'PUT',{uris:[snap.uri],position_ms:snap.pos});
+    const st=await api('').catch(()=>null);
+    try{await api('','PUT',{device_ids:[id],play:playing})}
+    catch(e){
+      if(!st||!st.item)throw e;
+      await new Promise(w=>setTimeout(w,800));
+      await api('/play?device_id='+id,'PUT',{uris:[st.item.uri],position_ms:st.progress_ms});
       if(!playing)await api('/pause?device_id='+id,'PUT');
-    };
-    try{
-      await api('','PUT',{device_ids:[id],play:playing});
-      if(snap){
-        await new Promise(w=>setTimeout(w,800));
-        await api('/seek?position_ms='+snap.pos+'&device_id='+id,'PUT').catch(()=>{});
-      }
-    }catch(e){if(!snap)throw e;await start()}
+    }
     device=id;
     sessionStorage.device=id;
     current=$('target').value;
-    snap=null;
     $('open').hidden=true;
     say('');
   }catch(e){
@@ -193,7 +185,7 @@ $('target').onchange=async()=>{
     if(toPhone){
       wantPhone=true;
       $('open').hidden=false;
-      say('Dein Handy ist nicht bereit. Tippe auf „Spotify öffnen“ und komm dann zurück. ('+e.message+')');
+      say('Dein Handy ist nicht bereit. Tippe auf „Spotify öffnen“ und komm dann zurück.');
     }else say(e.message);
   }
 };
@@ -201,7 +193,6 @@ $('target').onchange=async()=>{
 async function play(id){
   pending=null;$('open').hidden=true;say('');
   sessionStorage.song=id;
-  snap=null;
   const other=current=$('target').value;
   wantPhone=false;
   if(other){
