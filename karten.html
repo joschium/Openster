@@ -25,6 +25,7 @@ button{background:#24145c;color:#fff;font-weight:700}
 @media print{small{display:none}#ui{display:none}.page{margin-bottom:0}}
 @media screen{body{background:#5a43c2;color:#fff4d6}#ui a{color:#ffcc33}#ui button{background:#ffcc33;color:#24145c;border-color:#ffcc33}.page{background:#fff;color:#000}}
 #ui{padding-top:36px}
+#msg{white-space:pre-line}
 </style>
 </head>
 <body>
@@ -94,7 +95,7 @@ async function build(id){
   const songs=[];
   for(let offset=0;;offset+=50){
     const r=await fetch(`https://api.spotify.com/v1/playlists/${id}/items?limit=50&offset=${offset}`,{headers:{Authorization:'Bearer '+access}});
-    if(r.status==403)throw Error('Kein Zugriff. Die Playlist muss dir gehören oder du musst mitbearbeiten.');
+    if(r.status==403||r.status==404)throw Error('Das geht nur mit eigenen Playlists (oder solchen, bei denen du mitarbeitest).\n\nSo machst du eine eigene Kopie:\n1. Playlist in Spotify öffnen\n2. Drei Punkte antippen\n3. „Zu Playlist hinzufügen“ → „Neue Playlist“\n4. Link der neuen Playlist hier einfügen');
     if(!r.ok)throw Error('Spotify-Fehler '+r.status);
     const d=await r.json();
     for(const x of d.items){
