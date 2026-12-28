@@ -28,7 +28,7 @@ button{background:#1f1d1b;color:#fff;font-weight:700}
 #msg{white-space:pre-line}
 @media screen{#ui button{color:#f4efe6;border-radius:14px}
 #ui a{color:#7a5310;text-decoration:none}
-#ui h1{font:600 30px/1.2 Georgia,serif}
+#ui h1{font:800 28px/1.2 system-ui,sans-serif;letter-spacing:-.02em}
 #ui input{background:#fff;color:#1f1d1b;border:1px solid #cfc6b6;border-radius:12px}
 #dgbox{background:#fff;border:1px solid #cfc6b6;border-radius:14px;margin:8px 0;padding:0 14px}
 #dgbox summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px 0;font-weight:600;cursor:pointer}
@@ -46,8 +46,10 @@ button{background:#1f1d1b;color:#fff;font-weight:700}
 <input id="link" autocomplete="off" placeholder="Playlist-Link" aria-label="Playlist-Link">
 <details id="dgbox">
 <summary><span>Jahreszahlen prüfen (empfohlen)<small id="dgstate"></small></span></summary>
-<p>Die Musikdatenbank Discogs kann frühere Erscheinungsjahre vorschlagen. Dafür braucht sie einen <b>Token</b>, eine Art persönliches Passwort. Gib ihn nicht weiter. Er wird nur in deinem Browser gespeichert.</p>
-<ol><li>Konto auf discogs.com anlegen.</li><li><a href="https://www.discogs.com/settings/developers" target="_blank">Developer-Einstellungen</a> öffnen.</li><li>„Generate new token“ tippen und hier einfügen.</li></ol>
+<p><b>Warum prüfen?</b> Spotify nennt das Jahr der Ausgabe, aus der ein Song stammt, nicht unbedingt das Jahr der ersten Veröffentlichung. Bei Best-of-Alben, Remasters oder Neuauflagen steht deshalb oft ein zu spätes Jahr da, z. B. 2011 bei einem Song aus den 70ern.</p>
+<p><b>Was passiert dann?</b> Die App schlägt jeden Song in der Musikdatenbank Discogs nach. Findet sie ein früheres Jahr, steht „Vorschlag“ auf der Karte. Antippen übernimmt ihn.</p>
+<p><b>Einmal einrichten:</b> Dafür braucht die App einen Token, eine Art Passwort für dein Discogs-Konto. Gib ihn nicht weiter. Er wird nur auf deinem Gerät gespeichert und an Discogs gesendet.</p>
+<ol><li>Kostenloses Konto auf discogs.com anlegen.</li><li><a href="https://www.discogs.com/settings/developers" target="_blank">Diese Einstellungsseite</a> öffnen.</li><li>„Generate new token“ antippen, Zeichenfolge kopieren und unten einfügen.</li></ol>
 <input id="dg" placeholder="Discogs-Token (leer = ohne Prüfung)" aria-label="Discogs-Token">
 </details>
 <button id="go">Karten erzeugen</button>
