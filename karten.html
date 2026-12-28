@@ -47,6 +47,7 @@ button{background:#1f1d1b;color:#fff;font-weight:700}
 #ui .row .del{width:auto}}
 .card small a{color:#7a5310}
 @media screen{#linkbox{margin:4px 0 8px}#linkbox summary{padding:8px 2px;font-size:14px;color:#6d665c}}
+.card small.ok{margin-top:6px;padding:4px 10px;border:1px solid #000;border-radius:20px;background:#fff;cursor:pointer}
 </style>
 </head>
 <body>
@@ -252,6 +253,10 @@ async function check(){
         link.href='https://www.google.com/search?q='+encodeURIComponent(t.artists[0].name+' '+clean(t.name)+' Erscheinungsjahr');
         link.target='_blank';link.rel='noopener';
       }
+      el(c,'small','ok','✓ Jahr stimmt').onclick=()=>{
+        c.classList.remove('warn');c.dataset.edited=1;
+        c.querySelectorAll('small').forEach(x=>x.remove());
+      };
     }
     await new Promise(r=>setTimeout(r,1200));
   }
