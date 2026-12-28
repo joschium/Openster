@@ -13,7 +13,7 @@ body{margin:0;font:16px/1.4 system-ui,sans-serif;background:#fff;color:#000}
 input,button{box-sizing:border-box;width:100%;font:inherit;padding:14px;margin:5px 0;border-radius:10px;border:2px solid #1f1d1b}
 button{background:#1f1d1b;color:#fff;font-weight:700}
 .page{display:grid;grid-template-columns:repeat(3,60mm);grid-auto-rows:60mm;width:180mm;margin:0 auto 8mm;break-after:page;break-inside:avoid}
-.card{box-sizing:border-box;border:1px dashed #999;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4mm;overflow:hidden;overflow-wrap:anywhere;direction:ltr}
+.card{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4mm;overflow:hidden;overflow-wrap:anywhere;direction:ltr}
 .card{position:relative}
 .card svg{position:absolute;width:56mm;height:56mm;fill:none;stroke:#000}
 .card img,.card canvas{max-width:32mm;height:auto}
@@ -37,6 +37,7 @@ button{background:#1f1d1b;color:#fff;font-weight:700}
 #dgbox[open] summary::after{transform:rotate(90deg)}
 #dgbox small{display:block;font-weight:400;color:#6d665c}}
 @media screen{.page:not(.back){display:none}.back{direction:ltr}}
+.card{background:linear-gradient(#000,#000) left top/8px 1px,linear-gradient(#000,#000) left top/1px 8px,linear-gradient(#000,#000) right top/8px 1px,linear-gradient(#000,#000) right top/1px 8px,linear-gradient(#000,#000) left bottom/8px 1px,linear-gradient(#000,#000) left bottom/1px 8px,linear-gradient(#000,#000) right bottom/8px 1px,linear-gradient(#000,#000) right bottom/1px 8px;background-repeat:no-repeat}
 </style>
 </head>
 <body>
@@ -143,9 +144,7 @@ async function build(id,isAlbum){
     const group=songs.slice(i,i+12);
     const front=el($('out'),'div','page'),back=el($('out'),'div','page back');
     for(const t of group){
-      const f=el(front,'div','card');
-      f.innerHTML='<svg viewBox="-28 -28 56 56" aria-hidden="true"><circle r="27.4" stroke-width="1.2"/><circle r="25.6" stroke-width=".3"/><circle r="24.2" stroke-width=".3"/></svg>';
-      new QRCode(f,{text:'spotify:track:'+t.id,width:300,height:300});
+      el(front,'div','card').qr=new QRCode(document.createElement('div'),{text:t.id,correctLevel:QRCode.CorrectLevel.M})._oQRCode;
       const c=el(back,'div','card');
       el(c,'span','',t.artists.map(a=>a.name).join(', ')).contentEditable=true;
       const year=el(c,'b','',(t.album.release_date||'').slice(0,4));
@@ -240,6 +239,19 @@ function backImage(card){
   return c.toDataURL('image/jpeg',.92);
 }
 
+function drawDisc(doc,m,cx,cy){
+  doc.setDrawColor(0);doc.setFillColor(0);
+  [24,24.9,25.8,26.7,27.6].forEach((r,i)=>{doc.setLineWidth(.12+i*.07);doc.circle(cx,cy,r,'S')});
+  const n=m.getModuleCount(),u=31/n,ox=cx-15.5,oy=cy-15.5;
+  const eye=(y,x)=>(y<7&&x<7)||(y<7&&x>=n-7)||(y>=n-7&&x<7);
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(m.isDark(y,x)&&!eye(y,x))doc.circle(ox+(x+.5)*u,oy+(y+.5)*u,u*.46,'F');
+  for(const [x,y] of [[0,0],[n-7,0],[0,n-7]]){
+    const X=ox+x*u,Y=oy+y*u;
+    doc.setLineWidth(u);doc.roundedRect(X+u/2,Y+u/2,6*u,6*u,1.8*u,1.8*u,'S');
+    doc.roundedRect(X+2*u,Y+2*u,3*u,3*u,u,u,'F');
+  }
+}
+
 function makePdf(){
   const doc=new jspdf.jsPDF({unit:'mm',format:'a4',compress:true});
   [...$('out').children].forEach((page,p)=>{
@@ -249,11 +261,10 @@ function makePdf(){
       const x=15+60*(back?2-i%3:i%3),y=28.5+60*Math.floor(i/3);
       if(back)doc.addImage(backImage(card),'JPEG',x+1,y+1,58,58);
       else{
-        doc.setLineDashPattern([],0);
-        for(const [r,w] of [[27.4,1.2],[25.6,.3],[24.2,.3]]){doc.setLineWidth(w);doc.circle(x+30,y+30,r)}
-        doc.addImage(card.querySelector('canvas').toDataURL('image/png'),'PNG',x+14,y+14,32,32,undefined,'FAST');
+        drawDisc(doc,card.qr,x+30,y+30);
       }
-      doc.setDrawColor(150);doc.setLineWidth(.2);doc.setLineDashPattern([1,1],0);doc.rect(x,y,60,60);doc.setDrawColor(0);
+      doc.setDrawColor(0);doc.setLineWidth(.15);
+      for(const px of [x,x+60])for(const py of [y,y+60]){doc.line(px-1.5,py,px+1.5,py);doc.line(px,py-1.5,px,py+1.5)}
     });
   });
   return new File([doc.output('blob')],'openster-karten.pdf',{type:'application/pdf'});
