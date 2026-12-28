@@ -138,6 +138,23 @@ async function loadTargets(){
 const refresh=()=>{if(!document.hidden&&localStorage.refresh)loadTargets().catch(()=>{})};
 document.addEventListener('visibilitychange',refresh);
 
+$('target').onchange=async()=>{
+  if($('toggle').hidden)return;
+  try{
+    let id=$('target').value;
+    if(!id){
+      const phones=(await api('/devices')).devices.filter(x=>x.type=='Smartphone');
+      const d=phones.find(x=>x.name==localStorage.phone)||(phones.length==1?phones[0]:null);
+      if(!d)throw Error('Dein Handy ist nicht bereit. Öffne Spotify kurz und wähle es erneut.');
+      id=d.id;
+    }
+    await api('','PUT',{device_ids:[id],play:playing});
+    device=id;
+    sessionStorage.device=id;
+    say('');
+  }catch(e){say(e.message)}
+};
+
 async function play(id){
   pending=null;$('open').hidden=true;say('');
   const other=$('target').value;
