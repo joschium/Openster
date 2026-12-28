@@ -46,16 +46,14 @@ button{background:#1f1d1b;color:#fff;font-weight:700}
 <input id="link" autocomplete="off" placeholder="Playlist-Link" aria-label="Playlist-Link">
 <details id="dgbox">
 <summary><span>Jahreszahlen prüfen (empfohlen)<small id="dgstate"></small></span></summary>
-<p><b>Warum prüfen?</b> Spotify nennt das Jahr der Ausgabe, aus der ein Song stammt, nicht unbedingt das Jahr der ersten Veröffentlichung. Bei Best-of-Alben, Remasters oder Neuauflagen steht deshalb oft ein zu spätes Jahr da, z. B. 2011 bei einem Song aus den 70ern.</p>
-<p><b>Was passiert dann?</b> Die App schlägt jeden Song in der Musikdatenbank Discogs nach. Findet sie ein früheres Jahr, steht „Vorschlag“ auf der Karte. Antippen übernimmt ihn.</p>
-<p><b>Einmal einrichten:</b> Dafür braucht die App einen Token, eine Art Passwort für dein Discogs-Konto. Gib ihn nicht weiter. Er wird nur auf deinem Gerät gespeichert und an Discogs gesendet.</p>
-<ol><li>Kostenloses Konto auf discogs.com anlegen.</li><li><a href="https://www.discogs.com/settings/developers" target="_blank">Diese Einstellungsseite</a> öffnen.</li><li>„Generate new token“ antippen, Zeichenfolge kopieren und unten einfügen.</li></ol>
+<p>Spotify zeigt bei Best-ofs oder Remasters oft ein zu spätes Jahr. Die Datenbank Discogs kann das frühere vorschlagen. Dafür braucht die App einen Token (eine Art Passwort, nicht weitergeben):</p>
+<ol><li>Konto auf discogs.com anlegen</li><li><a href="https://www.discogs.com/settings/developers" target="_blank">Einstellungen</a> öffnen, „Generate new token“ antippen</li><li>Token hier einfügen</li></ol>
 <input id="dg" placeholder="Discogs-Token (leer = ohne Prüfung)" aria-label="Discogs-Token">
 </details>
 <button id="go">Karten erzeugen</button>
 <button id="print" hidden>PDF drucken oder sichern</button>
 <p id="msg" role="status"></p>
-<p>Interpret, Titel und Jahr kannst du antippen und ändern. Beidseitig drucken, an der langen Kante spiegeln, 100 % Größe.</p>
+<p id="hint" hidden>Interpret, Titel und Jahr kannst du antippen und ändern. Beidseitig drucken, an der langen Kante spiegeln, 100 % Größe.</p>
 </div>
 <div id="out"></div>
 <script>
@@ -136,6 +134,7 @@ async function build(id,isAlbum){
   }
   $('out').innerHTML='';
   $('print').hidden=true;
+  $('hint').hidden=true;
   if(!songs.length)throw Error('Keine Songs erhalten. '+OWN);
   const checks=[];
   for(let i=0;i<songs.length;i+=12){
@@ -182,6 +181,7 @@ async function build(id,isAlbum){
   }
   say(`${songs.length} Karten fertig. ${open} gelb markierte bitte prüfen.`);
   $('print').hidden=!songs.length;
+  $('hint').hidden=!songs.length;
 }
 
 async function start(){
