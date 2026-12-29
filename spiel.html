@@ -860,12 +860,14 @@ function placeBet(i){
   if(i==G.slot||G.bets.some(b=>b.slot==i))return say('Diese Stelle ist schon belegt.');
   G.bets.push({p:G.picking,slot:i});G.picking=null;save();render();
 }
+// Stellen, auf die noch niemand etwas gelegt hat: eine mehr als Karten, abzüglich Karte und Einsprüche
+const openSlots=()=>G.players[G.turn].cards.length-G.bets.length;
 // Antippen einer Person: Einspruch beginnen, abbrechen oder zurücknehmen
 function challenge(k){
   if(flipping||G.phase!='guess'||G.slot==null||k==G.turn)return;
   if(G.bets.some(b=>b.p==k))G.bets=G.bets.filter(b=>b.p!=k),G.picking=null;
   else if(G.picking==k)G.picking=null;
-  else if(G.players[k].tokens>0)G.picking=k;
+  else if(G.players[k].tokens>0&&openSlots()>0)G.picking=k;
   save();render();
 }
 // nur eine Person bekommt den Token: wer dran war, sonst die schnellste andere
@@ -989,7 +991,7 @@ function ask(){
   const got=typeof G.bonus=='number'&&G.players[G.bonus].name;
   const text=G.phase=='shown'?got?`✓ +1 Token für ${got}`:'Titel & Interpret gewusst? Namen antippen':
     G.phase!='guess'||G.slot==null?'':G.picking!=null?`${G.players[G.picking].name}: freie Stelle antippen`:
-    G.players.some((x,k)=>k!=G.turn&&x.tokens>0)?'Einspruch? Jetzt Namen antippen':'';
+    openSlots()>0&&G.players.some((x,k)=>k!=G.turn&&x.tokens>0&&!G.bets.some(b=>b.p==k))?'Einspruch? Jetzt Namen antippen':'';
   const box=el('p',text?'':'off',text);box.id='ask';box.setAttribute('role','status');
   if(text&&text!=asked)box.classList.add('new');
   asked=text;return box;
@@ -1065,7 +1067,7 @@ function render(keepMsg){
     if(x.tokens>4)chips.append(el('u'),`×${x.tokens}`);else for(let n=0;n<x.tokens;n++)chips.append(el('u'));
     info.append(chips);name.append(el('span','',x.name),info);
     const bet=G.bets.some(b=>b.p==k);
-    if(G.phase=='guess'&&G.slot!=null&&k!=G.turn&&(bet||x.tokens>0)){
+    if(G.phase=='guess'&&G.slot!=null&&k!=G.turn&&(bet||x.tokens>0&&openSlots()>0)){
       row.classList.add(bet?'bet':G.picking==k?'picking':'can');
       pressable(row,bet?`Einspruch von ${x.name} zurücknehmen`:`${x.name} erhebt Einspruch`,()=>challenge(k));
     }
