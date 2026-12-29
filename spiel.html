@@ -793,11 +793,11 @@ function discs(){
     c.querySelector('.disc').style.animationPlayState=(playing?'running':'paused')+',running';
   }
 }
-// bei jedem neuen Song kurz zeigen, an welchem Ende „früher“ und „später“ ist
+// in der ersten Runde jeder Person kurz zeigen, an welchem Ende „früher“ und „später“ ist
 let hintSong,hintTimer;
 function direction(){
   if(G.phase!='guess'){clearTimeout(hintTimer);hintSong=null;return document.querySelectorAll('.dir').forEach(x=>x.remove())}
-  if(hintSong==G.song)return;
+  if(hintSong==G.song||G.players[G.turn].played)return;
   hintSong=G.song;clearTimeout(hintTimer);
   // erst wenn die Karten an ihrem Platz sind
   hintTimer=setTimeout(()=>{
@@ -1053,6 +1053,7 @@ function render(keepMsg){
   }
   if(G.phase=='shown')button(`${G.players[(G.turn+1)%G.players.length].name} ist dran`,'main',()=>{
     pause();
+    G.players[G.turn].played=true;
     G.turn=(G.turn+1)%G.players.length;G.phase='ready';G.song=null;G.slot=null;save();render();
   });
   $('quit').textContent=G.phase=='won'?'Neues Spiel':'Spiel beenden';
