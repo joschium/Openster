@@ -46,7 +46,7 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 [data-size=many] .row{padding:1px 4px}[data-size=many] .row strong{margin:0}
 /* iPad, quer und hochkant: Name links neben den Plätzen */
 @media (orientation:landscape) and (min-width:900px),(orientation:portrait) and (min-width:700px){
-  .row{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px;align-items:center;padding:1px 4px}
+  .row{display:grid;grid-template-columns:var(--nw,92px) minmax(0,1fr);gap:8px;align-items:center;padding:1px 4px}
   .row strong{flex-direction:column;margin:0;overflow:hidden;white-space:nowrap}.row strong span:first-child{overflow:hidden;text-overflow:ellipsis}
   .row strong span+span{font-weight:400;opacity:.7}
   .cells{grid-template-columns:repeat(var(--cols),var(--cw))}
@@ -56,7 +56,7 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 @media(orientation:landscape) and (min-width:900px){
   #top{gap:48px}
   #top #stage{flex:none;width:calc(var(--big) + 16px);--big:min(230px,23vh)}
-  #others{flex:none;width:max-content;margin-left:auto;gap:2px;padding:5px;overflow:hidden;--cw:min(76px,calc((min(100vw,1100px) - 430px) / 10))}
+  #others{flex:none;width:max-content;margin-left:auto;gap:2px;padding:5px;overflow:hidden;--cw:min(76px,calc((min(100vw,1100px) - 340px - var(--nw,92px)) / 10))}
   [data-size=many] .cells{--mini:27px}
 }
 @media(max-width:699px){#top{flex-direction:column-reverse}#others{align-self:stretch;width:auto}}
@@ -122,7 +122,7 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
   #top,#me{display:contents}
   .playing #msg:empty{display:none}
   #line{grid-area:line;flex-direction:column;justify-content:center;height:auto;min-height:0;margin:0;padding:8px 0 0}
-  #others{grid-area:others;justify-self:center;width:max-content;max-width:100%;overflow:hidden;gap:2px;padding:5px;--cw:min(72px,calc((100vw - 190px) / 10))}
+  #others{grid-area:others;justify-self:center;width:max-content;max-width:100%;overflow:hidden;gap:2px;padding:5px;--cw:min(72px,calc((100vw - 98px - var(--nw,92px)) / 10))}
   [data-size=many] .cells{--mini:23px}
   [data-size=many] .row{padding:0 4px}
   /* die Fläche bleibt auch leer gleich hoch, damit nichts springt */
@@ -962,6 +962,15 @@ $('again').onclick=()=>$('quit').click();
 
 let shownCols=0,shownPhase,lineSig,lineGame;
 // quer: die verdeckte Karte bleibt mittig und rückt erst nach links, wenn die Liste den Platz braucht
+// die Namensspalte richtet sich nach dem längsten Namen, damit keiner abgeschnitten wird
+function nameWidth(){
+  const range=document.createRange(),text=e=>{range.selectNodeContents(e);return range.getBoundingClientRect().width};
+  const wide=Math.max(...[...$('others').querySelectorAll('.row strong')].map(n=>{
+    const [name,info]=[...n.children].map(text);
+    return getComputedStyle(n).flexDirection=='row'?name+info+7:Math.max(name,info);
+  }));
+  $('others').style.setProperty('--nw',Math.max(92,Math.min(190,Math.ceil(wide)+2))+'px');
+}
 function centerStage(){
   const stage=$('stage');
   if(!matchMedia('(orientation:landscape) and (min-width:900px)').matches){stage.style.marginLeft='';return}
@@ -978,7 +987,7 @@ function sizeLine(){
 }
 // beim Drehen und bei Größenänderungen höchstens einmal pro Bild neu ausrechnen
 let refitting=0;
-const refit=()=>refitting||=requestAnimationFrame(()=>{refitting=0;centerStage();sizeLine();fitText()});
+const refit=()=>refitting||=requestAnimationFrame(()=>{refitting=0;nameWidth();centerStage();sizeLine();fitText()});
 addEventListener('resize',refit);
 new ResizeObserver(refit).observe($('line'));
 function render(keepMsg){
@@ -1025,6 +1034,7 @@ function render(keepMsg){
     }
     row.append(name,cells);return row;
   }));
+  nameWidth();
   // ändert sich an der Zeitleiste nichts (z. B. wenn der Song anläuft), bleibt sie stehen,
   // damit laufende Bewegungen nicht neu ansetzen
   const sig=[JSON.stringify(G.bets),G.picking,G.turn,G.phase,G.slot,G.right,G.song?.uri,G.song?.year,p.cards.map(c=>c.year+c.title),innerWidth].join('|');
