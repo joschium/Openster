@@ -1040,6 +1040,15 @@ function centerStage(){
   if(total)stage.style.marginLeft=Math.max(0,Math.min((total-own)/2,free))+'px';
 }
 addEventListener('resize',centerStage);
+// Kartenbreite der eigenen Zeitleiste: fest pro Zug. Nach dem Drehen neu ausrechnen,
+// sonst gilt noch die schmale Breite aus dem Hochformat
+function sizeLine(){
+  if(!G||$('game').hidden||vertical())return;
+  const p=G.players[G.turn],n=p.cards.length-(G.right&&(G.phase=='shown'||G.phase=='won')?1:0),slot=n>4?22:46;
+  const free=$('line').clientWidth-(n+2)*(slot+3)-3*n;
+  if(free>0)$('line').style.setProperty('--cardw',Math.max(40,Math.min(170,Math.floor(free/(n+1))))+'px');
+}
+new ResizeObserver(()=>{sizeLine();fitText()}).observe($('line'));
 function render(keepMsg){
   keepAwake();
   celebrate();
@@ -1113,11 +1122,7 @@ function render(keepMsg){
     won:`${G.players[G.winner??G.turn].name} gewinnt!`}[G.phase];
 
   $('line').classList.toggle('full',p.cards.length-(G.right&&(G.phase=='shown'||G.phase=='won')?1:0)>4);
-  {
-    const n=p.cards.length-(G.right&&(G.phase=='shown'||G.phase=='won')?1:0),slot=n>4?22:46;
-    const free=$('line').clientWidth-(n+2)*(slot+3)-3*n;
-    $('line').style.setProperty('--cardw',Math.max(40,Math.min(170,Math.floor(free/(n+1))))+'px');
-  }
+  sizeLine();
   // die Lücken blenden nur ein, wenn sie neu dazukommen
   if(!keep)$('line').classList.toggle('opening',G.phase=='guess'&&shownPhase!='guess');
   shownPhase=G.phase;
