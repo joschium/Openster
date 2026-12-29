@@ -19,20 +19,21 @@ a{color:inherit}
 <body>
 <a href="karten.html">← Karten erstellen</a>
 <h1>Mix (Test)</h1>
-<small>Stellt eine Songliste aus Deezer-Playlists zusammen. Es wird noch nichts in Spotify angelegt.</small>
+<small>Stellt eine Songliste aus Singles bei Discogs zusammen. Es wird noch nichts in Spotify angelegt.</small>
 <h2>Zeitraum (mehrere möglich)</h2><div class="chips" id="dec"></div>
 <h2>Genres (keins gewählt = alle)</h2><div class="chips" id="gen"></div>
 <h2>Schwierigkeit</h2><div class="chips" id="lvl"></div>
 <h2>Anzahl</h2><div class="chips" id="num"></div>
+<div id="tok" hidden><h2>Discogs-Token</h2><input id="dg" aria-label="Discogs-Token" placeholder="Token einfügen" style="box-sizing:border-box;width:100%;font:inherit;padding:10px;border:1.5px solid #1f1d1b;border-radius:12px;background:transparent"></div>
 <button id="go">Mix zusammenstellen</button>
 <div id="msg" role="status"></div>
 <ol id="list"></ol>
 <script>
 const $=id=>document.getElementById(id);
 const DECADES={'60er':1960,'70er':1970,'80er':1980,'90er':1990,'2000er':2000,'2010er':2010,'2020er':2020};
-const GENRES=['Pop','Deutschpop','Rock','Deutschrock','Metal','Punk','Indie','Hip-Hop','Deutschrap','R&B','Soul','Funk','Disco','Dance','Techno','Deutsche Schlager','NDW','Reggae','Country','Latin'];
-// Playlists müssen das Jahrzehnt auch im Titel tragen
-const TAG={1960:/60|sixties/i,1970:/70|seventies/i,1980:/80|eighties/i,1990:/90|nineties/i,2000:/2000|00er|00s/i,2010:/2010|10er|10s/i,2020:/2020|20er|20s/i};
+// Name in der App → Suchfilter bei Discogs
+const GENRES={'Pop':'genre=Pop','Rock':'genre=Rock','Metal':'style=Heavy Metal','Punk':'style=Punk','Indie':'style=Indie Rock','Hip-Hop':'genre=Hip Hop','R&B':'style=Contemporary R%26B','Soul':'style=Soul','Funk':'style=Funk','Disco':'style=Disco','Dance':'genre=Electronic','Techno':'style=Techno','Deutsche Schlager':'style=Schlager','Reggae':'genre=Reggae','Country':'style=Country','Latin':'genre=Latin'};
+const ALL=['Pop','Rock','Dance','Hip-Hop','Soul'];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
 function chips(box,names,on,single){
@@ -48,103 +49,105 @@ function chips(box,names,on,single){
 }
 const chosen=box=>[...$(box).children].filter(b=>b.getAttribute('aria-pressed')=='true').map(b=>b.textContent);
 chips('dec',Object.keys(DECADES),['80er','90er','2000er']);
-chips('gen',GENRES,[]);
+chips('gen',Object.keys(GENRES),[]);
 chips('lvl',['Leicht','Mittel','Schwer'],['Mittel'],true);
 chips('num',['20','40','60','100','150','200'],['20'],true);
+$('tok').hidden=!!localStorage.discogs;
+$('dg').oninput=()=>{localStorage.discogs=$('dg').value.trim()};
 
-// Deezer erlaubt keine normalen Web-Abrufe, deshalb per JSONP
-let n=0,last=0;
-async function deezer(path){
-  await sleep(Math.max(0,last+120-Date.now()));last=Date.now();
-  return new Promise((ok,fail)=>{
-    const cb='dz'+ ++n,s=document.createElement('script');
-    const end=()=>{clearTimeout(t);s.remove();window[cb]=()=>{}};
-    const t=setTimeout(()=>{end();fail(new Error('Deezer antwortet nicht.'))},10000);
-    window[cb]=d=>{end();d.error?fail(new Error('Deezer: '+d.error.message)):ok(d)};
-    s.onerror=()=>{end();fail(new Error('Deezer ist nicht erreichbar.'))};
-    s.src=`https://api.deezer.com/${path}${path.includes('?')?'&':'?'}output=jsonp&callback=${cb}`;
-    document.head.append(s);
+// Speicher auf dem Gerät für bereits geholte Abfragen
+const db=new Promise(ok=>{
+  try{
+    const r=indexedDB.open('openster-mix',1);
+    r.onupgradeneeded=()=>r.result.createObjectStore('q');
+    r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null);
+  }catch(e){ok(null)}
+});
+async function cache(key,val){
+  const d=await db;if(!d)return;
+  return new Promise(ok=>{
+    const st=d.transaction('q',val?'readwrite':'readonly').objectStore('q');
+    const r=val?st.put(val,key):st.get(key);
+    r.onsuccess=()=>ok(r.result);r.onerror=()=>ok();
   });
 }
 
-const BAD=/karaoke|tribute|made famous|instrumental|cover version|originally performed/i;
-const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-const norm=s=>s.toLowerCase().replace(/\s*[([].*?[)\]]/g,'').replace(/\s+-\s.*$/,'').trim();
+async function cachedKeys(){
+  const d=await db;if(!d)return new Set();
+  return new Promise(ok=>{
+    const r=d.transaction('q').objectStore('q').getAllKeys();
+    r.onsuccess=()=>ok(new Set(r.result));r.onerror=()=>ok(new Set());
+  });
+}
 
-// Songs einer Kombination aus Jahrzehnt und Genre sammeln
-async function pool(dec,genre){
-  const found=await deezer('search/playlist?limit=50&q='+encodeURIComponent(`${dec} ${genre||'Hits'}`));
-  const lists=(found.data||[]).filter(p=>p.nb_tracks>=20&&!BAD.test(p.title)&&TAG[DECADES[dec]].test(p.title)).slice(0,6);
-  const songs=new Map();
-  for(const p of lists){
-    const d=await deezer(`playlist/${p.id}/tracks?limit=100`);
-    for(const t of d.data||[]){
-      if(!t.title||!t.artist||BAD.test(t.title+' '+t.artist.name))continue;
-      songs.set(norm(t.artist.name)+'|'+norm(t.title),{id:t.id,artist:t.artist.name,title:t.title_short||t.title,rank:t.rank||0});
+// alle Singles eines Jahres und Genres, sortiert nach Zahl der Sammler
+let last=0;
+async function songsOf(genre,year){
+  const key=genre+'|'+year,saved=await cache(key);
+  if(saved)return saved;
+  const url=`https://api.discogs.com/database/search?type=master&format=Single&sort=have&sort_order=desc&per_page=100&year=${year}&${GENRES[genre].replace(/ /g,'+')}&token=${encodeURIComponent(localStorage.discogs)}`;
+  for(let tries=0;tries<3;tries++){
+    await sleep(Math.max(0,last+1100-Date.now()));last=Date.now();
+    let r;
+    try{r=await fetch(url)}catch(e){await sleep(10000);continue} // meist zu viele Anfragen
+    if(r.status==401){localStorage.discogs='';$('tok').hidden=false;throw new Error('Discogs lehnt den Token ab. Bitte neu einfügen.')}
+    if(!r.ok){await sleep(10000);continue}
+    const songs=[];
+    for(const x of (await r.json()).results||[]){
+      const i=x.title.indexOf(' - ');if(i<0)continue;
+      const artist=x.title.slice(0,i).replace(/\s*\(\d+\)|\*/g,''),title=x.title.slice(i+3).split(' / ')[0];
+      if(/^various/i.test(artist)||/karaoke|instrumental|megamix|medley/i.test(x.title))continue;
+      songs.push([artist,title,(x.community||{}).have||0]);
     }
+    songs.sort((a,b)=>b[2]-a[2]);
+    await cache(key,songs);
+    return songs;
   }
-  // Schwierigkeit relativ zur jeweiligen Auswahl: oberes, mittleres, unteres Drittel
-  const all=[...songs.values()].sort((a,b)=>b.rank-a.rank),third=Math.ceil(all.length/3);
-  const i=['Leicht','Mittel','Schwer'].indexOf(chosen('lvl')[0]);
-  return shuffle(all.slice(i*third,(i+1)*third));
+  throw new Error('Discogs antwortet gerade nicht. Versuch es in einer Minute nochmal.');
 }
 
-// Deezer nennt oft das Jahr einer Neuauflage, deshalb zusätzlich MusicBrainz fragen
-let mbLast=0;
-async function firstYear(artist,title){
-  const q=x=>'"'+x.replace(/["\\]/g,' ')+'"';
-  const url='https://musicbrainz.org/ws/2/recording/?fmt=json&limit=100&query='+encodeURIComponent(`recording:${q(norm(title))} AND artist:${q(artist)}`);
-  for(let tries=0;tries<2;tries++){
-    await sleep(Math.max(0,mbLast+1100-Date.now()));mbLast=Date.now();
-    try{
-      const r=await fetch(url);
-      if(!r.ok){await sleep(2000);continue}
-      const years=((await r.json()).recordings||[]).filter(x=>x.score>=90&&norm(x.title)==norm(title)).map(x=>parseInt(x['first-release-date'])).filter(Boolean);
-      return years.length?Math.min(...years):0;
-    }catch(e){await sleep(2000)}
-  }
-  return 0;
-}
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const norm=s=>s.toLowerCase().replace(/\s*[([].*?[)\]]/g,'').trim();
 
 let running=false,stop=false;
 $('go').onclick=async()=>{
   if(running){stop=true;$('msg').textContent='Breche ab …';return}
-  const decs=chosen('dec'),gens=chosen('gen'),want=+chosen('num')[0];
+  const decs=chosen('dec'),gens=chosen('gen'),want=+chosen('num')[0],level=['Leicht','Mittel','Schwer'].indexOf(chosen('lvl')[0]);
   if(!decs.length)return $('msg').textContent='Wähle mindestens ein Jahrzehnt.';
+  if(!localStorage.discogs){$('tok').hidden=false;return $('msg').textContent='Füge zuerst deinen Discogs-Token ein.'}
   running=true;stop=false;$('go').textContent='Abbrechen';$('list').textContent='';
-  const wanted=y=>decs.some(d=>y>=DECADES[d]&&y<DECADES[d]+10);
-  const max=want>60?2:1; // bei langen Listen bis zu zwei Songs pro Interpret
+  const now=new Date().getFullYear();
+  const combos=shuffle(decs.flatMap(d=>Array.from({length:10},(_,i)=>DECADES[d]+i).filter(y=>y<=now).flatMap(y=>(gens.length?gens:ALL).map(g=>[g,y]))));
+  const artists=new Map(),titles=new Set(),max=want>60?2:1;
+  let count=0,used=0;
+  // erst so viele Jahre holen wie nötig, bei Lücken weitere
+  const step=Math.max(8,Math.ceil(want/5));
+  // überwiegend Gespeichertes nehmen, pro Lauf nur zwei Jahre neu dazuholen (mehr, wenn noch zu wenig da ist)
+  const have=await cachedKeys(),old=combos.filter(([g,y])=>have.has(g+'|'+y)),fresh=combos.filter(([g,y])=>!have.has(g+'|'+y));
+  const n=Math.max(2,step-old.length),order=[...shuffle([...old.slice(0,step-Math.min(n,fresh.length)),...fresh.slice(0,n)])];
+  order.push(...combos.filter(c=>!order.includes(c)));
   try{
-    const combos=decs.flatMap(d=>(gens.length?gens:['']).map(g=>[d,g]));
-    const pools=[];
-    for(const [i,[d,g]] of shuffle(combos).entries()){
-      if(stop)break;
-      $('msg').textContent=`Sammle Songs … ${i+1} von ${combos.length}`;
-      pools.push(await pool(d,g));
-    }
-    const artists=new Map(),titles=new Set();
-    let count=0;
-    // reihum aus jeder Kombination ziehen
-    while(!stop&&count<want&&pools.some(p=>p.length)){
-      for(const p of pools){
-        if(count>=want||stop)break;
-        while(p.length&&!stop){
-          const s=p.pop(),a=norm(s.artist),t=a+'|'+norm(s.title);
-          if((artists.get(a)||0)>=max||titles.has(t))continue;
-          titles.add(t);
-          $('msg').textContent=`Prüfe Jahre … ${count} von ${want}`;
-          const info=await deezer('track/'+s.id);
-          const dz=parseInt(info.release_date)||0;
-          if(dz&&dz<Math.min(...decs.map(d=>DECADES[d])))continue; // sicher zu alt
-          const mb=await firstYear(s.artist,s.title);
-          const year=mb&&dz?Math.min(mb,dz):mb||dz;
-          if(!wanted(year))continue;
-          artists.set(a,(artists.get(a)||0)+1);count++;
-          const li=document.createElement('li'),sm=document.createElement('small');
-          li.textContent=`${s.artist} – ${s.title} `;
-          sm.textContent=year;
-          li.append(sm);$('list').append(li);
-          break;
+    while(!stop&&count<want&&used<combos.length){
+      const batch=order.slice(used,used+step),pools=[];used+=batch.length;
+      for(const [i,[g,y]] of batch.entries()){
+        if(stop)break;
+        $('msg').textContent=`Hole Songs … ${i+1} von ${batch.length}`;
+        const all=await songsOf(g,y),third=Math.ceil(all.length/3);
+        pools.push({year:y,songs:shuffle(all.slice(level*third,(level+1)*third))});
+      }
+      while(!stop&&count<want&&pools.some(p=>p.songs.length)){
+        // reihum aus jedem Jahr ziehen
+        for(const p of pools){
+          if(count>=want)break;
+          while(p.songs.length){
+            const [artist,title]=p.songs.pop(),a=norm(artist),t=a+'|'+norm(title);
+            if((artists.get(a)||0)>=max||titles.has(t))continue;
+            titles.add(t);artists.set(a,(artists.get(a)||0)+1);count++;
+            const li=document.createElement('li'),sm=document.createElement('small');
+            li.textContent=`${artist} – ${title} `;sm.textContent=p.year;
+            li.append(sm);$('list').append(li);
+            break;
+          }
         }
       }
     }
