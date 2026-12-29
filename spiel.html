@@ -1179,7 +1179,7 @@ function render(keepMsg){
   discs();
   direction();
   for(const c of $('line').querySelectorAll('.card[data-key]'))c.classList.toggle('sounding',playing&&c.dataset.key==other);
-  if(G.phase=='ready'){const row=el('div');row.id='playrow';$('controls').append(row);playButton(row,false,'Song abspielen',()=>{pause();next()})}
+  if(G.phase=='ready'){const row=el('div');row.id='playrow';$('controls').append(row);playButton(row,false,'Song abspielen',next)}
   if(G.phase=='guess'){
     const row=el('div');row.id='playrow';$('controls').append(row);
     const small=(text,click)=>{const x=el('button','',text);x.onclick=click;row.append(x);return x};
@@ -1223,8 +1223,7 @@ function render(keepMsg){
   if(G.phase=='shown'){
   const line=el('div');line.id='after';$('controls').append(line);
   line.append(button(`${G.players[(G.turn+1)%G.players.length].name} ist dran`,'main',()=>{
-    // der Song läuft weiter, bis die nächste Person auf Play tippt. Ab jetzt gilt er als alt
-    other=G.song.uri;
+    pause();
     G.players[G.turn].played=true;
     G.turn=(G.turn+1)%G.players.length;G.phase='ready';G.song=null;G.slot=null;G.bets=[];G.picking=null;G.thief=null;G.winner=null;G.bonus=null;save();render();
   }));
