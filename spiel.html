@@ -909,7 +909,13 @@ function draggable(c){
       c.onpointermove=c.onpointerup=c.onpointercancel=null;
       const line=$('line').getBoundingClientRect(),from=c.getBoundingClientRect();
       const near=vertical()?u.clientX>line.left-90&&u.clientX<line.right+90:u.clientY>line.top-90&&u.clientY<line.bottom+90;
-      if(moved&&u.type=='pointerup'&&near&&G.picking==null&&!G.bets.length){
+      // zurück auf den Stapel: die Karte ist wieder ungelegt, sonst ändert sich nichts
+      const pile=$('stage').getBoundingClientRect(),home=u.clientX>pile.left&&u.clientX<pile.right&&u.clientY>pile.top&&u.clientY<pile.bottom;
+      if(moved&&u.type=='pointerup'&&home&&G.slot!=null&&G.picking==null&&!G.bets.length){
+        G.slot=null;save();render();
+        return fly($('stage').querySelector('.card'),from);
+      }
+      if(moved&&u.type=='pointerup'&&near&&!home&&G.picking==null&&!G.bets.length){
         const cards=[...$('line').querySelectorAll('.card:not(.hidden)')];
         return place(cards.filter(k=>after(k,u)).length,from);
       }
