@@ -39,7 +39,7 @@ a.zurueck+h1{margin-top:28px}
 <h1>Mix erstellen</h1>
 <small>Stelle eine Playlist zum Raten zusammen.</small>
 <div id="left">
-<h2>Zeitraum (mehrere möglich)</h2><div class="chips" id="dec"></div>
+<h2>Zeitraum (keiner gewählt = alle)</h2><div class="chips" id="dec"></div>
 <h2>Genres (keins gewählt = alle)</h2><div class="chips" id="gen"></div>
 <div id="langBox" hidden><h2>Sprachen</h2><div class="chips" id="lang"></div></div>
 <div id="shareBox" hidden><h2>Deine Playlists</h2>
@@ -104,7 +104,7 @@ function chips(box,names,on,single){
   }
 }
 const chosen=box=>[...$(box).children].filter(b=>b.getAttribute('aria-pressed')=='true').map(b=>b.textContent);
-chips('dec',Object.keys(DECADES),Object.keys(DECADES));
+chips('dec',Object.keys(DECADES),[]);
 const OWN='Eigene Playlists',OTHER='Andere Sprachen',LANGS=['Französisch','Italienisch','Spanisch','Niederländisch'];
 chips('gen',[...genres.filter(g=>!LANGS.includes(g)),OTHER,OWN],[]);
 chips('lang',LANGS,LANGS);
@@ -170,7 +170,8 @@ function show(){
 }
 
 function setup(){
-  const decs=chosen('dec').map(d=>DECADES[d]),sel=chosen('gen'),gens=sel.filter(g=>g!=OWN),withOwn=sel.includes(OWN),old=used();
+  // kein Zeitraum angetippt = alle
+  const decs=(chosen('dec').length?chosen('dec'):Object.keys(DECADES)).map(d=>DECADES[d]),sel=chosen('gen'),gens=sel.filter(g=>g!=OWN),withOwn=sel.includes(OWN),old=used();
   level=['Leicht','Mittel','Schwer'].indexOf(chosen('lvl')[0]);
   max=+chosen('num')[0]>60?3:1; // Höchstzahl Songs pro Interpret
   const groups=new Map(),langs=chosen('lang');
@@ -202,7 +203,6 @@ function setup(){
 }
 
 $('go').onclick=()=>{
-  if(!chosen('dec').length)return $('msg').textContent='Wähle mindestens ein Jahrzehnt.';
   const want=+chosen('num')[0];
   if(chosen('gen').includes(OTHER)&&!chosen('lang').length)return $('msg').textContent='Hake mindestens eine Sprache an.';
   if(chosen('gen').includes(OWN)&&!picked.size)return $('msg').textContent='Wähle unter „Deine Playlists“ mindestens eine Playlist.';
@@ -221,7 +221,7 @@ function title(){
   const list=x=>x.length==2?x.join(' & '):x.join(', ');
   const all=Object.keys(DECADES),decs=chosen('dec').map(d=>all.indexOf(d));
   const gens=chosen('gen'),parts=[];
-  if(decs.length<all.length){
+  if(decs.length&&decs.length<all.length){
     const inRow=decs.length>2&&decs.at(-1)-decs[0]==decs.length-1;
     parts.push(inRow?`${all[decs[0]]}–${all[decs.at(-1)]}`:list(decs.map(i=>all[i])));
   }
