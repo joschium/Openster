@@ -100,26 +100,27 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 #speaker svg{width:18px;height:18px;flex:none}
 #dev2{border:0;background:transparent;font-size:13px;padding:5px 4px;max-width:190px;text-overflow:ellipsis}
 #quit{position:fixed;right:54px;bottom:calc(10px + env(safe-area-inset-bottom));margin:0;padding:8px;font-size:12px;font-weight:400;opacity:.6}
-/* iPad hochkant: eigene Zeitleiste links untereinander, alles andere rechts */
+/* iPad hochkant: oben alle Zeitleisten über die ganze Breite, darunter zwei gleich breite Hälften,
+   links die eigene Zeitleiste, rechts Karte und Knöpfe, beide in der Höhe zentriert */
 @media(orientation:portrait) and (min-width:700px){
   #game:not([hidden]){flex:none;display:grid;height:calc(100vh - 36px);height:calc(100dvh - 36px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-    grid-template-columns:minmax(0,1fr) clamp(330px,50%,520px);grid-template-rows:minmax(0,1fr) auto auto minmax(0,1fr) auto auto auto;column-gap:18px;grid-template-areas:'line .' 'line others' 'line stage' 'line .' 'line who' 'line controls' 'line foot'}
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto auto minmax(0,1fr) 40px;column-gap:20px;
+    grid-template-areas:'others others' 'line .' 'line stage' 'line who' 'line controls' 'line .' 'foot foot'}
   #top,#me{display:contents}
   .playing #msg:empty{display:none}
-  #line{grid-area:line;flex-direction:column;justify-content:flex-start;height:auto;min-height:0;margin:0;padding-bottom:40px}
-  #others{grid-area:others;justify-self:end;width:max(150px,calc(var(--used) * 20%));overflow:hidden}
-  .cells{grid-template-columns:repeat(var(--used),minmax(0,1fr))}
-  #stage{grid-area:stage;--big:min(230px,19vh)}
-  [data-size=mid] .cells{--mini:40px}
-  [data-size=mid] #stage,[data-size=many] #stage{min-height:0;margin-top:6px}
-  [data-size=mid] #stage{--big:min(170px,15vh)}
-  [data-size=mid] .row{padding:1px 4px}[data-size=mid] .row strong{margin:0}
-  [data-size=many] #stage{--big:min(130px,11vh)}
-  [data-size=many] .cells{--mini:24px}
-  [data-size=many] #others{gap:1px;font-size:12px}
-  [data-size=many] #who,[data-size=mid] #who{min-height:2.7em;font-size:19px}
-  #who{grid-area:who;font-size:21px;min-height:2.9em;display:flex;align-items:flex-end;justify-content:center}
-  #controls{grid-area:controls;padding-bottom:40px}
+  #line{grid-area:line;flex-direction:column;justify-content:center;height:auto;min-height:0;margin:0;padding:8px 0 0}
+  #others{grid-area:others;justify-self:center;width:max-content;max-width:100%;overflow:hidden;gap:2px;padding:5px;--cw:min(72px,calc((100vw - 190px) / 10))}
+  .row{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px;align-items:center;padding:1px 4px}
+  .row strong{flex-direction:column;margin:0;overflow:hidden;white-space:nowrap}.row strong span:first-child{overflow:hidden;text-overflow:ellipsis}
+  .row strong span+span{font-weight:400;opacity:.7}
+  .cells{grid-template-columns:repeat(var(--cols),var(--cw))}
+  [data-size=many] .row strong{flex-direction:row;gap:5px;font-size:12px}
+  [data-size=many] .cells{--mini:23px}
+  [data-size=many] .row{padding:0 4px}
+  /* die Fläche bleibt auch leer gleich hoch, damit nichts springt */
+  #stage{grid-area:stage;height:var(--big);min-height:0;--big:min(260px,34vw,24vh)}
+  #who{grid-area:who;font-size:21px;min-height:2.9em;margin-top:10px;display:flex;align-items:flex-end;justify-content:center}
+  #controls{grid-area:controls}
   #line .card{flex:0 1 74px;min-height:0;width:100%;max-width:none;height:auto}
   #line .face{display:grid;justify-items:start;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;align-content:center;column-gap:16px;padding:2px 16px;text-align:left}
   #line .face b{grid-area:1/1/3/2;align-self:center;font-size:34px}
@@ -127,9 +128,10 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
   #line .face .xlong{font-size:13px}
   #line .face span{grid-area:1/2}#line .face i{grid-area:2/2}
   #line .card.hidden .face{display:flex;justify-content:center;font-size:30px}
-  #line .card.hidden{margin:40px 0}#line.full .card.hidden{margin:24px 0}
+  #line .card.hidden{margin:40px 0}#line.full .card.hidden{margin:10px 0}
+  #line.full .face b{font-size:28px}
   .slot,#line.full .slot{flex:0 1 40px;min-height:22px;width:100%;line-height:1}
-  #line.full .slot{flex:0 0 24px}
+  #line.full .slot{flex:0 0 18px;min-height:0;font-size:15px}
   .slot::after{inset:-5px 0}
   #playrow{gap:8px}#playrow button{padding-left:8px;padding-right:8px;font-size:15px;white-space:nowrap}#playrow #toggle{padding:0}
 }
