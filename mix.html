@@ -18,6 +18,7 @@ ol{padding-left:28px}li{margin:4px 0}small{color:#6d675e}
 li button{border:0;padding:2px 10px;font-size:18px;color:#6d675e}
 a{color:inherit}
 #reset{margin-top:30px;border:0;padding:0;text-decoration:underline;color:#6d675e;font-size:14px}
+a.main{display:block;margin-top:14px;padding:13px;border:1.5px solid #d9a54c;border-radius:99px;background:#d9a54c;color:#1f1d1b;font-weight:600;text-align:center;text-decoration:none}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -257,8 +258,8 @@ $('create').onclick=async()=>{
     localStorage.used=JSON.stringify([...new Set([...used(),...found.map(key)])]);
     showReset();
     $('done').textContent=`✓ Playlist mit ${uris.length} Songs angelegt. `+(missing.length?`Nicht gefunden: ${missing.join(', ')}. `:'');
-    const a=document.createElement('a');a.href='karten.html';a.textContent='Jetzt Karten erstellen →';
-    $('done').append(document.createElement('br'),a);
+    const a=document.createElement('a');a.href='karten.html?playlist='+list.id;a.textContent='Jetzt Karten erstellen';a.className='main';
+    $('done').append(a);
     $('save').hidden=true;
   }catch(e){$('done').textContent=e.message.replace(/Load failed|Failed to fetch/,'Keine Verbindung. Versuch es nochmal.')}
   finally{$('create').disabled=$('go').disabled=false}

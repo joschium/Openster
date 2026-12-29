@@ -589,6 +589,15 @@ const dgState=()=>{
 };
 dgState();
 $('dg').oninput=()=>{localStorage.discogs=$('dg').value.trim();dgState()};
+// direkt aus dem Mix: Karten für die neue Playlist sofort erzeugen
+{
+  const id=new URLSearchParams(location.search).get('playlist');
+  if(/^[A-Za-z0-9]+$/.test(id||'')){
+    history.replaceState(null,'',location.pathname); // beim Neuladen nicht noch einmal
+    $('link').value='https://open.spotify.com/playlist/'+id;
+    start();
+  }
+}
 </script>
 </body>
 </html>
