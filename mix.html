@@ -27,6 +27,9 @@ a{color:inherit}
 <small>Stelle eine Playlist zum Raten zusammen.</small>
 <h2>Zeitraum (mehrere möglich)</h2><div class="chips" id="dec"></div>
 <h2>Genres (keins gewählt = alle)</h2><div class="chips" id="gen"></div>
+<div id="shareBox" hidden><h2>Deine Playlists</h2>
+<div class="chips" id="pl"><button id="load">Meine Playlists anzeigen</button></div>
+<small>Ihre Songs kommen zusätzlich zu den gewählten Genres dazu. Die Schwierigkeit gilt für sie nicht. Das Jahr kommt von Spotify und kann bei Neuauflagen zu spät sein.</small></div>
 <h2>Schwierigkeit</h2><div class="chips" id="lvl"></div>
 <h2>Anzahl</h2><div class="chips" id="num"></div>
 <button class="main" id="go">Mix zusammenstellen</button>
@@ -77,7 +80,12 @@ function chips(box,names,on,single){
 }
 const chosen=box=>[...$(box).children].filter(b=>b.getAttribute('aria-pressed')=='true').map(b=>b.textContent);
 chips('dec',Object.keys(DECADES),['80er','90er','2000er']);
-chips('gen',genres,[]);
+const OWN='Eigene Playlists';
+chips('gen',[...genres,OWN],[]);
+{ // das eigene Feld klappt die Playlist-Auswahl auf
+  const b=$('gen').lastChild,toggle=b.onclick;
+  b.onclick=()=>{toggle();$('shareBox').hidden=b.getAttribute('aria-pressed')!='true'};
+}
 chips('lvl',['Leicht','Mittel','Schwer'],['Mittel'],true);
 chips('num',['20','40','60','100','150','200'],['40'],true);
 
@@ -87,12 +95,17 @@ const showReset=()=>{const n=used().size;$('reset').hidden=!n;$('reset').textCon
 $('reset').onclick=()=>{if(confirm('Bereits verwendete Songs dürfen dann wieder vorkommen. Fortfahren?')){localStorage.removeItem('used');showReset()}};
 
 // Anteile leicht / mittel / schwer je nach gewählter Stufe
-const MIX=[[.8,.2,0],[.3,.5,.2],[.15,.35,.5]];
-let mix=[],cells=[],level=1,max=1,turn=0,taken=new Set();
+const MIX=[[.8,.2,0],[.3,.5,.2],[0,.2,.8]];
+let mix=[],cells=[],mine=[],level=1,max=1,turn=0,taken=new Set();
 
-function draw(){
+function draw(own){
   const count={};
   for(const s of mix){const a=norm(s.artist);count[a]=(count[a]||0)+1}
+  if(own){
+    const s=shuffle(mine.filter(s=>!taken.has(key(s))&&(count[norm(s.artist)]||0)<max))[0];
+    if(s)taken.add(key(s));
+    return s;
+  }
   // reihum aus jedem Jahrzehnt (und Genre)
   for(let i=0;i<cells.length;i++){
     const cell=cells[turn++%cells.length];
@@ -111,10 +124,10 @@ function show(){
   $('list').textContent='';
   mix.forEach((s,i)=>{
     const li=document.createElement('li'),sm=document.createElement('small'),x=document.createElement('button');
-    li.textContent=`${s.artist} – ${s.title} `;sm.textContent=s.year;
+    li.textContent=`${s.names||s.artist} – ${s.title} `;sm.textContent=s.year+(s.uri?' · Playlist':'');
     x.textContent='×';x.setAttribute('aria-label',s.title+' ersetzen');
     x.onclick=()=>{
-      const next=draw();
+      const next=draw(!!s.uri)||draw(!s.uri);
       next?mix.splice(i,1,next):mix.splice(i,1);
       show();
     };
@@ -125,11 +138,11 @@ function show(){
 }
 
 function setup(){
-  const decs=chosen('dec').map(d=>DECADES[d]),gens=chosen('gen'),old=used();
+  const decs=chosen('dec').map(d=>DECADES[d]),sel=chosen('gen'),gens=sel.filter(g=>g!=OWN),withOwn=sel.includes(OWN),old=used();
   level=['Leicht','Mittel','Schwer'].indexOf(chosen('lvl')[0]);
   max=+chosen('num')[0]>60?3:1; // Höchstzahl Songs pro Interpret
   const groups=new Map();
-  for(const s of all){
+  for(const s of withOwn&&!gens.length?[]:all){ // nur das eigene Feld gewählt = nur Playlists
     const d=s.year-s.year%10;
     if(!decs.includes(d)||gens.length&&!gens.includes(s.genre)||old.has(key(s)))continue;
     const g=(gens.length?s.genre:'')+d;
@@ -137,13 +150,24 @@ function setup(){
     groups.get(g).push(s);
   }
   cells=shuffle([...groups.values()]);turn=0;
+  // Songs aus den ausgewählten eigenen Playlists
+  const own=new Map();
+  for(const id of withOwn?picked:[])for(const s of loaded.get(id)||[])
+    if(decs.includes(s.year-s.year%10)&&!old.has(key(s)))own.set(key(s),s);
+  mine=[...own.values()];
+  // eigene Playlists zählen wie ein weiteres Genre
+  return !withOwn?0:gens.length?1/(gens.length+1):1;
 }
 
 $('go').onclick=()=>{
   if(!chosen('dec').length)return $('msg').textContent='Wähle mindestens ein Jahrzehnt.';
   const want=+chosen('num')[0];
-  setup();mix=[];taken=new Set();
-  while(mix.length<want){const s=draw();if(!s)break;mix.push(s)}
+  if(chosen('gen').includes(OWN)&&!picked.size)return $('msg').textContent='Wähle unter „Deine Playlists“ mindestens eine Playlist.';
+  const share=setup();mix=[];taken=new Set();
+  const add=(own,n)=>{while(mix.length<n){const s=draw(own);if(!s)break;mix.push(s)}};
+  add(true,Math.round(want*share));
+  add(false,want);
+  if(share)add(true,want); // reicht die Liste nicht, aus den Playlists auffüllen
   shuffle(mix);show();
   $('msg').textContent=mix.length<want?`Nur ${mix.length} passende Songs. Wähle mehr Jahrzehnte oder Genres.`:`${mix.length} Songs. Mit × ersetzt du einen Song.`;
   $('done').textContent='';$('go').textContent='Neu mischen';
@@ -183,7 +207,7 @@ async function find(s){
     const hits=(d.tracks?.items||[]).filter(t=>t&&
       t.artists.some(a=>norm(a.name).includes(artist)||artist.includes(norm(a.name)))&&
       (norm(t.name).startsWith(title)||title.startsWith(norm(t.name)))&&
-      (BAD.test(s.title)||!BAD.test(t.name)));
+      !BAD.test(t.name.toLowerCase().replace(s.title.toLowerCase(),'')));
     const hit=hits.find(t=>norm(t.name)==title)||hits[0];
     if(hit)return hit.uri;
   }
@@ -193,11 +217,12 @@ $('create').onclick=async()=>{
   const songs=[...mix];
   $('create').disabled=$('go').disabled=true;
   try{
+    sessionStorage.mix=JSON.stringify(mix);
     if(!await connect())return;
     const uris=[],found=[],missing=[];
     for(const [i,s] of songs.entries()){
       $('done').textContent=`Suche auf Spotify … ${i+1} von ${songs.length}`;
-      const uri=await find(s);
+      const uri=s.uri||await find(s);
       if(uri){uris.push(uri);found.push(s)}else missing.push(`${s.artist} – ${s.title}`);
       await sleep(150);
     }
@@ -212,6 +237,53 @@ $('create').onclick=async()=>{
     $('save').hidden=true;
   }catch(e){$('done').textContent=e.message.replace(/Load failed|Failed to fetch/,'Keine Verbindung. Versuch es nochmal.')}
   finally{$('create').disabled=$('go').disabled=false}
+};
+
+// eigene Playlists
+const loaded=new Map(),picked=new Set();
+
+async function tracks(id){
+  const songs=[];
+  for(let offset=0;;offset+=50){
+    const d=await api(`playlists/${id}/items?limit=50&offset=${offset}`);
+    for(const x of d.items||[]){
+      const t=x.item||x.track;
+      if(!t||t.type!='track'||x.is_local||!t.uri)continue;
+      const year=parseInt(t.album?.release_date);
+      if(year)songs.push({artist:t.artists[0].name,names:t.artists.map(a=>a.name).join(', '),title:t.name.replace(/\s+-\s.*(remaster|version|edit|mix|mono|stereo).*$/i,''),year,uri:t.uri});
+    }
+    if(!d.next)return songs;
+  }
+}
+
+$('load').onclick=async()=>{
+  $('load').disabled=true;$('load').textContent='Lade …';
+  try{
+    if(!await connect())return;
+    const lists=[];
+    for(let offset=0;;offset+=50){
+      const d=await api(`me/playlists?limit=50&offset=${offset}`);
+      lists.push(...d.items.filter(Boolean));
+      if(!d.next)break;
+    }
+    $('pl').textContent=lists.length?'':'Keine Playlists gefunden.';
+    for(const l of lists){
+      const b=document.createElement('button');
+      b.textContent=l.name;b.setAttribute('aria-pressed',false);
+      b.onclick=async()=>{
+        if(picked.delete(l.id)){b.setAttribute('aria-pressed',false)}
+        else{
+          b.disabled=true;
+          try{
+            if(!loaded.has(l.id))loaded.set(l.id,await tracks(l.id));
+            picked.add(l.id);b.setAttribute('aria-pressed',true);$('msg').textContent='';
+          }catch(e){$('msg').textContent=`„${l.name}“ lässt sich nicht lesen. Das geht nur mit eigenen Playlists.`}
+          b.disabled=false;
+        }
+      };
+      $('pl').append(b);
+    }
+  }catch(e){$('load').disabled=false;$('load').textContent='Meine Playlists anzeigen';$('msg').textContent=e.message}
 };
 
 // nach der Anmeldung die Liste wiederherstellen
