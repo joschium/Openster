@@ -199,7 +199,7 @@ const gens=()=>chosen('gen').slice(0,2).join(', ')||'Mix';
 // Spotify
 let access;
 async function connect(){
-  const login=()=>{location.href='./?login=mix';return false};
+  const login=()=>{sessionStorage.back=1;location.href='./?login=mix';return false};
   if(!localStorage.refresh||!(localStorage.scopes||'').includes('playlist-modify-private'))return login();
   const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',body:new URLSearchParams({client_id:localStorage.cid,grant_type:'refresh_token',refresh_token:localStorage.refresh})});
   if(!r.ok){localStorage.removeItem('refresh');return login()}
@@ -318,7 +318,8 @@ $('diag').textContent=`Anmeldung schiefgelaufen? Redirect URI: ${dir.origin+dir.
 // nach der Anmeldung die Liste wiederherstellen
 showReset();
 try{
-  mix=JSON.parse(sessionStorage.mix||'[]');
+  mix=sessionStorage.back?JSON.parse(sessionStorage.mix||'[]'):[];
+  delete sessionStorage.back;
   if(mix.length){setup();taken=new Set(mix.map(key));show();$('name').value=`Openster Mix ${new Date().toLocaleDateString('de-DE')}`}
 }catch(e){}
 </script>
