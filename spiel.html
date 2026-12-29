@@ -123,14 +123,15 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
   .playing #msg:empty{display:none}
   #line{grid-area:line;flex-direction:column;justify-content:center;height:auto;min-height:0;margin:0;padding:8px 0 0}
   #others{grid-area:others;justify-self:center;width:max-content;max-width:100%;overflow:hidden;gap:2px;padding:5px;--cw:min(72px,calc((100vw - 98px - var(--nw,92px)) / 10))}
-  [data-size=many] .cells{--mini:23px}
+  [data-size=many] .cells{--mini:31px}
   [data-size=many] .row{padding:0 4px}
   /* die Fläche bleibt auch leer gleich hoch, damit nichts springt */
-  /* Kasten oben: flacher und etwas vom Rand weg */
+  /* Kasten oben: etwas vom Rand weg */
   #others{margin-top:2.5vh}
-  [data-size=few] .cells{--mini:52px}[data-size=mid] .cells{--mini:40px}
+  [data-size=few] .cells{--mini:68px}[data-size=mid] .cells{--mini:52px}
+  [data-size=few] .cells b{font-size:19px}[data-size=few] .cells i,[data-size=few] .cells em{font-size:12px}
   #stage{grid-area:stage;height:var(--big);min-height:0;--big:min(260px,34vw,24vh)}
-  #who{grid-area:who;font-size:21px;min-height:2.9em;margin-top:10px;display:flex;align-items:flex-end;justify-content:center}
+  #who{grid-area:who;font-size:21px;min-height:4.8em;margin-top:10px;align-content:flex-end}
   #controls{grid-area:controls}
   #line .card{flex:0 1 74px;min-height:0;width:100%;max-width:none;height:auto}
   #line .face{display:grid;justify-items:start;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;align-content:center;column-gap:16px;padding:2px 16px;text-align:left}
@@ -235,20 +236,19 @@ label:has(#strict){display:flex;align-items:center;justify-content:center;gap:10
   #setup #dev{width:auto;max-width:190px;margin:0;padding:5px 4px;border:0;background:transparent;font-size:13px;text-overflow:ellipsis}
 }
 @media(min-width:700px) and (orientation:portrait){#setup{padding-bottom:60px}}
-#game{position:relative}
-#ask{position:absolute;z-index:6;box-sizing:border-box;min-height:38px;margin:0;padding:8px 12px;display:flex;align-items:center;justify-content:center;border-radius:11px;background:#d9a54c;color:#1f1d1b;font-size:16px;font-weight:700;line-height:1.3;text-align:center;box-shadow:0 4px 12px rgba(31,29,27,.18)}
-#ask.off{display:none}
-@media(orientation:portrait) and (min-width:700px){.playing #line{padding-top:46px}}
-#ask.new{animation:ask .5s ease-out}
+#who{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center;min-height:40px}
+#who .ask{padding:7px 18px;border-radius:99px;background:#d9a54c;color:#1f1d1b;font-size:17px;line-height:1.4;box-shadow:0 3px 10px rgba(31,29,27,.16)}
+#who .ask.new{animation:ask .5s ease-out}
 @keyframes ask{0%{transform:scale(.9);opacity:0}60%{transform:scale(1.04);opacity:1}100%{transform:none}}
-@media(prefers-reduced-motion:reduce){#ask.new{animation:none}}
+@media(prefers-reduced-motion:reduce){#who .ask.new{animation:none}}
+@media(orientation:landscape) and (min-width:900px){.playing #line{margin-top:8px}}
 #line{position:relative}
 #fix summary{display:inline-block;padding:4px 12px;border:1px solid #c6bba7;border-radius:99px;background:#fff;color:#6d675e;text-decoration:none;white-space:nowrap}
 #fix.at{position:absolute;z-index:11;margin:0;transform:translateX(-50%)}
 #fix.new{animation:drop .4s .55s cubic-bezier(.3,1.5,.5,1) backwards}
 @keyframes drop{from{opacity:0;translate:0 -10px;scale:.85}}
 #after{margin-top:8px}
-@media(orientation:landscape){.playing #after{margin-top:44px}}
+@media(orientation:landscape){.playing #controls:not(:has(#fix)) #after{margin-top:44px}}
 @media(orientation:portrait) and (min-width:700px){#fix.at{transform:translate(-100%,-50%)}}
 /* Siegerehrung */
 /* ruhig und in den Farben der App: Platte, Name und die Zeitleiste, mit der gewonnen wurde */
@@ -984,22 +984,20 @@ $('again').onclick=()=>$('quit').click();
 
 let shownCols=0,shownPhase,lineSig,lineGame;
 // quer: die verdeckte Karte bleibt mittig und rückt erst nach links, wenn die Liste den Platz braucht
-// Aufforderung direkt unter den Namen, die man dafür antippt. Sie schwebt unter dem Kasten,
-// damit der keine Lücke braucht und beim Ein- und Ausblenden nichts springt
+// Die Zeile über der eigenen Zeitleiste: wer dran ist oder wie es ausging. Ist etwas zu tun,
+// steht die Aufforderung in Gold dort, statt eines zweiten Textes
 let asked='';
-function ask(){
-  const got=typeof G.bonus=='number'&&G.players[G.bonus].name;
-  const text=G.phase=='shown'?got?`✓ +1 Token für ${got}`:'Titel & Interpret gewusst? Namen antippen':
+function status(){
+  const p=G.players[G.turn],thief=G.thief!=null&&G.players[G.thief].name,got=typeof G.bonus=='number'&&G.players[G.bonus].name;
+  const ask=G.phase=='shown'?got?`✓ +1 Token für ${got}`:'Titel & Interpret? Namen antippen':
     G.phase!='guess'||G.slot==null?'':G.picking!=null?`${G.players[G.picking].name}: freie Stelle antippen`:
     openSlots()>0&&G.players.some((x,k)=>k!=G.turn&&x.tokens>0&&!G.bets.some(b=>b.p==k))?'Einspruch? Jetzt Namen antippen':'';
-  const box=el('p',text?'':'off',text);box.id='ask';box.setAttribute('role','status');
-  if(text&&text!=asked)box.classList.add('new');
-  asked=text;return box;
-}
-function placeAsk(){
-  const box=$('ask'),list=$('others');if(!box)return;
-  box.style.top=list.offsetTop+list.offsetHeight+6+'px';
-  box.style.left=list.offsetLeft+'px';box.style.width=list.offsetWidth+'px';
+  const text=G.phase=='shown'?G.right?`Richtig, ${p.name}!`:thief?`Falsch. ${thief} bekommt die Karte!`:`Leider falsch, ${p.name}.`:
+    G.phase=='won'?`${G.players[G.winner??G.turn].name} gewinnt!`:ask?'':`${p.name} ist dran`;
+  const parts=[];
+  if(text)parts.push(el('span','',text));
+  if(ask){const chip=el('span','ask',ask);if(ask!=asked)chip.classList.add('new');parts.push(chip)}
+  asked=ask;$('who').replaceChildren(...parts);
 }
 // die Namensspalte richtet sich nach dem längsten Namen, damit keiner abgeschnitten wird
 function nameWidth(){
@@ -1037,9 +1035,9 @@ function sizeLine(){
 }
 // beim Drehen und bei Größenänderungen höchstens einmal pro Bild neu ausrechnen
 let refitting=0;
-const refit=()=>refitting||=requestAnimationFrame(()=>{refitting=0;nameWidth();centerStage();placeAsk();sizeLine();placeFix();fitText()});
+const refit=()=>refitting||=requestAnimationFrame(()=>{refitting=0;nameWidth();centerStage();sizeLine();placeFix();fitText()});
 addEventListener('resize',refit);
-const watch=new ResizeObserver(refit);watch.observe($('line'));watch.observe($('others'));
+new ResizeObserver(refit).observe($('line'));
 function render(keepMsg){
   keepAwake();
   celebrate();
@@ -1085,7 +1083,6 @@ function render(keepMsg){
     row.append(name,cells);return row;
   }));
   nameWidth();
-  $('ask')?.remove();$('game').append(ask());
   // ändert sich an der Zeitleiste nichts (z. B. wenn der Song anläuft), bleibt sie stehen,
   // damit laufende Bewegungen nicht neu ansetzen
   const sig=[JSON.stringify(G.bets),G.picking,G.turn,G.phase,G.slot,G.right,G.song?.uri,G.song?.year,p.cards.map(c=>c.year+c.title),innerWidth].join('|');
@@ -1103,11 +1100,7 @@ function render(keepMsg){
     if(grew&&before&&d>0)$('others').animate([{transform:`translateX(${d}px)`,clipPath:`inset(0 ${d}px 0 0 round 16px)`},{transform:'none',clipPath:'inset(0 0 0 0 round 16px)'}],timing);
     if(stageWas&&before&&Math.abs(dx)>1&&!vertical())$('stage').animate([{transform:`translateX(${dx}px)`},{transform:'none'}],timing);
   }
-  const thief=G.thief!=null&&G.players[G.thief].name;
-  $('who').textContent={ready:`${p.name} ist dran`,
-    guess:G.picking!=null?`${G.players[G.picking].name}: Wo gehört sie wirklich hin?`:`${p.name}: Wo gehört der Song hin?`,
-    shown:G.right?`Richtig, ${p.name}! Die Karte bleibt.`:thief?`Falsch. ${thief} bekommt die Karte!`:`Leider falsch, ${p.name}.`,
-    won:`${G.players[G.winner??G.turn].name} gewinnt!`}[G.phase];
+  status();
 
   $('line').classList.toggle('full',p.cards.length-(G.right&&(G.phase=='shown'||G.phase=='won')?1:0)>4);
   sizeLine();
@@ -1157,7 +1150,6 @@ function render(keepMsg){
   }
   discs();
   direction();
-  placeAsk();
   for(const c of $('line').querySelectorAll('.card[data-key]'))c.classList.toggle('sounding',playing&&c.dataset.key==other);
   if(G.phase=='ready'){const row=el('div');row.id='playrow';$('controls').append(row);playButton(row,false,'Song abspielen',next)}
   if(G.phase=='guess'){
