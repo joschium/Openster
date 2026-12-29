@@ -699,7 +699,7 @@ async function next(){
     if(!game.song){say('Keine Songs mehr übrig.');render(true)}
     else{
       const before=game.phase;
-      game.phase='guess';playing=true;render();
+      game.phase='guess';playing=true;other=null;render();
       try{await play(game.song.uri);if(G!=game){pause();return}prepare()}
       catch(e){playing=false;if(before=='ready')game.phase=before;throw e}
       if(G==game){save();render(true)}
@@ -1166,7 +1166,7 @@ function render(keepMsg){
   discs();
   direction();
   for(const c of $('line').querySelectorAll('.card[data-key]'))c.classList.toggle('sounding',playing&&c.dataset.key==other);
-  if(G.phase=='ready'){const row=el('div');row.id='playrow';$('controls').append(row);playButton(row,false,'Song abspielen',next)}
+  if(G.phase=='ready'){const row=el('div');row.id='playrow';$('controls').append(row);playButton(row,false,'Song abspielen',()=>{pause();next()})}
   if(G.phase=='guess'){
     const row=el('div');row.id='playrow';$('controls').append(row);
     const small=(text,click)=>{const x=el('button','',text);x.onclick=click;row.append(x);return x};
@@ -1210,7 +1210,8 @@ function render(keepMsg){
   if(G.phase=='shown'){
   const line=el('div');line.id='after';$('controls').append(line);
   line.append(button(`${G.players[(G.turn+1)%G.players.length].name} ist dran`,'main',()=>{
-    pause();
+    // der Song läuft weiter, bis die nächste Person auf Play tippt. Ab jetzt gilt er als alt
+    other=G.song.uri;
     G.players[G.turn].played=true;
     G.turn=(G.turn+1)%G.players.length;G.phase='ready';G.song=null;G.slot=null;G.bets=[];G.picking=null;G.thief=null;G.winner=null;G.bonus=null;save();render();
   }));
