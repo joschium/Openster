@@ -116,6 +116,17 @@ function el(parent,tag,cls,text){
 const norm=s=>s.normalize('NFD').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
 const clean=s=>s.replace(/\s+-\s.*$/,'').replace(/\s*[([][^)\]]*[)\]]/g,'')||s;
 
+// gemerkte Jahre je Song
+const years=()=>{try{return JSON.parse(localStorage.years||'{}')}catch(e){return {}}};
+const keep=(id,v)=>{try{localStorage.years=JSON.stringify({...years(),[id]:{...v,t:Date.now()}})}catch(e){}};
+// nur so lange warten, wie das Limit es verlangt
+const last={};
+async function pace(key){
+  const wait=(last[key]||0)+1050-Date.now();
+  if(wait>0)await new Promise(w=>setTimeout(w,wait));
+  last[key]=Date.now();
+}
+
 async function dgYear(t){
   const token=localStorage.discogs;
   if(!token)return 'kein Token';
@@ -124,13 +135,13 @@ async function dgYear(t){
     let r;
     for(let i=0;i<3;i++){
       if(i)await new Promise(w=>setTimeout(w,20000));
+      await pace('dg');
       r=await fetch('https://api.discogs.com/database/search?'+new URLSearchParams({type,artist:t.artists[0].name,track:clean(t.name),per_page:50,token}));
       if(r.status!=429)break;
     }
     if(!r.ok)return 'Fehler '+r.status;
     const years=(await r.json()).results.map(x=>parseInt(x.year)).filter(y=>y>1900);
     if(years.length)return Math.min(...years);
-    await new Promise(w=>setTimeout(w,1100));
    }
    return null;
   }catch(e){return 'Verbindungsfehler'}
@@ -139,12 +150,12 @@ async function dgYear(t){
 async function mbYear(t){
   const q=x=>'"'+x.replace(/["\\]/g,' ')+'"',title=clean(t.name);
   try{
-    await new Promise(w=>setTimeout(w,1100));
+    await pace('mb');
     const r=await fetch('https://musicbrainz.org/ws/2/recording?fmt=json&limit=100&query='+encodeURIComponent(`recording:${q(title)} AND artist:${q(t.artists[0].name)}`));
-    if(!r.ok)return null;
+    if(!r.ok)return 'err';
     const years=(await r.json()).recordings.filter(x=>x.score>=90&&norm(clean(x.title))==norm(title)).map(x=>parseInt(x['first-release-date'])).filter(y=>y>1900);
     return years.length?Math.min(...years):null;
-  }catch(e){return null}
+  }catch(e){return 'err'}
 }
 
 async function get(path){
@@ -169,7 +180,7 @@ function render(cards){
       const c=el(back,'div','card');
       c.dataset.id=d.id;
       c.dataset.first=d.first||d.artist.split(', ')[0];
-      const a=el(c,'span','',d.artist),year=el(c,'b','',d.year),name=el(c,'em','',d.title);
+      const a=el(c,'span','',d.artist),year=el(c,'b','',years()[d.id]?.ok?years()[d.id].y:d.year),name=el(c,'em','',d.title);
       for(const e of [a,year,name])e.contentEditable=true;
       out.push({c,year});
     }
@@ -244,12 +255,21 @@ async function check(){
     c.querySelectorAll('small').forEach(x=>x.remove());
     const year=c.querySelector('b');
     const t={name:c.querySelector('em').textContent,artists:[{name:c.dataset.first||c.querySelector('span').textContent.split(', ')[0]}]};
+    const id=c.dataset.id,hit=years()[id];
+    if(hit&&hit.ok){year.textContent=hit.y;continue}
     say(`Prüfe Jahr ${n} von ${total} …`);
     const old=+year.textContent||9999;
-    let found=await dgYear(t),source='Discogs';
-    if(typeof found!='number'){
-      const mb=await mbYear(t);
-      if(mb){found=mb;source='MusicBrainz'}
+    let found,source='Discogs';
+    if(hit&&(hit.y||Date.now()-hit.t<30*864e5)){found=hit.y;source=hit.s}
+    else{
+      found=await dgYear(t);
+      let mb;
+      if(typeof found!='number'){
+        mb=await mbYear(t);
+        if(typeof mb=='number'){found=mb;source='MusicBrainz'}
+      }
+      if(typeof found=='number')keep(id,{y:found,s:source});
+      else if(found===null&&mb===null)keep(id,{y:null});
     }
     if(me!=run)return;
     if(c.dataset.edited)continue;
@@ -257,7 +277,7 @@ async function check(){
       c.classList.add('warn');open++;
       if(typeof found=='number'){
         const hint=el(c,'small','ok',source+': '+found+' übernehmen');
-        hint.onclick=()=>{year.textContent=found;c.querySelectorAll('small').forEach(x=>x.remove());c.classList.remove('warn')};
+        hint.onclick=()=>{year.textContent=found;keep(id,{y:found,ok:1});c.querySelectorAll('small').forEach(x=>x.remove());c.classList.remove('warn')};
       }else{
         const link=el(el(c,'small','ok'),'a','',(found||'Nichts gefunden')+' · Googeln');
         link.href='https://www.google.com/search?q='+encodeURIComponent(t.artists[0].name+' '+clean(t.name)+' Erscheinungsjahr');
@@ -265,10 +285,10 @@ async function check(){
       }
       el(c,'small','ok','✓ Jahr stimmt').onclick=()=>{
         c.classList.remove('warn');c.dataset.edited=1;
+        keep(id,{y:year.textContent,ok:1});
         c.querySelectorAll('small').forEach(x=>x.remove());
       };
     }
-    await new Promise(r=>setTimeout(r,1200));
   }
   if(me!=run)return;
   $('stop').hidden=true;
@@ -348,6 +368,8 @@ $('out').addEventListener('input',e=>{
   c.classList.remove('warn');
   c.querySelectorAll('small').forEach(x=>x.remove());
   c.dataset.edited=1;
+  const y=c.querySelector('b').textContent.trim();
+  if(e.target.tagName=='B'&&/^(19|20)\d\d$/.test(y))keep(c.dataset.id,{y,ok:1});
 });
 $('out').addEventListener('click',()=>{pdf=null});
 
