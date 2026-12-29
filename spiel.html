@@ -272,6 +272,13 @@ label:has(#strict){display:flex;align-items:center;justify-content:center;gap:10
   #others{margin-top:calc(2.5vh + 36px)}
   .playing #msg{top:calc(30px + env(safe-area-inset-top))}
 }
+/* passiert eine Weile nichts, erinnert der Play-Knopf an sich: kurz wachsen, goldener Ring */
+#toggle.nudge{animation:nudge 3s ease-in-out 5s infinite}
+@keyframes nudge{0%,45%,100%{transform:none;box-shadow:0 0 0 0 rgba(217,165,76,0)}
+  10%{transform:scale(1.1);box-shadow:0 0 0 0 rgba(217,165,76,.8)}
+  25%{transform:none}
+  40%{box-shadow:0 0 0 18px rgba(217,165,76,0)}}
+@media(prefers-reduced-motion:reduce){#toggle.nudge{animation:none}}
 /* Siegerehrung */
 /* ruhig und in den Farben der App: Platte, Name und die Zeitleiste, mit der gewonnen wurde */
 #win{position:fixed;inset:0;z-index:20;overflow:auto;display:flex;background:#f4efe6;animation:fade .4s ease-out}
@@ -1179,7 +1186,7 @@ function render(keepMsg){
   discs();
   direction();
   for(const c of $('line').querySelectorAll('.card[data-key]'))c.classList.toggle('sounding',playing&&c.dataset.key==other);
-  if(G.phase=='ready'){const row=el('div');row.id='playrow';$('controls').append(row);playButton(row,false,'Song abspielen',next)}
+  if(G.phase=='ready'){const row=el('div');row.id='playrow';$('controls').append(row);playButton(row,false,'Song abspielen',next).classList.add('nudge')}
   if(G.phase=='guess'){
     const row=el('div');row.id='playrow';$('controls').append(row);
     const small=(text,click)=>{const x=el('button','',text);x.onclick=click;row.append(x);return x};
@@ -1193,6 +1200,7 @@ function render(keepMsg){
         render(true);
       }catch(e){t.disabled=false;say(e.message)}
     });
+    if(!on&&!other&&!device)t.classList.add('nudge');
     // ein neuer Song kostet die Person am Zug einen Token
     const swap=small('Anderer Song',()=>{
       if(swap.disabled||p.tokens<1)return;
