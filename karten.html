@@ -63,6 +63,7 @@ button{background:#1f1d1b;color:#fff;font-weight:700}
 .card small.ok a{margin:-3px -7px;padding:3px 7px}
 .card .yr{position:relative}
 .card .yr small.ok{position:absolute;left:100%;top:50%;transform:translateY(-50%);margin:0 0 0 5px;font-size:13px;padding:2px 7px}
+.card .sug{flex-direction:column;align-items:center;gap:3px}
 </style>
 </head>
 <body>
@@ -79,9 +80,9 @@ button{background:#1f1d1b;color:#fff;font-weight:700}
 <details id="setbox" hidden><summary>Gespeicherte Karten</summary><div id="sets"></div></details>
 <details id="dgbox">
 <summary><span>Jahreszahlen prüfen<small id="dgstate"></small></span></summary>
-<p>Spotify nennt manchmal ein zu spätes Jahr, z. B. bei Best-of-Alben. Zum Nachprüfen gibt es zwei Wege:</p>
-<p><b>Wikipedia</b><br>Geht sofort, findet aber nur manche Songs.</p>
-<p><b>Zusätzlich Discogs</b><br>Findet deutlich mehr. Dafür einmal einrichten:</p>
+<p>Spotify nennt manchmal ein zu spätes Jahr, z. B. bei Best-of-Alben. Die App sucht nach einem früheren und markiert solche Karten gelb. Es gibt zwei Wege:</p>
+<p><b>Wikipedia</b><br>Geht sofort, findet aber nicht jeden Song.</p>
+<p><b>Zusätzlich Discogs</b><br>Eine große Musikdatenbank, die mehr Songs kennt. Dafür einmal einrichten:</p>
 <ol><li>Auf discogs.com kostenlos registrieren</li><li><a href="https://www.discogs.com/settings/developers" target="_blank">Diese Seite</a> öffnen und „Generate new token“ antippen</li><li>Die angezeigte Zeichenfolge (den „Token“) unten einfügen</li></ol>
 <p>Der Token ist wie ein Passwort: nicht weitergeben.</p>
 <input id="dg" placeholder="Discogs-Token (leer = nur Wikipedia)" aria-label="Discogs-Token">
