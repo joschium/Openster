@@ -106,6 +106,45 @@ async function songsOf(genre,year){
   throw new Error('Discogs antwortet gerade nicht. Versuch es in einer Minute nochmal.');
 }
 
+// Deutsche Schlager: deutsch klingender Titel oder Interpret aus DE, AT oder CH (laut MusicBrainz)
+const GERMAN=/[äöüß]|(^|[^a-z])(ich|du|dich|dir|mein|meine|dein|deine|der|das|und|nicht|ist|wir|uns|ein|eine|einen|mit|für|wenn|liebe|herz|nacht|kein|keine|dann|noch|schön|leben|sommer|heute)([^a-z]|$)/i;
+let mbLast=0;
+async function germanOnly(songs){
+  const country=new Map(),ask=[];
+  for(const [artist,title] of songs){
+    const a=norm(artist);
+    if(GERMAN.test(title)||country.has(a))continue;
+    const c=await cache('c|'+a);
+    country.set(a,c?c.c:null);
+    if(!c)ask.push(artist);
+  }
+  // 20 Interpreten je Anfrage
+  for(let i=0;i<ask.length&&!stop;i+=20){
+    const part=ask.slice(i,i+20),q=part.map(x=>'artist:"'+x.replace(/["\\]/g,' ')+'"').join(' OR ');
+    await sleep(Math.max(0,mbLast+1100-Date.now()));mbLast=Date.now();
+    try{
+      const r=await fetch('https://musicbrainz.org/ws/2/artist/?fmt=json&limit=100&query='+encodeURIComponent(q));
+      if(!r.ok)continue;
+      const found=(await r.json()).artists||[];
+      for(const name of part){
+        const a=norm(name),hit=found.find(x=>norm(x.name)==a),c=(hit&&hit.country)||'';
+        country.set(a,c);await cache('c|'+a,{c});
+      }
+    }catch(e){}
+  }
+  return songs.filter(([artist,title])=>GERMAN.test(title)||/^(DE|AT|CH)$/.test(country.get(norm(artist))||''));
+}
+
+// Anteile leicht / mittel / schwer je nach gewählter Stufe
+const MIX=[[.8,.2,0],[.3,.5,.2],[.15,.35,.5]];
+const left=p=>p.bands.some((b,i)=>b.length&&MIX[p.level][i]);
+function take(p){
+  const open=[0,1,2].filter(i=>p.bands[i].length&&MIX[p.level][i]);
+  let r=Math.random()*open.reduce((sum,i)=>sum+MIX[p.level][i],0);
+  const i=open.find(i=>(r-=MIX[p.level][i])<0)??open[0];
+  return p.bands[i].pop();
+}
+
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const norm=s=>s.toLowerCase().replace(/\s*[([].*?[)\]]/g,'').trim();
 
@@ -118,7 +157,7 @@ $('go').onclick=async()=>{
   running=true;stop=false;$('go').textContent='Abbrechen';$('list').textContent='';
   const now=new Date().getFullYear();
   const combos=shuffle(decs.flatMap(d=>Array.from({length:10},(_,i)=>DECADES[d]+i).filter(y=>y<=now).flatMap(y=>(gens.length?gens:ALL).map(g=>[g,y]))));
-  const artists=new Map(),titles=new Set(),max=want>60?2:1;
+  const artists=new Map(),titles=new Set(),max=want>60?3:2; // Höchstzahl Songs pro Interpret
   let count=0,used=0;
   // erst so viele Jahre holen wie nötig, bei Lücken weitere
   const step=Math.max(8,Math.ceil(want/5));
@@ -132,15 +171,18 @@ $('go').onclick=async()=>{
       for(const [i,[g,y]] of batch.entries()){
         if(stop)break;
         $('msg').textContent=`Hole Songs … ${i+1} von ${batch.length}`;
-        const all=await songsOf(g,y),third=Math.ceil(all.length/3);
-        pools.push({year:y,songs:shuffle(all.slice(level*third,(level+1)*third))});
+        let all=await songsOf(g,y);
+        if(g=='Deutsche Schlager')all=await germanOnly(all);
+        // Leicht = die meistgesammelten 12 %, Mittel = bis 40 %, Schwer = der Rest
+        const cut=[0,.12,.4,1].map(x=>Math.ceil(x*all.length));
+        pools.push({year:y,level,bands:[0,1,2].map(i=>shuffle(all.slice(cut[i],cut[i+1])))});
       }
-      while(!stop&&count<want&&pools.some(p=>p.songs.length)){
+      while(!stop&&count<want&&pools.some(left)){
         // reihum aus jedem Jahr ziehen
         for(const p of pools){
           if(count>=want)break;
-          while(p.songs.length){
-            const [artist,title]=p.songs.pop(),a=norm(artist),t=a+'|'+norm(title);
+          while(left(p)){
+            const [artist,title]=take(p),a=norm(artist),t=a+'|'+norm(title);
             if((artists.get(a)||0)>=max||titles.has(t))continue;
             titles.add(t);artists.set(a,(artists.get(a)||0)+1);count++;
             const li=document.createElement('li'),sm=document.createElement('small');
