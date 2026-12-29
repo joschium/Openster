@@ -242,7 +242,7 @@ async function showPlaylists(){
 
 let run=0;
 async function check(){
-  let n=0,open=0;
+  let n=0,open=0,asked=0;
   const me=++run,cards=[...document.querySelectorAll('.back .card')],total=cards.length;
   if(!total||!localStorage.discogs)return;
   stopped=false;
@@ -254,6 +254,7 @@ async function check(){
     // weiß geblieben und unverändert: nie neu prüfen
     const changed=c.dataset.edited||hit?.ok;
     if(hit?.w===0&&!changed)continue;
+    asked++;
     c.classList.remove('warn');
     c.querySelectorAll('small').forEach(x=>x.remove());
     const year=c.querySelector('b');
@@ -293,7 +294,7 @@ async function check(){
   }
   if(me!=run)return;
   $('stop').hidden=true;
-  say(stopped?`${total} Karten fertig. Prüfung abgebrochen.`:`${total} Karten geprüft. ${open} gelb markierte bitte ansehen.`);
+  say(stopped?`${total} Karten fertig. Prüfung abgebrochen.`:`${asked} von ${total} Songs neu abgefragt. ${open} gelb markierte bitte ansehen.`);
 }
 
 async function build(id,isAlbum){
