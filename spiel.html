@@ -46,8 +46,9 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 [data-size=many] .row{padding:1px 4px}[data-size=many] .row strong{margin:0}
 /* quer ist wenig Höhe: Name neben die Plätze, Liste nimmt die ganze Breite neben der Karte ein */
 @media(orientation:landscape) and (min-width:900px){
+  #top{gap:48px}
   #top #stage{flex:none;width:calc(var(--big) + 16px);--big:min(230px,23vh)}
-  #others{flex:none;width:max-content;margin-left:auto;gap:2px;padding:5px;overflow:hidden;--cw:min(76px,calc((min(100vw,1100px) - 390px) / 10))}
+  #others{flex:none;width:max-content;margin-left:auto;gap:2px;padding:5px;overflow:hidden;--cw:min(76px,calc((min(100vw,1100px) - 430px) / 10))}
   .row{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px;align-items:center;padding:1px 4px}
   .row strong{flex-direction:column;margin:0;overflow:hidden;white-space:nowrap}.row strong span:first-child{overflow:hidden;text-overflow:ellipsis}
   .row strong span+span{font-weight:400;opacity:.7}
@@ -1035,7 +1036,7 @@ let shownCols=0,shownPhase,lineSig,lineGame;
 function centerStage(){
   const stage=$('stage');
   if(!matchMedia('(orientation:landscape) and (min-width:900px)').matches){stage.style.marginLeft='';return}
-  const total=$('top').clientWidth,own=stage.offsetWidth,free=total-$('others').offsetWidth-own-14;
+  const total=$('top').clientWidth,own=stage.offsetWidth,free=total-$('others').offsetWidth-own-(parseFloat(getComputedStyle($('top')).columnGap)||0);
   if(total)stage.style.marginLeft=Math.max(0,Math.min((total-own)/2,free))+'px';
 }
 addEventListener('resize',centerStage);
