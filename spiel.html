@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Openster Spiel</title>
 <style>
-body{box-sizing:border-box;margin:0 auto;max-width:1100px;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:calc(16px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));background:#f4efe6;color:#1f1d1b;font:17px/1.45 -apple-system,system-ui,sans-serif;text-align:center}
-a{color:inherit}.back{align-self:flex-start;font-size:15px}
+body{box-sizing:border-box;margin:0 auto;max-width:1100px;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:calc(16px + env(safe-area-inset-top)) 12px calc(20px + env(safe-area-inset-bottom));background:#f4efe6;color:#1f1d1b;font:17px/1.45 -apple-system,system-ui,sans-serif;text-align:center}
+a{color:inherit}.back{align-self:flex-start;display:inline-block;margin-top:40px;padding:9px 16px;border:1.5px solid #1f1d1b;border-radius:99px;background:#fff;color:#1f1d1b;box-shadow:0 3px 10px rgba(31,29,27,.14);font-size:16px;font-weight:600;line-height:1.4;text-decoration:none}
 h2{font-size:16px;margin:22px 0 8px}
 .playing .back{display:none}
 .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
@@ -21,21 +21,35 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 #msg{min-height:1.5em;margin:10px 0}
 #open{align-self:center}
 #game:not([hidden]){flex:1;display:flex;flex-direction:column}
-#others{display:flex;flex-direction:column;gap:6px;font-size:14px}
+#others{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center;font-size:14px}
 .row{display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:center}
 .row strong{margin-right:6px;font-weight:600}
 .mini{padding:2px 7px;border-radius:7px;background:#fff;box-shadow:0 1px 4px rgba(31,29,27,.12);font-size:13px}
-#me{margin-top:auto;padding-top:24px}
+#stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:calc(var(--big) + 30px);--big:min(270px,26vh,70vw)}
+#stage .card{width:var(--big);height:var(--big)}
 #who{font-size:22px;margin:0}
-#line{--s:190px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin:18px 0 6px}
-.card{box-sizing:border-box;width:var(--s);height:var(--s);border-radius:18px;background:#fff;box-shadow:0 4px 14px rgba(31,29,27,.14);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;font-size:calc(var(--s)*.09);line-height:1.3;overflow:hidden;overflow-wrap:anywhere}
-.card b{font-size:calc(var(--s)*.24);line-height:1.2}.card i{color:#6d675e}
-.card.hidden{background:repeating-radial-gradient(circle,#111 0 3px,#333 4px 5px);color:#d9a54c;font-size:calc(var(--s)*.34)}
-.card.good{box-shadow:0 0 0 5px #4d8b55}.card.bad{box-shadow:0 0 0 5px #b4483a;opacity:.85}
+#line{display:flex;flex-wrap:nowrap;gap:3px;justify-content:center;align-items:stretch;height:180px;margin:16px 0 4px}
+.card{box-sizing:border-box;container-type:inline-size;border-radius:14px;background:#fff;box-shadow:0 4px 14px rgba(31,29,27,.14);overflow:hidden}
+#line .card{flex:1 1 0;min-width:0;max-width:170px;height:100%}
+.face{height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px;overflow-wrap:anywhere;line-height:1.3}
+.face span,.face i{font-size:clamp(10px,9cqw,22px);max-height:3.9em;overflow:hidden}
+.face b{font-size:min(30cqw,62px);line-height:1.2;white-space:nowrap}.face i{color:#6d675e}
+/* schmale Karten zeigen nur noch das Jahr */
+@container (max-width:72px){.face span,.face i{display:none}.face b{font-size:35cqw}}
+.card.hidden{display:flex;align-items:center;justify-content:center;background:repeating-radial-gradient(circle,#111 0 3px,#333 4px 5px);color:#d9a54c}
+.card.hidden .face{font-size:45cqw}
+.card.drag{touch-action:none;cursor:grab;position:relative;z-index:5}
+.card.good{box-shadow:inset 0 0 0 5px #4d8b55}.card.bad{box-shadow:inset 0 0 0 5px #b4483a}
 .card.flip{animation:flip .55s ease-out}
 @keyframes flip{from{transform:rotateY(90deg)}to{transform:rotateY(0)}}
 @media(prefers-reduced-motion:reduce){.card.flip{animation:none}}
-.slot{width:56px;height:var(--s);border-radius:14px;border:2px dashed #b9ae9b;padding:0;font-size:30px;color:#8a7f6c}
+.slot{flex:0 1 46px;min-width:22px;position:relative;border-radius:10px;border:2px dashed #b9ae9b;padding:0;font-size:22px;color:#8a7f6c}
+#line.full{gap:3px}#line.full .slot{flex:0 0 22px;font-size:18px}
+.disc{width:var(--big);height:var(--big);border-radius:50%;background:radial-gradient(circle,#d9a54c 0 18%,#000 19% 24%,transparent 25%),repeating-radial-gradient(circle,#111 0 3px,#333 4px 5px);box-shadow:0 14px 34px rgba(31,29,27,.22);animation:spin 2.5s linear infinite}
+.disc.still{animation-play-state:paused}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.disc{animation:none}}
+.slot::after{content:'';position:absolute;inset:-6px -7px}
 #fix{margin-top:14px;font-size:14px;color:#6d675e}#fix input{width:6em;padding:6px 8px;margin:0 6px}
 [hidden]{display:none!important}
 </style>
@@ -59,6 +73,7 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 
 <section id="game" hidden>
 <div id="others"></div>
+<div id="stage"></div>
 <div id="me">
 <h2 id="who"></h2>
 <div id="line"></div>
@@ -221,15 +236,21 @@ async function checkYear(s){
   const year=Math.min(s.spotify,stored('mixyears','{}')[id]||9999);
   const t={name:s.title,artists:[{name:s.first}]},alive=()=>true;
   const [wd,wp]=await Promise.all([wdYear(t),wpYear(t)]);
-  let best=wp,dg=null;
+  let dg=null,mb=null;
+  const num=x=>typeof x=='number'?x:null;
   if(localStorage.discogs&&wp!==year){
-    dg=await dgYear(t,alive);
-    if(typeof dg!='number'){dg=await mbYear(t,alive);if(typeof dg!='number')dg=null}
-    if(dg&&(!wp||wp>dg+5))best=dg;
+    dg=num(await dgYear(t,alive));
+    // MusicBrainz, wenn Discogs nichts hat oder ein früheres Jahr noch eine Bestätigung braucht
+    if(!dg||dg<year)mb=num(await mbYear(t,alive));
   }
-  if(!best&&wd&&wd<=year)best=wd;
-  if(best&&best<year)return {year:best,sure:true};
-  return {year,sure:[wp,wd,dg,best].includes(year)};
+  const found=[wp,wd,dg,mb].filter(x=>x);
+  // Ein früheres Jahr gilt von Wikipedia allein, sonst nur mit zwei Quellen (höchstens 1 Jahr Abstand)
+  const backed=found.filter(x=>x<year&&found.filter(y=>Math.abs(x-y)<=1).length>1);
+  const wpEarlier=wp&&wp<year;
+  const better=wpEarlier?backed.filter(x=>x<wp-5):backed;
+  if(better.length)return {year:Math.min(...better),sure:true};
+  if(wpEarlier)return {year:wp,sure:true};
+  return {year,sure:found.includes(year)};
 }
 
 $('more').onclick=()=>{
@@ -424,22 +445,46 @@ const fits=(cards,i,y)=>(i==0||cards[i-1].year<=y)&&(i==cards.length||y<=cards[i
 
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 function card(s,cls){
-  const c=el('div','card '+(cls||''));
-  c.append(el('span','',s.artist),el('b','',s.year),el('i','',s.title));
-  return c;
+  const c=el('div','card '+(cls||'')),f=el('div','face');
+  if(s)f.append(el('span','',s.artist),el('b','',s.year),el('i','',s.title));
+  else{f.textContent='?';c.classList.add('hidden')}
+  c.append(f);return c;
 }
 function button(text,cls,click){const b=el('button',cls,text);b.onclick=click;$('controls').append(b);return b}
 
-function correct(year){
-  if(!(year>1900&&year<2100))return;
-  const p=G.players[G.turn],song=G.song,all=stored('okyears','{}');
-  all[song.uri.split(':')[2]]=year;localStorage.okyears=JSON.stringify(all);
-  if(G.right)p.cards.splice(G.slot,1);
-  song.year=year;song.sure=true;
-  G.right=fits(p.cards,G.slot,year);
-  if(G.right)p.cards.splice(G.slot,0,song);
-  G.phase=G.right&&p.cards.length>=GOAL?'won':'shown';
-  save();render();
+// Karte von ihrem alten Platz zum neuen gleiten lassen
+function fly(to,from){
+  if(!to||!from||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const r=to.getBoundingClientRect();
+  to.style.zIndex=5;to.style.position='relative';
+  to.animate([{transformOrigin:'0 0',transform:`translate(${from.left-r.left}px,${from.top-r.top}px) scale(${from.width/r.width},${from.height/r.height})`},{transformOrigin:'0 0',transform:'none'}],{duration:450,easing:'cubic-bezier(.3,.8,.3,1)'});
+}
+function place(i,from){
+  from||=document.querySelector('.card.hidden')?.getBoundingClientRect();
+  G.slot=i;save();render();
+  fly(document.querySelector('#line .hidden'),from);
+}
+// verdeckte Karte mit dem Finger in die Zeitleiste ziehen
+function draggable(c){
+  c.classList.add('drag');
+  c.onpointerdown=e=>{
+    const x=e.clientX,y=e.clientY;let moved=false;
+    c.setPointerCapture(e.pointerId);
+    c.onpointermove=m=>{
+      moved||=Math.hypot(m.clientX-x,m.clientY-y)>8;
+      if(moved)c.style.transform=`translate(${m.clientX-x}px,${m.clientY-y}px)`;
+    };
+    c.onpointerup=c.onpointercancel=u=>{
+      c.onpointermove=c.onpointerup=c.onpointercancel=null;
+      const line=$('line').getBoundingClientRect(),from=c.getBoundingClientRect();
+      if(moved&&u.type=='pointerup'&&u.clientY>line.top-90&&u.clientY<line.bottom+90){
+        const cards=[...$('line').querySelectorAll('.card:not(.hidden)')];
+        return place(cards.filter(k=>{const r=k.getBoundingClientRect();return r.left+r.width/2<u.clientX}).length,from);
+      }
+      c.style.transform='';
+      if(moved)fly(c,from);
+    };
+  };
 }
 
 function render(keepMsg){
@@ -454,29 +499,38 @@ function render(keepMsg){
     row.append(el('strong','',`${x.name} ${x.cards.length}/${GOAL}`),...x.cards.map(c=>el('span','mini',c.year)));
     return row;
   }));
-  $('controls').textContent='';$('line').textContent='';
-  // Karten so groß wie möglich, bei vielen etwas kleiner
-  $('line').style.setProperty('--s',(p.cards.length<4?190:p.cards.length<7?160:140)+'px');
+  $('controls').textContent='';$('line').textContent='';$('stage').textContent='';
   const count=`${p.cards.length}/${GOAL}`;
   $('who').textContent={ready:`${p.name} ist dran (${count})`,guess:`${p.name} (${count}): Wo gehört der Song hin?`,shown:G.right?`Richtig, ${p.name}! Die Karte bleibt.`:`Leider falsch, ${p.name}.`,won:`${p.name} gewinnt! 🎉`}[G.phase];
 
+  $('line').classList.toggle('full',p.cards.length>4);
   const items=p.cards.map(s=>card(s));
+  if(G.phase=='ready')$('stage').append(card(null));
   if(G.phase=='guess'){
+    // liegt die Karte in der Zeile, dreht sich in der Mitte die Platte
+    if(G.slot==null){const c=card(null);draggable(c);$('stage').append(c)}
+    else $('stage').append(el('div',playing?'disc':'disc still'));
     for(let i=0;i<=p.cards.length;i++){
-      if(G.slot==i)$('line').append(el('div','card hidden','?'));
+      if(G.slot==i){const c=card(null);draggable(c);$('line').append(c)}
       else{
         const b=el('button','slot','+');
         b.setAttribute('aria-label',i==0?'Ganz an den Anfang':'Nach '+p.cards[i-1].year);
-        b.onclick=()=>{G.slot=i;save();render()};
+        b.onclick=()=>place(i);
         $('line').append(b);
       }
-      if(items[i])$('line').append(items[i]);
+      if(items[i]){
+        // auch ein Tipp auf die linke oder rechte Kartenhälfte legt die Karte daneben
+        items[i].onclick=e=>{const r=e.currentTarget.getBoundingClientRect();place(i+(e.clientX>r.left+r.width/2))};
+        $('line').append(items[i]);
+      }
     }
   }else{
     // nach dem Umdrehen liegt eine falsche Karte sichtbar an der gewählten Stelle
-    if(G.phase=='shown'){
+    if(G.phase!='ready'){
       if(G.right)items[G.slot].classList.add('good','flip');
       else items.splice(G.slot,0,card(G.song,'bad flip'));
+      // und groß zum Lesen in der Mitte
+      $('stage').append(card(G.song,(G.right?'good':'bad')+' flip'));
     }
     $('line').append(...items);
   }
