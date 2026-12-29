@@ -63,7 +63,7 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 .card{box-sizing:border-box;container-type:inline-size;border-radius:14px;background:#fff;box-shadow:0 4px 14px rgba(31,29,27,.14);overflow:hidden}
 #line .card{flex:1 1 0;min-width:0;max-width:170px;height:100%}
 .face{height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px;overflow-wrap:anywhere;line-height:1.3}
-.face span,.face i{font-size:clamp(10px,9cqw,22px);max-width:100%;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow-wrap:break-word;hyphens:auto}
+.face span,.face i{font-size:clamp(10px,9cqw,22px);max-width:100%;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow-wrap:normal;hyphens:manual;text-wrap:balance}
 .face .long{font-size:clamp(10px,8cqw,19px)}.face .xlong{font-size:clamp(9.5px,7cqw,16px);line-height:1.2;-webkit-line-clamp:4}
 .face b{font-size:min(30cqw,62px);line-height:1.2;white-space:nowrap}.face i{color:#6d675e}
 /* Jahr immer genau in der Mitte, egal wie viele Zeilen Interpret und Titel brauchen */
@@ -712,6 +712,26 @@ function card(s,cls){
   else{f.textContent='?';c.classList.add('hidden')}
   c.append(f);return c;
 }
+// Interpret und Titel so weit verkleinern, dass nichts abgeschnitten oder mitten im Wort getrennt wird
+function fitText(){
+  for(const f of document.querySelectorAll('#line .card:not(.hidden) .face,#stage .card:not(.hidden) .face')){
+    const year=f.querySelector('b'),row=getComputedStyle(f).gridTemplateColumns.split(' ').length>1;
+    const room=(row?f.clientHeight:f.clientHeight-year.offsetHeight)/2-(row?1:4);
+    for(const e of f.querySelectorAll('span,i')){
+      e.style.cssText='';
+      if(!e.offsetParent||room<=0)continue;
+      let size=parseFloat(getComputedStyle(e).fontSize);
+      const big=()=>e.offsetHeight>room||e.scrollHeight>e.clientHeight+1||e.scrollWidth>e.clientWidth+1;
+      while(big()&&size>10)e.style.fontSize=(size-=.5)+'px';
+      if(big()){
+        // passt auch klein nicht: ganze Zeilen und "…"
+        e.style.overflowWrap='anywhere';
+        e.style.webkitLineClamp=Math.max(1,Math.floor(room/parseFloat(getComputedStyle(e).lineHeight)));
+      }
+    }
+  }
+}
+addEventListener('resize',fitText);
 function button(text,cls,click){const b=el('button',cls,text);b.onclick=click;$('controls').append(b);return b}
 function playButton(row,pausing,label,click){
   const b=el('button');b.id='toggle';b.setAttribute('aria-label',label);b.onclick=click;
@@ -897,6 +917,7 @@ function render(keepMsg){
     const to=c.getBoundingClientRect(),dx=from.left-to.left,dy=from.top-to.top;
     if(dx||dy)c.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:350,easing:'ease-out'});
   }
+  fitText();
   if(G.phase=='ready'){const row=el('div');row.id='playrow';$('controls').append(row);playButton(row,false,'Song abspielen',next)}
   if(G.phase=='guess'){
     const row=el('div');row.id='playrow';$('controls').append(row);
@@ -927,6 +948,8 @@ function render(keepMsg){
     G.turn=(G.turn+1)%G.players.length;G.phase='ready';G.song=null;G.slot=null;save();render();
   });
   $('quit').textContent=G.phase=='won'?'Neues Spiel':'Spiel beenden';
+  // noch einmal, wenn die Höhe mit allen Knöpfen feststeht
+  fitText();
 }
 
 $('resume').hidden=stored('game','null')?.v!=2;
