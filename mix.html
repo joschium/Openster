@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Openster Mix (Test)</title>
+<style>
+body{margin:0;background:#f4efe6;color:#1f1d1b;font:16px/1.45 -apple-system,system-ui,sans-serif;padding:24px 18px 60px;max-width:520px;margin:auto}
+h1{margin:0 0 6px;font-size:26px}h2{font-size:15px;margin:22px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;border:1.5px solid #1f1d1b;background:transparent;color:inherit;border-radius:99px;padding:8px 14px;cursor:pointer}
+button[aria-pressed=true]{background:#1f1d1b;color:#f4efe6}
+#go{display:block;width:100%;margin-top:26px;background:#d9a54c;border-color:#d9a54c;color:#1f1d1b;font-weight:600;padding:13px}
+#go:disabled{opacity:.5}
+#msg{margin:16px 0}
+ol{padding-left:28px}li{margin:6px 0}small{color:#6d675e}
+a{color:inherit}
+</style>
+</head>
+<body>
+<a href="karten.html">← Karten erstellen</a>
+<h1>Mix (Test)</h1>
+<small>Stellt eine Songliste aus Deezer-Playlists zusammen. Es wird noch nichts in Spotify angelegt.</small>
+<h2>Zeitraum (mehrere möglich)</h2><div class="chips" id="dec"></div>
+<h2>Genres (keins gewählt = alle)</h2><div class="chips" id="gen"></div>
+<h2>Schwierigkeit</h2><div class="chips" id="lvl"></div>
+<h2>Anzahl</h2><div class="chips" id="num"></div>
+<button id="go">Mix zusammenstellen</button>
+<div id="msg" role="status"></div>
+<ol id="list"></ol>
+<script>
+const $=id=>document.getElementById(id);
+const DECADES={'60er':1960,'70er':1970,'80er':1980,'90er':1990,'2000er':2000,'2010er':2010,'2020er':2020};
+const GENRES=['Pop','Rock','Hip-Hop','Deutschrap','Schlager','Dance','Soul','Reggae'];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+function chips(box,names,on,single){
+  for(const n of names){
+    const b=document.createElement('button');
+    b.textContent=n;b.setAttribute('aria-pressed',on.includes(n));
+    b.onclick=()=>{
+      if(single)for(const x of $(box).children)x.setAttribute('aria-pressed',false);
+      b.setAttribute('aria-pressed',single||b.getAttribute('aria-pressed')!='true');
+    };
+    $(box).append(b);
+  }
+}
+const chosen=box=>[...$(box).children].filter(b=>b.getAttribute('aria-pressed')=='true').map(b=>b.textContent);
+chips('dec',Object.keys(DECADES),['80er','90er','2000er']);
+chips('gen',GENRES,[]);
+chips('lvl',['Leicht','Mittel','Schwer'],['Mittel'],true);
+chips('num',['20','40','60'],['20'],true);
+
+// Deezer erlaubt keine normalen Web-Abrufe, deshalb per JSONP
+let n=0,last=0;
+async function deezer(path){
+  await sleep(Math.max(0,last+120-Date.now()));last=Date.now();
+  return new Promise((ok,fail)=>{
+    const cb='dz'+ ++n,s=document.createElement('script');
+    const end=()=>{clearTimeout(t);s.remove();window[cb]=()=>{}};
+    const t=setTimeout(()=>{end();fail(new Error('Deezer antwortet nicht.'))},10000);
+    window[cb]=d=>{end();d.error?fail(new Error('Deezer: '+d.error.message)):ok(d)};
+    s.onerror=()=>{end();fail(new Error('Deezer ist nicht erreichbar.'))};
+    s.src=`https://api.deezer.com/${path}${path.includes('?')?'&':'?'}output=jsonp&callback=${cb}`;
+    document.head.append(s);
+  });
+}
+
+const BAD=/karaoke|tribute|made famous|instrumental|cover version|originally performed/i;
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const norm=s=>s.toLowerCase().replace(/\s*[([].*?[)\]]/g,'').replace(/\s+-\s.*$/,'').trim();
+
+// Songs einer Kombination aus Jahrzehnt und Genre sammeln
+async function pool(dec,genre){
+  const found=await deezer('search/playlist?limit=15&q='+encodeURIComponent(`${dec} ${genre||'Hits'}`));
+  const lists=(found.data||[]).filter(p=>p.nb_tracks>=20&&!BAD.test(p.title)).slice(0,4);
+  const songs=new Map();
+  for(const p of lists){
+    const d=await deezer(`playlist/${p.id}/tracks?limit=100`);
+    for(const t of d.data||[]){
+      if(!t.title||!t.artist||BAD.test(t.title+' '+t.artist.name))continue;
+      songs.set(norm(t.artist.name)+'|'+norm(t.title),{id:t.id,artist:t.artist.name,title:t.title_short||t.title,rank:t.rank||0,from:DECADES[dec]});
+    }
+  }
+  // Schwierigkeit relativ zur jeweiligen Auswahl: oberes, mittleres, unteres Drittel
+  const all=[...songs.values()].sort((a,b)=>b.rank-a.rank),third=Math.ceil(all.length/3);
+  const i=['Leicht','Mittel','Schwer'].indexOf(chosen('lvl')[0]);
+  return shuffle(all.slice(i*third,(i+1)*third));
+}
+
+$('go').onclick=async()=>{
+  const decs=chosen('dec'),gens=chosen('gen'),want=+chosen('num')[0];
+  if(!decs.length)return $('msg').textContent='Wähle mindestens ein Jahrzehnt.';
+  $('go').disabled=true;$('list').textContent='';
+  try{
+    const combos=decs.flatMap(d=>(gens.length?gens:['']).map(g=>[d,g]));
+    const pools=[];
+    for(const [i,[d,g]] of shuffle(combos).entries()){
+      $('msg').textContent=`Sammle Songs … ${i+1} von ${combos.length}`;
+      pools.push(await pool(d,g));
+    }
+    const artists=new Set(),titles=new Set();
+    let count=0;
+    // reihum aus jeder Kombination ziehen, höchstens ein Song pro Interpret
+    while(count<want&&pools.some(p=>p.length)){
+      for(const p of pools){
+        if(count>=want)break;
+        while(p.length){
+          const s=p.pop(),a=norm(s.artist),t=norm(s.title);
+          if(artists.has(a)||titles.has(t))continue;
+          $('msg').textContent=`Stelle zusammen … ${count} von ${want}`;
+          // deutlich ältere Songs passen nicht ins Jahrzehnt
+          const info=await deezer('track/'+s.id);
+          const year=parseInt(info.release_date);
+          if(year&&year<s.from-1)continue;
+          artists.add(a);titles.add(t);count++;
+          const li=document.createElement('li'),sm=document.createElement('small');
+          li.textContent=`${s.artist} – ${s.title} `;
+          sm.textContent=`${s.from>=2000?s.from:s.from-1900}er`;
+          li.append(sm);$('list').append(li);
+          break;
+        }
+      }
+    }
+    $('msg').textContent=count<want?`Nur ${count} passende Songs gefunden.`:`${count} Songs.`;
+    $('go').textContent='Neu mischen';
+  }catch(e){$('msg').textContent=e.message}
+  $('go').disabled=false;
+};
+</script>
+</body>
+</html>
