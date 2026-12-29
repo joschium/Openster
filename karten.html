@@ -293,7 +293,7 @@ async function check(){
   $('stop').hidden=false;
   const alive=()=>!stopped&&me==run;
   let done=0,open=0,wdDone=0,next=0;
-  say(`Prüfe ${total} Jahre …`);
+  say(`Prüfe ${total} Jahreszahlen …`);
 
   // Wikidata läuft mit 4 Abfragen gleichzeitig voraus
   const wds=cards.map(()=>{let set;const p=new Promise(r=>set=r);return {p,set}});
