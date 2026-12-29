@@ -75,18 +75,18 @@ button{background:#1f1d1b;color:#fff;font-weight:700}
 <details id="dgbox">
 <summary><span>Jahreszahlen prüfen<small id="dgstate"></small></span></summary>
 <p>Spotify nennt manchmal ein zu spätes Jahr, z. B. bei Best-of-Alben. Zum Nachprüfen gibt es zwei Wege:</p>
-<p><b>Wikidata</b><br>Geht sofort, findet aber nur manche Songs.</p>
+<p><b>Wikipedia</b><br>Geht sofort, findet aber nur manche Songs.</p>
 <p><b>Zusätzlich Discogs</b><br>Findet deutlich mehr. Dafür einmal einrichten:</p>
 <ol><li>Auf discogs.com kostenlos registrieren</li><li><a href="https://www.discogs.com/settings/developers" target="_blank">Diese Seite</a> öffnen und „Generate new token“ antippen</li><li>Die angezeigte Zeichenfolge (den „Token“) unten einfügen</li></ol>
 <p>Der Token ist wie ein Passwort: nicht weitergeben.</p>
-<input id="dg" placeholder="Discogs-Token (leer = nur Wikidata)" aria-label="Discogs-Token">
+<input id="dg" placeholder="Discogs-Token (leer = nur Wikipedia)" aria-label="Discogs-Token">
 <button id="recheck">Jahreszahlen jetzt prüfen</button>
 </details>
 <p id="msg" role="status"></p>
 <div id="choice" hidden>
 <p><b>Jahreszahlen prüfen?</b></p>
-<button id="onlywd">Nur mit Wikidata</button>
-<button id="withdg">Mit Wikidata und Discogs</button>
+<button id="onlywd">Nur mit Wikipedia</button>
+<button id="withdg">Mit Wikipedia und Discogs</button>
 </div>
 <button id="stop" hidden>Prüfung abbrechen</button>
 <p id="hint" hidden><b>Vorschau der Rückseiten.</b> Die QR-Codes kommen im PDF auf die andere Seite jeder Karte. Interpret, Titel und Jahr kannst du antippen und ändern.</p>
@@ -158,6 +158,26 @@ async function wdYear(t){
     if(!r.ok)return null;
     const y=parseInt((await r.json()).results.bindings[0]?.y?.value);
     return y>1900?y:null;
+  }catch(e){return null}
+}
+
+// Wikipedia: Jahr aus der Infobox des Songs, nur wenn Titel und Interpret passen
+async function wpYear(t){
+  if(Date.now()<wdPause)return null;
+  try{
+    const r=await fetch('https://en.wikipedia.org/w/api.php?'+new URLSearchParams({action:'query',generator:'search',gsrsearch:t.name+' '+t.artists[0].name+' song',gsrlimit:3,prop:'revisions',rvprop:'content',rvslots:'main',format:'json',formatversion:2,origin:'*'}),{signal:AbortSignal.timeout(8000)});
+    if(r.status==429)wdPause=Date.now()+60000;
+    if(!r.ok)return null;
+    const title=norm(clean(t.name)),artist=norm(t.artists[0].name),years=[];
+    for(const page of (await r.json()).query?.pages||[]){
+      if(!norm(page.title).includes(title))continue;
+      for(const box of page.revisions[0].slots.main.content.split(/\{\{\s*Infobox (?=song|single)/i).slice(1)){
+        const by=box.match(/\|\s*artist\s*=([^\n]*)/i),rel=box.match(/\|\s*released\s*=([\s\S]*?)\n\s*\|/i);
+        const y=rel&&rel[1].replace(/<ref[\s\S]*?(<\/ref>|\/>)/g,'').match(/\b(19|20)\d\d\b/);
+        if(by&&y&&norm(by[1]).includes(artist))years.push(+y[0]);
+      }
+    }
+    return years.length?Math.min(...years):null;
   }catch(e){return null}
 }
 
@@ -292,15 +312,15 @@ async function check(){
   for(let w=0;w<4;w++)(async()=>{
     while(next<total){
       const i=next++;
-      wds[i].set(alive()?await wdYear(info(cards[i])):null);
+      wds[i].set(alive()?await Promise.all([wdYear(info(cards[i])),wpYear(info(cards[i]))]):[null,null]);
     }
   })();
 
   await Promise.all(cards.map(async(c,i)=>{
     const t=info(c),year=c.querySelector('b'),old=+year.textContent||9999;
-    const wd=await wds[i].p;
+    const [wd,wp]=await wds[i].p;
     let other=null,source='Discogs';
-    if(wd===old)wdDone++;
+    if(wp===old||wd===old&&!(wp&&wp<old))wdDone++;
     else if(localStorage.discogs&&alive()){
       other=await dgYear(t,alive);
       if(typeof other!='number'&&alive()){
@@ -314,15 +334,15 @@ async function check(){
     c.classList.remove('warn');
     c.querySelectorAll('small,.sug').forEach(x=>x.remove());
     const num=typeof other=='number';
-    const early=(num&&other<old)||(wd&&wd<old);
-    if(wd===old||!early&&num)return;
+    const early=(num&&other<old)||(wd&&wd<old)||(wp&&wp<old);
+    if(!early&&(wd===old||wp===old||num))return;
     c.classList.add('warn');open++;
     const ok=()=>{c.classList.remove('warn');c.querySelectorAll('small,.sug').forEach(x=>x.remove());c.dataset.edited=1};
     if(early){
       // beide Quellen zeigen, auch wenn eine das bisherige Jahr nennt
       const found=new Map();
       if(num)found.set(other,source);
-      if(wd)found.set(wd,found.has(wd)?found.get(wd)+', Wiki':'Wiki');
+      for(const [y,src] of [[wp,'Wikipedia'],[wd,'Wikidata']])if(y)found.set(y,found.has(y)?found.get(y)+', '+src:src);
       const row=el(c,'div','sug');
       for(const [y,src] of [...found].sort((a,b)=>a[0]-b[0]))el(row,'small','ok',y+' '+src).onclick=()=>{year.textContent=y;ok()};
       if(!num&&localStorage.discogs)el(c,'small','','Discogs: nichts');
@@ -336,7 +356,7 @@ async function check(){
 
   if(me!=run)return;
   $('stop').hidden=true;
-  say(stopped?`${total} Karten fertig. Prüfung abgebrochen.`:`${total} Karten geprüft, ${wdDone} davon nur über Wikidata. ${open} gelb markierte bitte ansehen.`);
+  say(stopped?`${total} Karten fertig. Prüfung abgebrochen.`:`${total} Karten geprüft, ${wdDone} davon ohne Discogs. ${open} gelb markierte bitte ansehen.`);
 }
 
 async function build(id,isAlbum){
@@ -502,7 +522,7 @@ let used=false,stopped=false;
 $('stop').onclick=()=>{stopped=true;$('stop').hidden=true;say('Wird abgebrochen …')};
 $('link').onfocus=()=>{if(used){$('link').value='';used=false;say('')}};
 $('dg').value=localStorage.discogs||'';
-const dgState=()=>$('dgstate').textContent=localStorage.discogs?'Discogs eingerichtet ✓':localStorage.wd?'Wikidata eingerichtet ✓ · antippen für Discogs':'Antippen für Infos und Discogs-Einrichtung';
+const dgState=()=>$('dgstate').textContent=localStorage.discogs?'Discogs eingerichtet ✓':localStorage.wd?'Wikipedia eingerichtet ✓ · antippen für Discogs':'Antippen für Infos und Discogs-Einrichtung';
 dgState();
 $('dg').oninput=()=>{localStorage.discogs=$('dg').value.trim();dgState()};
 </script>
