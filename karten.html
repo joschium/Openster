@@ -52,6 +52,20 @@ button{background:#1f1d1b;color:#fff;font-weight:700}
 .card small.ok{margin-top:6px;padding:4px 10px;border:1px solid #000;border-radius:20px;background:#fff;cursor:pointer}
 .card small.ok a{display:block;margin:-4px -10px;padding:4px 10px;color:#000;text-decoration:none}
 #drop,#undrop{margin:6px 0}
+/* iPad quer: oben zwei Spalten, die Vorschau mit vier Karten nebeneinander */
+@media screen and (orientation:landscape) and (min-width:900px){
+  #ui{max-width:940px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:repeat(4,auto) 1fr;column-gap:20px;align-content:start}
+  #ui>*{grid-column:1/-1}
+  #ui>a.zurueck{justify-self:start}
+  #ui>#pickbox{grid-column:1;grid-row:4;align-self:start}
+  #ui>#setbox{grid-column:1;grid-row:5;align-self:start}
+  #ui>#dgbox{grid-column:2;grid-row:4/span 2;align-self:start}
+  #ui>#hint{text-align:center}
+  .page.back{grid-template-columns:repeat(4,60mm);width:240mm}
+  #foot{max-width:640px;display:grid;grid-template-columns:1fr 1fr;column-gap:12px;align-items:center}
+  #footmsg,#printhint{grid-column:1/-1;text-align:center}
+  #foot>#save[hidden]+#print{grid-column:1/-1}
+}
 #foot{max-width:460px;margin:auto;padding:0 16px 32px}
 #print[hidden]~#printhint{display:none}
 @media print{#foot{display:none}}

@@ -228,7 +228,7 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 <div id="s1">
 <h2>Mitspielende</h2>
 <div id="names"><input placeholder="Name 1"><input placeholder="Name 2"></div>
-<button id="more">+ Person</button>
+<button id="more">+ Person</button> <button id="less" hidden>− Person</button>
 </div>
 <div id="s3">
 <h2>Abspielen auf</h2>
@@ -443,10 +443,19 @@ async function checkYear(s){
   return {year,sure:found.includes(year)};
 }
 
-$('more').onclick=()=>{
+function addName(value=''){
   const n=$('names').children.length;if(n>=8)return;
-  const i=document.createElement('input');i.placeholder='Name '+(n+1);$('names').append(i);
-};
+  const i=document.createElement('input');i.placeholder='Name '+(n+1);i.value=value;$('names').append(i);
+  $('less').hidden=$('names').children.length<=2;
+}
+$('more').onclick=()=>addName();
+$('less').onclick=()=>{$('names').lastElementChild.remove();$('less').hidden=$('names').children.length<=2};
+// die Mitspielenden vom letzten Mal stehen schon da
+{
+  let last=[];try{last=JSON.parse(localStorage.players||'[]')}catch(e){}
+  if(!last.length)try{last=(JSON.parse(localStorage.game||'null')?.players||[]).map(p=>/^Person \d$/.test(p.name)?'':p.name)}catch(e){}
+  last.slice(0,8).forEach((name,n)=>n<2?$('names').children[n].value=name:addName(name));
+}
 
 // ---------- Spotify ----------
 async function token(){
@@ -683,6 +692,7 @@ $('start').onclick=async()=>{
   if(!localStorage.refresh)return say('Verbinde dich zuerst auf der Openster-Startseite mit Spotify.');
   if(!picked.size&&!pickedSets.size)return say('Wähle eine Playlist oder gespeicherte Karten.');
   const names=[...$('names').children].map((i,n)=>i.value.trim()||'Person '+(n+1));
+  localStorage.players=JSON.stringify([...$('names').children].map(i=>i.value.trim()));
   // gespeicherte Karten zuletzt, damit sie bei doppelten Songs gewinnen
   const deck=[...new Map([...picked].flatMap(id=>loaded.get(id)).concat([...pickedSets].flatMap(fromSet)).map(s=>[key(s),s])).values()];
   if(deck.length<names.length+10)return say('Zu wenige Songs. Wähle mehr aus.');

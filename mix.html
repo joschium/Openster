@@ -22,6 +22,14 @@ a.main{display:block;margin-top:14px;padding:13px;border:1.5px solid #d9a54c;bor
 [hidden]{display:none!important}
 a.zurueck{display:inline-block;margin-top:40px;padding:9px 16px;border:1.5px solid #1f1d1b;border-radius:99px;background:#fff;color:#1f1d1b;box-shadow:0 3px 10px rgba(31,29,27,.14);font-size:16px;font-weight:600;line-height:1.4;text-decoration:none}
 a.zurueck+h1{margin-top:28px}
+/* iPad quer: links die Auswahl der Songs, rechts Schwierigkeit, Anzahl und das Ergebnis */
+@media(orientation:landscape) and (min-width:900px){
+  body{max-width:1060px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:48px;align-content:start;padding:8px 32px 60px}
+  body>a.zurueck{grid-column:1/-1;justify-self:start;margin-top:32px}
+  body>h1,body>small{grid-column:1/-1}
+  a.zurueck+h1{margin-top:20px}
+  #left{grid-column:1}#right{grid-column:2}
+}
 </style>
 <link rel="stylesheet" href="dunkel.css" media="screen and (prefers-color-scheme:dark)">
 <script src="dunkel.js"></script>
@@ -30,12 +38,15 @@ a.zurueck+h1{margin-top:28px}
 <a class="zurueck" href="karten.html">‹ Karten erstellen</a>
 <h1>Mix erstellen</h1>
 <small>Stelle eine Playlist zum Raten zusammen.</small>
+<div id="left">
 <h2>Zeitraum (mehrere möglich)</h2><div class="chips" id="dec"></div>
 <h2>Genres (keins gewählt = alle)</h2><div class="chips" id="gen"></div>
 <div id="langBox" hidden><h2>Sprachen</h2><div class="chips" id="lang"></div></div>
 <div id="shareBox" hidden><h2>Deine Playlists</h2>
 <div class="chips" id="pl"><button id="load">Meine Playlists anzeigen</button></div>
 <small>Die Songs daraus kommen zusätzlich zu den gewählten Genres dazu. Die Schwierigkeit gilt dafür nicht. Das Jahr kommt von Spotify und kann bei Neuauflagen zu spät sein.</small></div>
+</div>
+<div id="right">
 <h2>Schwierigkeit</h2><div class="chips" id="lvl"></div>
 <h2>Anzahl</h2><div class="chips" id="num"></div>
 <button class="main" id="go">Mix zusammenstellen</button>
@@ -47,6 +58,7 @@ a.zurueck+h1{margin-top:28px}
 </div>
 <div id="done" role="status"></div>
 <button id="reset" hidden></button>
+</div>
 <script src="songs.js?v=5"></script>
 <script>
 const $=id=>document.getElementById(id);
