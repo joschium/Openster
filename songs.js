@@ -1427,7 +1427,7 @@ Rauw Alejandro|212 Todo de ti
 Shakira & Bizarrap|232 Bzrp Music Sessions, Vol. 53
 Peso Pluma|233 Ella baila sola
 Feid|233 Luna
-#Französisch
+#Europäische Sprachen
 Édith Piaf|601 Non, je ne regrette rien|461 La vie en rose
 Charles Aznavour|652 La bohème|643 For Me Formidable|722 Comme ils disent
 Jacques Brel|592 Ne me quitte pas|623 Le plat pays|643 Amsterdam
@@ -1502,7 +1502,6 @@ Noir Désir|012 Le vent nous portera
 Téléphone|843 Un autre monde|803 La bombe humaine
 Trust|803 Antisocial
 Louise Attaque|973 J't'emmène au vent
-#Italienisch
 Domenico Modugno|581 Nel blu dipinto di blu (Volare)
 Adriano Celentano|682 Azzurro|723 Prisencolinensinainciusol|621 Stai lontana da me|663 Il ragazzo della via Gluck
 Rocco Granata|591 Marina
@@ -1564,7 +1563,6 @@ Lazza|233 Cenere
 Pinguini Tattici Nucleari|203 Ringo Starr
 Tananai|233 Tango
 Rocco Hunt|213 Un bacio all'improvviso
-#Spanisch
 Massiel|682 La, la, la
 Los del Río|931 Macarena
 Julio Iglesias|723 Un canto a Galicia|753 Manuela|783 Soy un truhán, soy un señor|813 Hey
@@ -1617,7 +1615,6 @@ Ozuna|183 Taki Taki
 Ricky Martin|982 La copa de la vida|952 María
 Nena Daconte|063 En qué estrella estará
 Fito & Fitipaldis|063 Por la boca vive el pez
-#Niederländisch
 Wim Sonneveld|743 Het dorp
 Boudewijn de Groot|673 Het land van Maas en Waal|733 Jimmy
 Ramses Shaffy|713 We zullen doorgaan
@@ -1690,7 +1687,7 @@ Ray Parker Jr.|841 Ghostbusters
 Vangelis|811 Chariots of Fire|923 Conquest of Paradise
 Survivor|821 Eye of the Tiger|853 Burning Heart
 Joe Cocker & Jennifer Warnes|822 Up Where We Belong
-Phil Collins|842 Against All Odds|991 You'll Be in My Heart|842 Easy Lover
+Phil Collins|842 Against All Odds|991 You'll Be in My Heart
 Harold Faltermeyer|851 Axel F
 Glenn Frey|843 The Heat Is On
 Huey Lewis and the News|851 The Power of Love
@@ -1699,7 +1696,7 @@ Tina Turner|851 We Don't Need Another Hero|952 GoldenEye
 Duran Duran|852 A View to a Kill
 a-ha|872 The Living Daylights
 Berlin|861 Take My Breath Away
-Ben E. King|862 Stand by Me
+Ben E. King|612 Stand by Me
 Limahl|842 The NeverEnding Story
 Klaus Doldinger|812 Das Boot
 Bill Medley & Jennifer Warnes|871 (I've Had) The Time of My Life
@@ -1711,19 +1708,19 @@ Bobby McFerrin|882 Don't Worry, Be Happy
 Bette Midler|892 Wind Beneath My Wings
 Gladys Knight|893 Licence to Kill
 Alan Silvestri|853 Back to the Future Overture|943 Forrest Gump Suite
-Roy Orbison|901 Oh, Pretty Woman
+Roy Orbison|641 Oh, Pretty Woman
 Roxette|901 It Must Have Been Love
-The Righteous Brothers|902 Unchained Melody
+The Righteous Brothers|652 Unchained Melody
 Bryan Adams|911 (Everything I Do) I Do It for You
 Bryan Adams, Rod Stewart & Sting|932 All for Love
 Guns N' Roses|912 You Could Be Mine
 Whitney Houston|921 I Will Always Love You|922 I Have Nothing
 Peabo Bryson & Céline Dion|922 Beauty and the Beast
 Peabo Bryson & Regina Belle|932 A Whole New World
-Hans Zimmer|943 This Land|002 Now We Are Free|103 Time|142 Cornfield Chase|063 He's a Pirate
+Hans Zimmer|943 This Land|002 Now We Are Free|103 Time|142 Cornfield Chase
 Elton John|941 Can You Feel the Love Tonight|942 Circle of Life
-Urge Overkill|943 Girl, You'll Be a Woman Soon
-Dick Dale|942 Misirlou
+Urge Overkill|923 Girl, You'll Be a Woman Soon
+Dick Dale|622 Misirlou
 Wet Wet Wet|941 Love Is All Around
 Coolio|951 Gangsta's Paradise
 Seal|951 Kiss from a Rose
@@ -1744,12 +1741,11 @@ Howard Shore|012 Concerning Hobbits
 Enya|012 May It Be
 Annie Lennox|033 Into the West
 Smash Mouth|991 All Star
-John Cale|013 Hallelujah
+John Cale|913 Hallelujah
 Eminem|021 Lose Yourself
 Chad Kroeger & Josey Scott|022 Hero
 Klaus Badelt|032 He's a Pirate
 Counting Crows|042 Accidentally in Love
-Dido|032 White Flag
 Chris Cornell|063 You Know My Name
 Jennifer Hudson|063 And I Am Telling You
 Alicia Keys & Jack White|083 Another Way to Die
@@ -1780,7 +1776,6 @@ Lady Gaga|222 Hold My Hand
 Ryan Gosling|232 I'm Just Ken
 Dua Lipa|231 Dance the Night
 Martin Böttcher|633 Old Shatterhand-Melodie
-Monty Norman|623 The James Bond Theme
 Henry Mancini|633 The Pink Panther Theme
 Maurice Jarre|653 Lara's Theme
 Francis Lai|703 Theme from Love Story
@@ -1789,4 +1784,161 @@ Scott Joplin|742 The Entertainer
 Lalo Schifrin|673 Theme from Mission: Impossible
 Mike Oldfield|732 Tubular Bells
 Angelo Badalamenti|903 Twin Peaks Theme
+`;
+// Filmmusik: Interpret|Titel|Film
+const FILMS=`
+Judy Garland|Over the Rainbow|Der Zauberer von Oz
+Doris Day|Que sera, sera|Der Mann, der zu viel wusste
+Audrey Hepburn|Moon River|Frühstück bei Tiffany
+Shirley Bassey|Goldfinger|James Bond: Goldfinger
+Shirley Bassey|Diamonds Are Forever|James Bond: Diamantenfieber
+Shirley Bassey|Moonraker|James Bond: Moonraker
+John Barry|James Bond Theme|James Bond jagt Dr. No
+Ennio Morricone|The Good, the Bad and the Ugly|Zwei glorreiche Halunken
+Ennio Morricone|Man with a Harmonica|Spiel mir das Lied vom Tod
+Ennio Morricone|Chi Mai|Der Profi
+Simon & Garfunkel|Mrs. Robinson|Die Reifeprüfung
+B. J. Thomas|Raindrops Keep Fallin' on My Head|Butch Cassidy und Sundance Kid
+Isaac Hayes|Theme from Shaft|Shaft
+Paul McCartney & Wings|Live and Let Die|James Bond: Leben und sterben lassen
+Barbra Streisand|The Way We Were|So wie wir waren
+Barbra Streisand|Evergreen|A Star Is Born (1976)
+John Williams|Theme from Jaws|Der weiße Hai
+John Williams|Star Wars (Main Title)|Krieg der Sterne
+John Williams|The Imperial March|Das Imperium schlägt zurück
+John Williams|Raiders March|Jäger des verlorenen Schatzes
+John Williams|Flying Theme (E.T.)|E.T. – Der Außerirdische
+John Williams|Theme from Jurassic Park|Jurassic Park
+John Williams|Schindler's List|Schindlers Liste
+John Williams|Hedwig's Theme|Harry Potter und der Stein der Weisen
+John Williams|Somewhere in My Memory|Kevin – Allein zu Haus
+Bill Conti|Gonna Fly Now|Rocky
+Carly Simon|Nobody Does It Better|James Bond: Der Spion, der mich liebte
+John Travolta & Olivia Newton-John|You're the One That I Want|Grease
+John Travolta & Olivia Newton-John|Summer Nights|Grease
+Frankie Valli|Grease|Grease
+Bee Gees|Stayin' Alive|Saturday Night Fever
+Yvonne Elliman|If I Can't Have You|Saturday Night Fever
+Irene Cara|Fame|Fame
+Irene Cara|Flashdance... What a Feeling|Flashdance
+Michael Sembello|Maniac|Flashdance
+Kenny Loggins|Footloose|Footloose
+Kenny Loggins|Danger Zone|Top Gun
+Deniece Williams|Let's Hear It for the Boy|Footloose
+Ray Parker Jr.|Ghostbusters|Ghostbusters
+Vangelis|Chariots of Fire|Die Stunde des Siegers
+Vangelis|Conquest of Paradise|1492 – Die Eroberung des Paradieses
+Survivor|Eye of the Tiger|Rocky III
+Survivor|Burning Heart|Rocky IV
+Joe Cocker & Jennifer Warnes|Up Where We Belong|Ein Offizier und Gentleman
+Phil Collins|Against All Odds|Gegen jede Chance
+Phil Collins|You'll Be in My Heart|Tarzan
+Harold Faltermeyer|Axel F|Beverly Hills Cop
+Glenn Frey|The Heat Is On|Beverly Hills Cop
+Huey Lewis and the News|The Power of Love|Zurück in die Zukunft
+Alan Silvestri|Back to the Future Overture|Zurück in die Zukunft
+Simple Minds|Don't You (Forget About Me)|Breakfast Club
+Tina Turner|We Don't Need Another Hero|Mad Max – Jenseits der Donnerkuppel
+Tina Turner|GoldenEye|James Bond: GoldenEye
+Duran Duran|A View to a Kill|James Bond: Im Angesicht des Todes
+a-ha|The Living Daylights|James Bond: Der Hauch des Todes
+Berlin|Take My Breath Away|Top Gun
+Ben E. King|Stand by Me|Stand by Me
+Limahl|The NeverEnding Story|Die unendliche Geschichte
+Klaus Doldinger|Das Boot|Das Boot
+Bill Medley & Jennifer Warnes|(I've Had) The Time of My Life|Dirty Dancing
+Patrick Swayze|She's Like the Wind|Dirty Dancing
+Starship|Nothing's Gonna Stop Us Now|Mannequin
+Los Lobos|La Bamba|La Bamba
+The Beach Boys|Kokomo|Cocktail
+Bobby McFerrin|Don't Worry, Be Happy|Cocktail
+Bette Midler|Wind Beneath My Wings|Freundinnen
+Gladys Knight|Licence to Kill|James Bond: Lizenz zum Töten
+Alan Silvestri|Forrest Gump Suite|Forrest Gump
+Roy Orbison|Oh, Pretty Woman|Pretty Woman
+Roxette|It Must Have Been Love|Pretty Woman
+The Righteous Brothers|Unchained Melody|Ghost – Nachricht von Sam
+Bryan Adams|(Everything I Do) I Do It for You|Robin Hood – König der Diebe
+Bryan Adams, Rod Stewart & Sting|All for Love|Die drei Musketiere
+Guns N' Roses|You Could Be Mine|Terminator 2
+Whitney Houston|I Will Always Love You|Bodyguard
+Whitney Houston|I Have Nothing|Bodyguard
+Peabo Bryson & Céline Dion|Beauty and the Beast|Die Schöne und das Biest
+Peabo Bryson & Regina Belle|A Whole New World|Aladdin
+Hans Zimmer|This Land|Der König der Löwen
+Hans Zimmer|Now We Are Free|Gladiator
+Hans Zimmer|Time|Inception
+Hans Zimmer|Cornfield Chase|Interstellar
+Klaus Badelt|He's a Pirate|Fluch der Karibik
+Elton John|Can You Feel the Love Tonight|Der König der Löwen
+Elton John|Circle of Life|Der König der Löwen
+Urge Overkill|Girl, You'll Be a Woman Soon|Pulp Fiction
+Dick Dale|Misirlou|Pulp Fiction
+Wet Wet Wet|Love Is All Around|Vier Hochzeiten und ein Todesfall
+Coolio|Gangsta's Paradise|Dangerous Minds
+Seal|Kiss from a Rose|Batman Forever
+U2|Hold Me, Thrill Me, Kiss Me, Kill Me|Batman Forever
+Randy Newman|You've Got a Friend in Me|Toy Story
+Randy Newman|We Belong Together|Toy Story 3
+Vanessa Williams|Colors of the Wind|Pocahontas
+Madonna|You Must Love Me|Evita
+Madonna|Beautiful Stranger|Austin Powers – Spion in geheimer Missionarsstellung
+Madonna|Die Another Day|James Bond: Stirb an einem anderen Tag
+Adam Clayton & Larry Mullen|Theme from Mission: Impossible|Mission: Impossible
+Lalo Schifrin|Theme from Mission: Impossible|Kobra, übernehmen Sie (Serie)
+Céline Dion|My Heart Will Go On|Titanic
+James Horner|Hymn to the Sea|Titanic
+Will Smith|Men in Black|Men in Black
+The Cardigans|Lovefool|Romeo + Julia
+Aerosmith|I Don't Want to Miss a Thing|Armageddon
+Goo Goo Dolls|Iris|Stadt der Engel
+Sarah McLachlan|When She Loved Me|Toy Story 2
+Yann Tiersen|Comptine d'un autre été|Die fabelhafte Welt der Amélie
+Yann Tiersen|La valse d'Amélie|Die fabelhafte Welt der Amélie
+Howard Shore|Concerning Hobbits|Der Herr der Ringe: Die Gefährten
+Enya|May It Be|Der Herr der Ringe: Die Gefährten
+Annie Lennox|Into the West|Der Herr der Ringe: Die Rückkehr des Königs
+Smash Mouth|All Star|Shrek
+John Cale|Hallelujah|Shrek
+Counting Crows|Accidentally in Love|Shrek 2
+Eminem|Lose Yourself|8 Mile
+Chad Kroeger & Josey Scott|Hero|Spider-Man
+Chris Cornell|You Know My Name|James Bond: Casino Royale
+Jennifer Hudson|And I Am Telling You|Dreamgirls
+Alicia Keys & Jack White|Another Way to Die|James Bond: Ein Quantum Trost
+A. R. Rahman|Jai Ho|Slumdog Millionär
+Paramore|Decode|Twilight
+Wiz Khalifa|See You Again|Fast & Furious 7
+Adele|Skyfall|James Bond: Skyfall
+Lana Del Rey|Young and Beautiful|Der große Gatsby
+Idina Menzel|Let It Go|Die Eiskönigin
+Pharrell Williams|Happy|Ich – Einfach unverbesserlich 2
+Taylor Swift|Safe & Sound|Die Tribute von Panem
+Tegan and Sara|Everything Is Awesome|The Lego Movie
+Sam Smith|Writing's on the Wall|James Bond: Spectre
+Ellie Goulding|Love Me like You Do|Fifty Shades of Grey
+The Weeknd|Earned It|Fifty Shades of Grey
+Justin Timberlake|Can't Stop the Feeling!|Trolls
+Ryan Gosling & Emma Stone|City of Stars|La La Land
+Auli'i Cravalho|How Far I'll Go|Vaiana
+Lady Gaga & Bradley Cooper|Shallow|A Star Is Born (2018)
+Kendrick Lamar & SZA|All the Stars|Black Panther
+Post Malone & Swae Lee|Sunflower|Spider-Man: A New Universe
+Hugh Jackman|The Greatest Show|Greatest Showman
+Keala Settle|This Is Me|Greatest Showman
+Billie Eilish|No Time to Die|James Bond: Keine Zeit zu sterben
+Billie Eilish|What Was I Made For?|Barbie
+Ludwig Göransson|The Mandalorian|The Mandalorian (Serie)
+Carolina Gaitán|We Don't Talk About Bruno|Encanto
+Lady Gaga|Hold My Hand|Top Gun: Maverick
+Ryan Gosling|I'm Just Ken|Barbie
+Dua Lipa|Dance the Night|Barbie
+Martin Böttcher|Old Shatterhand-Melodie|Winnetou
+Henry Mancini|The Pink Panther Theme|Der rosarote Panther
+Maurice Jarre|Lara's Theme|Doktor Schiwago
+Francis Lai|Theme from Love Story|Love Story
+Nino Rota|Love Theme from The Godfather|Der Pate
+Scott Joplin|The Entertainer|Der Clou
+Mike Oldfield|Tubular Bells|Der Exorzist
+Angelo Badalamenti|Twin Peaks Theme|Twin Peaks (Serie)
 `;

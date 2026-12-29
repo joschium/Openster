@@ -68,6 +68,7 @@ const all=[],genres=[];
   }
 }
 const GERMAN=['Deutsch Pop & Rock','Deutschrap','Deutsche Schlager'];
+const films=new Map(FILMS.trim().split('\n').map(l=>{const [a,t,f]=l.split('|');return [norm(a)+'|'+norm(t),f]}));
 const DECADES={'60er':1960,'70er':1970,'80er':1980,'90er':1990,'2000er':2000,'2010er':2010,'2020er':2020};
 
 function chips(box,names,on,single){
@@ -90,7 +91,7 @@ chips('gen',[...genres,OWN],[]);
   b.onclick=()=>{toggle();$('shareBox').hidden=b.getAttribute('aria-pressed')!='true'};
 }
 chips('lvl',['Leicht','Mittel','Schwer'],['Mittel'],true);
-chips('num',['20','40','60','100','150','200'],['40'],true);
+chips('num',['20','40','60','100','150','200','300','400','500'],['40'],true);
 
 // Songs, die schon in einer Playlist gelandet sind
 const used=()=>{try{return new Set(JSON.parse(localStorage.used||'[]'))}catch(e){return new Set()}};
@@ -127,7 +128,7 @@ function show(){
   $('list').textContent='';
   mix.forEach((s,i)=>{
     const li=document.createElement('li'),sm=document.createElement('small'),x=document.createElement('button');
-    li.textContent=`${s.names||s.artist} – ${s.title} `;sm.textContent=s.year+(s.uri?' · Playlist':'');
+    li.textContent=`${s.names||s.artist} – ${s.title} `;sm.textContent=s.year+(s.uri?' · Playlist':'')+(films.has(key(s))?' · '+films.get(key(s)):'');
     x.textContent='×';x.setAttribute('aria-label',s.title+' ersetzen');
     x.onclick=()=>{
       const next=draw(!!s.uri)||draw(!s.uri);
@@ -234,6 +235,10 @@ $('create').onclick=async()=>{
     if(!uris.length)throw Error('Kein Song gefunden.');
     const list=await api('me/playlists',{name:$('name').value.trim()||'Openster Mix',public:false});
     for(let i=0;i<uris.length;i+=100)await api(`playlists/${list.id}/items`,{uris:uris.slice(i,i+100)});
+    // Filmtitel für die Kartenrückseite merken
+    const known=JSON.parse(localStorage.films||'{}');
+    found.forEach((s,i)=>{const f=films.get(key(s));if(f)known[uris[i].split(':').pop()]=f});
+    localStorage.films=JSON.stringify(known);
     localStorage.used=JSON.stringify([...new Set([...used(),...found.map(key)])]);
     showReset();
     $('done').textContent=`✓ Playlist mit ${uris.length} Songs angelegt. `+(missing.length?`Nicht gefunden: ${missing.join(', ')}. `:'');

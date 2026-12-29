@@ -15,6 +15,7 @@ button{background:#1f1d1b;color:#fff;font-weight:700}
 .page{display:grid;grid-template-columns:repeat(3,60mm);grid-auto-rows:60mm;width:180mm;margin:0 auto 8mm;break-after:page;break-inside:avoid}
 .card{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4mm;overflow:hidden;overflow-wrap:anywhere;direction:ltr}
 .card{position:relative}
+.card .film{font-size:8.5pt;color:#555;margin-top:3px}
 .card svg{position:absolute;width:56mm;height:56mm;fill:none;stroke:#000}
 .card img,.card canvas{max-width:32mm;height:auto}
 .back{direction:rtl}
@@ -263,6 +264,9 @@ function render(cards){
       c.dataset.first=d.first||d.artist.split(', ')[0];
       const a=el(c,'span','',d.artist),year=el(el(c,'div','yr'),'b','',d.year),name=el(c,'em','',d.title);
       for(const e of [a,year,name])e.contentEditable=true;
+      // Filmtitel aus dem Mix (bei gespeicherten Karten steht er schon dabei)
+      const film=d.film??JSON.parse(localStorage.films||'{}')[d.id];
+      if(film)el(c,'div','film',film).contentEditable=true;
       if(d.mark)mark(c,d.mark);
       out.push({c,year});
     }
@@ -272,7 +276,7 @@ function render(cards){
 }
 
 function store(){
-  const cards=[...document.querySelectorAll('.back .card')].map(c=>({id:c.dataset.id,first:c.dataset.first,artist:c.querySelector('span').textContent,year:c.querySelector('b').textContent,title:c.querySelector('em').textContent,mark:c.dataset.mark?JSON.parse(c.dataset.mark):undefined}));
+  const cards=[...document.querySelectorAll('.back .card')].map(c=>({id:c.dataset.id,first:c.dataset.first,artist:c.querySelector('span').textContent,year:c.querySelector('b').textContent,title:c.querySelector('em').textContent,film:c.querySelector('.film')?.textContent??'',mark:c.dataset.mark?JSON.parse(c.dataset.mark):undefined}));
   if(!cards.length)return;
   const all=sets().filter(x=>x.key!=saved);
   saved=saved||Date.now();
@@ -506,11 +510,14 @@ function backImage(card){
       if(g.measureText(n).width>520&&lines.at(-1))lines.push(w);else lines[lines.length-1]=n;
     }
     lines.slice(0,3).forEach((l,i,a)=>g.fillText(l,300,y+(i-(up?a.length-1:0))*step,540));
+    return Math.min(lines.length,3);
   };
   const txt=q=>card.querySelector(q).textContent.trim();
   wrap(txt('span'),'38px sans-serif',180,46,true);
   wrap(txt('b'),'bold 130px sans-serif',300,130);
-  wrap(txt('em'),'italic 38px sans-serif',420,46);
+  const n=wrap(txt('em'),'italic 38px sans-serif',420,46);
+  const film=card.querySelector('.film')?.textContent.trim();
+  if(film){g.fillStyle='#555';wrap('Film: '+film,'28px sans-serif',Math.max(505,420+n*46+20),32)}
   return c.toDataURL('image/jpeg',.92);
 }
 
