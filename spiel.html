@@ -989,7 +989,7 @@ let shownCols=0,shownPhase,lineSig,lineGame;
 let asked='';
 function status(){
   const p=G.players[G.turn],thief=G.thief!=null&&G.players[G.thief].name,got=typeof G.bonus=='number'&&G.players[G.bonus].name;
-  const ask=G.phase=='shown'?got?`✓ +1 Token für ${got}`:'Titel & Interpret? Namen antippen':
+  const ask=G.phase=='shown'?got?`✓ +1 Token für ${got}`:'Wer kannte Titel & Interpret? Namen antippen':
     G.phase!='guess'||G.slot==null?'':G.picking!=null?`${G.players[G.picking].name}: freie Stelle antippen`:
     openSlots()>0&&G.players.some((x,k)=>k!=G.turn&&x.tokens>0&&!G.bets.some(b=>b.p==k))?'Einspruch? Jetzt Namen antippen':'';
   const text=G.phase=='shown'?G.right?`Richtig, ${p.name}!`:thief?`Falsch. ${thief} bekommt die Karte!`:`Leider falsch, ${p.name}.`:
