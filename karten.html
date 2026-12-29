@@ -254,7 +254,6 @@ async function check(){
     // weiß geblieben und unverändert: nie neu prüfen
     const changed=c.dataset.edited||hit?.ok;
     if(hit?.w===0&&!changed)continue;
-    asked++;
     c.classList.remove('warn');
     c.querySelectorAll('small').forEach(x=>x.remove());
     const year=c.querySelector('b');
@@ -263,15 +262,19 @@ async function check(){
     const old=+year.textContent||9999;
     const before=year.textContent;
     let found,source='Discogs';
-    {
+    // gelb und unberührt: gemerktes Ergebnis wieder anzeigen, nicht neu abfragen
+    if(!changed&&hit&&hit.f!==undefined){found=hit.f;source=hit.s}
+    else{
+      asked++;
       found=await dgYear(t);
       let mb;
       if(typeof found!='number'){
         mb=await mbYear(t);
         if(typeof mb=='number'){found=mb;source='MusicBrainz'}
       }
-      const v={w:typeof found!='number'||found<old?1:0};
-      keep(id,v);
+      // Fehler nicht merken, damit der Song beim nächsten Mal wieder drankommt
+      if(typeof found=='number')keep(id,{w:found<old?1:0,f:found,s:source});
+      else if(found===null&&mb===null)keep(id,{w:1,f:null});
     }
     if(me!=run)return;
     if(year.textContent!=before)continue;
