@@ -11,6 +11,9 @@ h2{font-size:16px;margin:22px 0 8px}
 .playing .back{display:none}
 .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 button{font:inherit;font-weight:600;border:1.5px solid #1f1d1b;background:transparent;color:inherit;border-radius:14px;padding:9px 16px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button,a,.card,label{touch-action:manipulation}
+button:active:not(:disabled){transform:scale(.96);opacity:.75}
+button:disabled{opacity:.45}
 .chips button{font-weight:400;border-radius:99px;padding:8px 15px}
 button[aria-pressed=true]{background:#1f1d1b;color:#f4efe6}
 button.main,#open{display:block;width:100%;max-width:420px;margin:18px auto 0;padding:15px;background:#1f1d1b;color:#f4efe6}
@@ -64,6 +67,7 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 <button id="more">+ Person</button>
 <h2>Playlists für dieses Spiel</h2>
 <div class="chips" id="pl"></div>
+<div id="savedBox" hidden><h2>Gespeicherte Karten</h2><div class="chips" id="saved"></div></div>
 <a id="mixlink" href="mix.html">Neuen Mix erstellen</a>
 <label><input type="checkbox" id="strict" checked> Nur Songs mit bestätigtem Jahr</label>
 <h2>Abspielen auf</h2>
@@ -310,6 +314,7 @@ function startPlayer(){
   script.onerror=()=>webError='nicht geladen';
   document.head.append(script);
 }
+document.addEventListener('touchstart',()=>{},{passive:true}); // damit iOS :active anzeigt
 // iOS erlaubt Ton nur nach einem Tippen, deshalb direkt beim Antippen freischalten
 document.addEventListener('click',()=>player?.activateElement?.(),true);
 async function webDevice(){
@@ -340,6 +345,7 @@ async function ownDevice(){
 const HELP='Tippe auf „Spotify öffnen“, spiel dort kurz irgendeinen Song an und komm zurück.';
 function needSpotify(text){waiting=true;$('open').hidden=false;return text+' '+HELP}
 async function play(uri){
+  await pausing;
   const chosen=$('dev').value;
   const web=chosen?null:await webDevice();
   // nach einem neuen Verbinden ist nichts zum Fortsetzen da
@@ -358,24 +364,34 @@ async function play(uri){
     throw Error(needSpotify('Das iPad ist für Spotify gerade nicht erreichbar'+(seen?' (gemeldet: '+seen+').':'.')));
   }
   device=id;playing=true;waiting=false;$('open').hidden=true;say('');
-  if(!uri)return;
-  // Spotify nimmt den Befehl manchmal an, ohne dass etwas läuft
-  await wait(1500);
+  if(uri)verify(id,web);
+}
+// Spotify nimmt den Befehl manchmal an, ohne dass etwas läuft: kurz danach nachsehen
+let started=0;
+async function verify(id,web){
+  const n=++started;
+  await wait(1800);
+  const stale=()=>n!=started||!playing||!G;
+  if(stale())return;
+  let text;
   if(web){
     const state=await player.getCurrentState();
-    if(state&&!state.paused)return;
-    playing=false;
-    return say('Tippe auf den runden Knopf, um den Song zu starten.');
+    if(stale()||state&&!state.paused)return;
+    text='Tippe auf den runden Knopf, um den Song zu starten.';
+  }else{
+    const now=await api('me/player').catch(()=>undefined);
+    if(stale()||now===undefined||now?.is_playing&&now.device?.id==id)return;
+    text=needSpotify('Spotify hat den Song nicht gestartet.');
   }
-  const now=await api('me/player').catch(()=>undefined);
-  if(now===undefined||now?.is_playing&&now.device?.id==id)return;
-  playing=false;
-  say(needSpotify('Spotify hat den Song nicht gestartet.'));
+  playing=false;render();say(text);
 }
-async function pause(){
-  if(!playing)return;
+let pausing;
+// sofort umschalten, der Befehl läuft im Hintergrund
+function pause(){
+  if(!playing)return pausing;
   playing=false;
-  await api('me/player/pause?device_id='+device,'PUT').catch(()=>{});
+  const local=player&&device==webId;
+  return pausing=Promise.resolve(local?player.pause():api('me/player/pause?device_id='+device,'PUT')).catch(()=>{});
 }
 
 // ---------- eigene Playlists ----------
@@ -424,6 +440,17 @@ async function tracks(id){
   }
 }
 
+// ---------- gespeicherte Karten von der Kartenseite ----------
+const pickedSets=new Set();
+for(const set of stored('sets','[]')){
+  const b=document.createElement('button');
+  b.textContent=`${set.name} (${set.cards.length})`;b.setAttribute('aria-pressed',false);
+  b.onclick=()=>b.setAttribute('aria-pressed',!pickedSets.delete(set)&&!!pickedSets.add(set));
+  $('saved').append(b);$('savedBox').hidden=false;
+}
+// Karten ohne gelbe Markierung gelten als geprüft, markierte werden wie Playlist-Songs geprüft
+const fromSet=set=>set.cards.filter(c=>c.id&&+c.year).map(c=>({artist:c.artist,first:c.first||c.artist.split(', ')[0],title:c.title,spotify:+c.year,uri:'spotify:track:'+c.id,checked:!c.mark}));
+
 // ---------- Spiel ----------
 let G,ahead=null;
 const save=()=>localStorage.game=JSON.stringify(G);
@@ -436,7 +463,8 @@ async function draw(game){
     const used=new Set(game.used),s=pickOne(game.deck.filter(x=>!used.has(key(x))));
     if(!s)break;
     game.used.push(key(s));
-    const card={...s,...await checkYear(s)};
+    const own=stored('okyears','{}')[s.uri.split(':')[2]];
+    const card={...s,...s.checked?{year:own||s.spotify,sure:true}:await checkYear(s)};
     if(card.sure||!game.strict)return card;
     unsure=card;
   }
@@ -451,10 +479,11 @@ async function take(){
 
 $('start').onclick=async()=>{
   if(!localStorage.refresh)return say('Verbinde dich zuerst auf der Openster-Startseite mit Spotify.');
-  if(!picked.size)return say('Wähle mindestens eine Playlist.');
+  if(!picked.size&&!pickedSets.size)return say('Wähle eine Playlist oder gespeicherte Karten.');
   const names=[...$('names').children].map((i,n)=>i.value.trim()||'Person '+(n+1));
-  const deck=[...new Map([...picked].flatMap(id=>loaded.get(id)).map(s=>[key(s),s])).values()];
-  if(deck.length<names.length+10)return say('Zu wenige Songs. Wähle mehr Playlists aus.');
+  // gespeicherte Karten zuletzt, damit sie bei doppelten Songs gewinnen
+  const deck=[...new Map([...picked].flatMap(id=>loaded.get(id)).concat([...pickedSets].flatMap(fromSet)).map(s=>[key(s),s])).values()];
+  if(deck.length<names.length+10)return say('Zu wenige Songs. Wähle mehr aus.');
   $('start').disabled=true;say('Startkarten werden geprüft …');
   G={v:2,players:names.map(name=>({name,cards:[]})),turn:0,phase:'ready',used:[],deck,strict:$('strict').checked,song:null,slot:null};
   ahead=null;
@@ -465,28 +494,36 @@ $('start').onclick=async()=>{
   say('');save();prepare();render();
 };
 $('resume').onclick=()=>{G=stored('game','null');ahead=null;render();if(G.phase!='won')prepare()};
-$('quit').onclick=async()=>{
+$('quit').onclick=()=>{
   if(G.phase!='won'&&!confirm('Spiel beenden?'))return;
-  await pause();delete localStorage.game;G=null;ahead=null;waiting=false;
+  pause();delete localStorage.game;G=null;ahead=null;waiting=false;
   document.body.classList.remove('playing');
   $('game').hidden=true;$('setup').hidden=false;$('resume').hidden=true;$('open').hidden=true;say('');
 };
 
 let busy=false;
 async function next(){
-  if(busy||!G)return;busy=true;say('Song wird geladen …');
+  if(busy||!G)return;busy=true;
   const game=G;
+  // Rückmeldung sofort, Doppeltippen verhindern
+  for(const x of $('controls').querySelectorAll('button'))x.disabled=true;
+  say('Song wird geladen …');
   try{
     if(!game.song){
       const s=await take();
       if(G!=game){busy=false;return}
       game.song=s;
     }
-    if(!game.song)say('Keine Songs mehr übrig.');
-    else{game.phase=game.phase=='ready'?'guess':game.phase;try{await play(game.song.uri);prepare()}catch(e){game.phase='ready';throw e}}
-  }catch(e){say(e.message)}
+    if(!game.song){say('Keine Songs mehr übrig.');render(true)}
+    else{
+      const before=game.phase;
+      game.phase='guess';playing=true;render();
+      try{await play(game.song.uri);prepare()}
+      catch(e){playing=false;if(before=='ready')game.phase=before;throw e}
+      if(G==game){save();render(true)}
+    }
+  }catch(e){if(G==game){save();render(true);say(e.message)}}
   busy=false;
-  if(G==game){save();render(true)}
 }
 
 const fits=(cards,i,y)=>(i==0||cards[i-1].year<=y)&&(i==cards.length||y<=cards[i].year);
@@ -533,6 +570,19 @@ function draggable(c){
       if(moved)fly(c,from);
     };
   };
+}
+
+// Jahr von Hand ändern und neu werten
+function correct(year){
+  if(!(year>1900&&year<2100))return;
+  const p=G.players[G.turn],song=G.song,all=stored('okyears','{}');
+  all[song.uri.split(':')[2]]=year;localStorage.okyears=JSON.stringify(all);
+  if(G.right)p.cards.splice(G.slot,1);
+  song.year=year;song.sure=true;
+  G.right=fits(p.cards,G.slot,year);
+  if(G.right)p.cards.splice(G.slot,0,song);
+  G.phase=G.right&&p.cards.length>=GOAL?'won':'shown';
+  save();render();
 }
 
 function render(keepMsg){
@@ -586,6 +636,7 @@ function render(keepMsg){
   if(G.phase=='guess'){
     const b=button('Umdrehen','main',async()=>{
       const back=$('line').querySelector('.hidden');
+      if(!G.song)return;
       b.disabled=true;
       if(back&&!matchMedia('(prefers-reduced-motion:reduce)').matches)
         await back.animate([{transform:'none'},{transform:'rotateY(90deg)'}],{duration:280,easing:'ease-in',fill:'forwards'}).finished;
@@ -600,7 +651,14 @@ function render(keepMsg){
     const row=el('div');row.id='playrow';$('controls').append(row);
     const small=(text,click)=>{const x=el('button','',text);x.onclick=click;row.append(x);return x};
     small('Von vorn',()=>play(G.song.uri).then(()=>render()).catch(e=>say(e.message)));
-    const t=small('',async()=>{try{playing?await pause():await play();render()}catch(e){say(e.message)}});
+    const t=small('',async()=>{
+      try{
+        if(playing)pause();
+        else if(player&&device==webId){playing=true;player.resume()}
+        else{t.disabled=true;await play()}
+        render(true);
+      }catch(e){t.disabled=false;say(e.message)}
+    });
     t.id='toggle';t.setAttribute('aria-label',playing?'Pause':'Weiter');
     t.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="'+(playing?'M6 5h4v14H6zM14 5h4v14h-4z':'M7 4l13 8-13 8z')+'"/></svg>';
     small('Anderer Song',()=>{G.song=null;G.slot=null;next()});
@@ -614,8 +672,8 @@ function render(keepMsg){
     box.append(el('summary','',G.song.sure?'Jahr falsch?':'Jahr nicht bestätigt'),input,ok,' ',link);
     $('controls').append(box);
   }
-  if(G.phase=='shown')button('Weiter','main',async()=>{
-    await pause();
+  if(G.phase=='shown')button('Weiter','main',()=>{
+    pause();
     G.turn=(G.turn+1)%G.players.length;G.phase='ready';G.song=null;G.slot=null;save();render();
   });
   $('quit').textContent=G.phase=='won'?'Neues Spiel':'Spiel beenden';
