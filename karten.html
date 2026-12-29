@@ -169,10 +169,10 @@ async function wdYear(t){
 
 // Wikipedia: Jahr aus der Infobox des Songs, nur wenn Titel und Interpret passen
 let wpPause=0;
-async function wpGet(params){
+async function wpGet(params,lang='en'){
   for(let n=0;n<2;n++){
     if(wpPause>Date.now())await new Promise(w=>setTimeout(w,wpPause-Date.now()));
-    const r=await fetch('https://en.wikipedia.org/w/api.php?'+new URLSearchParams({action:'query',format:'json',formatversion:2,origin:'*',...params}),{signal:AbortSignal.timeout(8000)});
+    const r=await fetch(`https://${lang}.wikipedia.org/w/api.php?`+new URLSearchParams({action:'query',format:'json',formatversion:2,origin:'*',...params}),{signal:AbortSignal.timeout(8000)});
     if(r.status!=429)return r.ok?(await r.json()).query:null;
     wpPause=Date.now()+5000;
   }
@@ -181,6 +181,28 @@ const wpText=async titles=>(await wpGet({titles:titles.join('|'),redirects:1,pro
 // Felder einer Infobox, auch wenn sie mehrzeilig sind oder am Ende stehen
 const field=(box,name)=>(box.match(new RegExp('\\|[ \\t]*'+name+'[ \\t]*=([\\s\\S]*?)(?=\\n\\s*\\||\\n\\s*\\}\\}|$)','i'))||[])[1]||'';
 const yearIn=x=>+(x.replace(/<!--[\s\S]*?-->|<ref[^>]*\/>|<ref[\s\S]*?<\/ref>/g,'').match(/\b(19|20)\d\d\b/)||[])[0]||null;
+
+// deutsche Wikipedia: nur wenn der erste Satz ein Lied dieses Interpreten beschreibt
+async function wpYearDe(t){
+  const name=clean(t.name),title=norm(name),artist=norm(t.artists[0].name);
+  const found=(await wpGet({list:'search',srsearch:name+' '+t.artists[0].name+' Lied',srlimit:8},'de'))?.search||[];
+  const titles=[...new Set([name,...found.map(x=>x.title).filter(x=>norm(x).includes(title))])].slice(0,4);
+  const pages=(await wpGet({titles:titles.join('|'),redirects:1,prop:'extracts|revisions',exintro:1,explaintext:1,exlimit:'max',rvprop:'content',rvslots:'main'},'de'))?.pages||[];
+  const years=[];
+  for(const page of pages){
+    const sentences=(page.extract||'').split(/(?<=\D[.!?])\s+(?=[A-ZÄÖÜ])/),first=sentences[0];
+    if(!/\b(Lied|Song|Single|Popsong|Titel|Schlager)/i.test(first)||!norm(first).includes(artist)||!norm(page.title).includes(title))continue;
+    // Jahr aus Sätzen über die Veröffentlichung und aus dem Infokasten
+    for(const x of sentences)if(/erschien|veröffentlich|aus dem Jahr/i.test(x)){
+      const y=yearIn(x);
+      if(y)years.push(y);
+    }
+    const box=(page.revisions?.[0]?.slots.main.content||'').split(/\{\{\s*Infobox (?=Song|Lied|Single|Musiktitel|Musikalbum)/i)[1];
+    const y=box&&(yearIn(field(box,'Veröffentlichung'))||yearIn(field(box,'Erschienen'))||yearIn(field(box,'Jahr')));
+    if(y)years.push(y);
+  }
+  return years.length?Math.min(...years):null;
+}
 
 async function wpYear(t){
   try{
@@ -206,7 +228,8 @@ async function wpYear(t){
       const y=box&&yearIn(field(box,'released'));
       if(y)years.push(y);
     }
-    return years.length?Math.min(...years):null;
+    // nichts Englisches gefunden: deutsche Wikipedia
+    return years.length?Math.min(...years):await wpYearDe(t);
   }catch(e){return null}
 }
 
