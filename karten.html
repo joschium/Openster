@@ -168,34 +168,42 @@ async function wdYear(t){
 }
 
 // Wikipedia: Jahr aus der Infobox des Songs, nur wenn Titel und Interpret passen
+let wpPause=0;
+async function wpGet(params){
+  for(let n=0;n<2;n++){
+    if(wpPause>Date.now())await new Promise(w=>setTimeout(w,wpPause-Date.now()));
+    const r=await fetch('https://en.wikipedia.org/w/api.php?'+new URLSearchParams({action:'query',format:'json',formatversion:2,origin:'*',...params}),{signal:AbortSignal.timeout(8000)});
+    if(r.status!=429)return r.ok?(await r.json()).query:null;
+    wpPause=Date.now()+5000;
+  }
+}
+const wpText=async titles=>(await wpGet({titles:titles.join('|'),redirects:1,prop:'revisions',rvprop:'content',rvslots:'main'}))?.pages?.map(p=>({title:p.title,text:p.revisions?.[0]?.slots.main.content||''}))||[];
+// Felder einer Infobox, auch wenn sie mehrzeilig sind oder am Ende stehen
+const field=(box,name)=>(box.match(new RegExp('\\|[ \\t]*'+name+'[ \\t]*=([\\s\\S]*?)(?=\\n\\s*\\||\\n\\s*\\}\\}|$)','i'))||[])[1]||'';
+const yearIn=x=>+(x.replace(/<!--[\s\S]*?-->|<ref[^>]*\/>|<ref[\s\S]*?<\/ref>/g,'').match(/\b(19|20)\d\d\b/)||[])[0]||null;
+
 async function wpYear(t){
-  if(Date.now()<wdPause)return null;
   try{
-    const r=await fetch('https://en.wikipedia.org/w/api.php?'+new URLSearchParams({action:'query',generator:'search',gsrsearch:clean(t.name)+' '+t.artists[0].name+' song',gsrlimit:5,prop:'revisions',rvprop:'content',rvslots:'main',format:'json',formatversion:2,origin:'*'}),{signal:AbortSignal.timeout(8000)});
-    if(r.status==429)wdPause=Date.now()+60000;
-    if(!r.ok)return null;
     const title=norm(clean(t.name)),artist=norm(t.artists[0].name),years=[],albums=[];
-    for(const page of (await r.json()).query?.pages||[]){
-      if(!norm(page.title).includes(title))continue;
-      for(const box of page.revisions[0].slots.main.content.split(/\{\{\s*Infobox (?=song|single)/i).slice(1)){
-        const by=box.match(/\|\s*artist\s*=([\s\S]*?)\n\s*\|/i),rel=box.match(/\|\s*released\s*=([\s\S]*?)\n\s*\|/i);
-        const y=rel&&rel[1].replace(/<ref[\s\S]*?(<\/ref>|\/>)/g,'').match(/\b(19|20)\d\d\b/);
-        if(by&&y&&norm(by[1]).includes(artist)){
-          years.push(+y[0]);
-          const al=box.match(/\|\s*(?:from[ _](?:the[ _])?)?album\s*=[^\n]*?\[\[([^\]|#]+)/i);
-          if(al)albums.push(al[1]);
-        }
+    // erst passende Artikel suchen, dann deren Text laden
+    const found=(await wpGet({list:'search',srsearch:clean(t.name)+' '+t.artists[0].name+' song',srlimit:8}))?.search||[];
+    const titles=found.map(x=>x.title).filter(x=>norm(x).includes(title)).slice(0,3);
+    if(!titles.length)return null;
+    for(const page of await wpText(titles)){
+      for(const box of page.text.split(/\{\{\s*Infobox (?=song|single)/i).slice(1)){
+        if(!norm(field(box,'artist')).includes(artist))continue;
+        // ohne Veröffentlichungsdatum zählt die Aufnahme
+        const y=yearIn(field(box,'released'))||yearIn(field(box,'recorded'))||yearIn(field(box,'published'));
+        if(y)years.push(y);
+        const al=box.match(/\|\s*(?:from[ _](?:the[ _])?)?album\s*=[^\n]*?\[\[([^\]|#]+)/i);
+        if(al)albums.push(al[1]);
       }
     }
-    // Die Single kann nach dem Album erschienen sein: Albumartikel mitprüfen
-    if(albums.length){
-      const a=await fetch('https://en.wikipedia.org/w/api.php?'+new URLSearchParams({action:'query',titles:albums.slice(0,3).join('|'),redirects:1,prop:'revisions',rvprop:'content',rvslots:'main',format:'json',formatversion:2,origin:'*'}),{signal:AbortSignal.timeout(8000)});
-      for(const page of a.ok?(await a.json()).query?.pages||[]:[]){
-        const box=(page.revisions?.[0].slots.main.content||'').split(/\{\{\s*Infobox album/i)[1];
-        const by=box?.match(/\|\s*artist\s*=([^\n]*)/i),rel=box?.match(/\|\s*released\s*=([\s\S]*?)\n\s*\|/i);
-        const y=rel&&rel[1].replace(/<ref[\s\S]*?(<\/ref>|\/>)/g,'').match(/\b(19|20)\d\d\b/);
-        if(by&&y&&norm(by[1]).includes(artist))years.push(+y[0]);
-      }
+    // Die Single kann nach dem Album erschienen sein
+    if(albums.length)for(const page of await wpText(albums.slice(0,3))){
+      const box=page.text.split(/\{\{\s*Infobox album/i)[1];
+      const y=box&&norm(field(box,'artist')).includes(artist)&&yearIn(field(box,'released'));
+      if(y)years.push(y);
     }
     return years.length?Math.min(...years):null;
   }catch(e){return null}
