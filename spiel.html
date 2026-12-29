@@ -216,6 +216,7 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 #playrow button:disabled:not(#toggle){opacity:.4}
 #line .card.hear{cursor:pointer}
 #line .card.sounding{outline:3px solid #d9a54c;outline-offset:-3px}
+#back{position:fixed;left:14px;top:calc(8px + env(safe-area-inset-top));z-index:7;width:auto;margin:0;padding:6px 12px;border:1px solid #c6bba7;border-radius:99px;background:transparent;font-size:13px;font-weight:600;opacity:.7}
 /* Siegerehrung */
 /* ruhig und in den Farben der App: Platte, Name und die Zeitleiste, mit der gewonnen wurde */
 #win{position:fixed;inset:0;z-index:20;overflow:auto;display:flex;background:#f4efe6;animation:fade .4s ease-out}
@@ -272,11 +273,12 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 </div>
 <div id="go">
 <button class="main" id="start">Spiel starten</button>
-<button class="link" id="resume" hidden>Letztes Spiel fortsetzen</button>
+<button class="link" id="resume" hidden>Pausiertes Spiel fortsetzen</button>
 </div>
 </section>
 
 <section id="game" hidden>
+<button id="back" aria-label="Zurück, Spiel pausieren">‹ Zurück</button>
 <div id="top">
 <div id="stage"></div>
 <aside id="others" aria-label="Alle Zeitleisten"></aside>
@@ -743,6 +745,8 @@ $('start').onclick=async()=>{
   // gespeicherte Karten zuletzt, damit sie bei doppelten Songs gewinnen
   const deck=[...new Map([...picked].flatMap(id=>loaded.get(id)).concat([...pickedSets].flatMap(fromSet)).map(s=>[key(s),s])).values()];
   if(deck.length<names.length+10)return say('Zu wenige Songs. Wähle mehr aus.');
+  const paused=stored('game','null');
+  if(paused?.v==2&&paused.phase!='won'&&!confirm('Neues Spiel starten? Das pausierte Spiel wird dabei verworfen.'))return;
   $('start').disabled=true;say('Startkarten werden geprüft …');
   G={v:2,players:names.map(name=>({name,cards:[],tokens:2})),bets:[],picking:null,turn:0,phase:'ready',used:[],deck,strict:$('strict').checked,song:null,slot:null};
   ahead=null;
@@ -758,6 +762,15 @@ $('quit').onclick=()=>{
   pause();clearTimeout(winTimer);$('win').hidden=true;delete localStorage.game;G=null;ahead=null;waiting=false;
   document.body.classList.remove('playing');
   $('game').hidden=true;$('setup').hidden=false;$('resume').hidden=true;$('open').hidden=true;say('');
+};
+
+// zurück zum Start: das Spiel bleibt gespeichert und lässt sich fortsetzen
+$('back').onclick=()=>{
+  pause();clearTimeout(winTimer);save();G=null;ahead=null;waiting=false;busy=false;flipping=false;
+  document.querySelectorAll('.dir').forEach(x=>x.remove());
+  document.body.classList.remove('playing');
+  $('win').hidden=true;$('game').hidden=true;$('setup').hidden=false;$('open').hidden=true;$('resume').hidden=false;$('start').disabled=false;say('');
+  scrollTo(0,0);
 };
 
 let busy=false;
@@ -777,7 +790,7 @@ async function next(){
     else{
       const before=game.phase;
       game.phase='guess';playing=true;render();
-      try{await play(game.song.uri);prepare()}
+      try{await play(game.song.uri);if(G!=game){pause();return}prepare()}
       catch(e){playing=false;if(before=='ready')game.phase=before;throw e}
       if(G==game){save();render(true)}
     }
