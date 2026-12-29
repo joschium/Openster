@@ -205,7 +205,7 @@ async function wpYear(t){
     // Die Single kann nach dem Album erschienen sein
     if(albums.length)for(const page of await wpText(albums.slice(0,3))){
       const box=page.text.split(/\{\{\s*Infobox album/i)[1];
-      const y=box&&norm(field(box,'artist')).includes(artist)&&yearIn(field(box,'released'));
+      const y=box&&yearIn(field(box,'released'));
       if(y)years.push(y);
     }
     return years.length?Math.min(...years):null;
