@@ -241,7 +241,7 @@ async function showPlaylists(){
 }
 
 let run=0;
-async function check(manual){
+async function check(){
   let n=0,open=0;
   const me=++run,cards=[...document.querySelectorAll('.back .card')],total=cards.length;
   if(!total||!localStorage.discogs)return;
@@ -251,31 +251,26 @@ async function check(manual){
     if(stopped||me!=run)break;
     ++n;
     const id=c.dataset.id,hit=years()[id];
-    // Knopfdruck: alles, was zuletzt gelb war, wird neu abgefragt
-    const redo=manual&&(!hit||hit.w!==0);
-    if(c.dataset.edited&&!redo)continue;
+    // weiß geblieben und unverändert: nie neu prüfen
+    const changed=c.dataset.edited||hit?.ok;
+    if(hit?.w===0&&!changed)continue;
     c.classList.remove('warn');
     c.querySelectorAll('small').forEach(x=>x.remove());
     const year=c.querySelector('b');
     const t={name:c.querySelector('em').textContent,artists:[{name:c.dataset.first||c.querySelector('span').textContent.split(', ')[0]}]};
-    if(hit&&hit.ok&&!redo){year.textContent=hit.y;continue}
     say(`Prüfe Jahr ${n} von ${total} …`);
     const old=+year.textContent||9999;
     const before=year.textContent;
     let found,source='Discogs';
-    if(!redo&&hit&&(hit.y||hit.y===null&&Date.now()-hit.t<30*864e5)){found=hit.y;source=hit.s}
-    else{
+    {
       found=await dgYear(t);
       let mb;
       if(typeof found!='number'){
         mb=await mbYear(t);
         if(typeof mb=='number'){found=mb;source='MusicBrainz'}
       }
-      if(!hit?.ok){
-        if(typeof found=='number')keep(id,{y:found,s:source});
-        else if(found===null&&mb===null)keep(id,{y:null});
-      }
-      keep(id,{w:typeof found!='number'||found<old?1:0});
+      const v={w:typeof found!='number'||found<old?1:0};
+      keep(id,v);
     }
     if(me!=run)return;
     if(year.textContent!=before)continue;
@@ -361,7 +356,7 @@ $('go').onclick=start;
 $('recheck').onclick=()=>{
   if(!localStorage.discogs)return say('Bitte zuerst den Token einfügen.');
   if(!document.querySelector('.back .card'))return say('Wähle zuerst eine Playlist oder gespeicherte Karten.');
-  check(true);
+  check();
 };
 $('pickbox').ontoggle=showPlaylists;
 $('save').onclick=()=>{store();footSay('Gespeichert. Änderungen werden ab jetzt mitgespeichert.')};
