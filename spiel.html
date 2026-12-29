@@ -30,14 +30,17 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 #open{align-self:center;flex-shrink:0}
 #game:not([hidden]){flex:1;display:flex;flex-direction:column}
 #top{flex:1;display:flex;gap:14px;align-items:stretch}
-#others{flex:none;align-self:flex-start;box-sizing:border-box;width:318px;display:flex;flex-direction:column;gap:10px;padding:10px 12px 12px;border:1px solid #ddd4c4;border-radius:16px;background:#ebe4d7;text-align:left;font-size:13px}
+#others{flex:none;align-self:center;box-sizing:border-box;width:318px;display:flex;flex-direction:column;gap:4px;padding:6px;border:1px solid #ddd4c4;border-radius:16px;background:#ebe4d7;text-align:left;font-size:13px}
 .row strong{display:flex;justify-content:space-between;font-weight:600;margin-bottom:3px}
+.row{padding:4px 6px;border:2px solid transparent;border-radius:10px}
+.row.now{border-color:#d9a54c;background:#f7e6c4}
 .cells{display:grid;grid-template-columns:repeat(10,1fr);gap:2px}
 .cells span{height:24px;border-radius:5px;border:1px dashed #c6bba7;display:flex;align-items:center;justify-content:center;font-size:10.5px;letter-spacing:-.2px}
 .cells span.has{border:1px solid #fff;background:#fff;box-shadow:0 1px 3px rgba(31,29,27,.14)}
 /* quer ist wenig Höhe: Name neben die Plätze */
 @media(orientation:landscape) and (min-width:900px){
-  #others{width:430px;gap:4px;padding:8px 10px}
+  #others{width:430px;gap:1px;padding:5px}
+  .row{padding:1px 5px}
   .row{display:grid;grid-template-columns:104px 1fr;gap:8px;align-items:center}
   .row strong{margin:0;gap:4px;overflow:hidden;white-space:nowrap}.row strong span:first-child{overflow:hidden;text-overflow:ellipsis}
   .cells span{height:21px}
@@ -52,6 +55,10 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 .face{height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px;overflow-wrap:anywhere;line-height:1.3}
 .face span,.face i{font-size:clamp(10px,9cqw,22px);max-height:3.9em;overflow:hidden}
 .face b{font-size:min(30cqw,62px);line-height:1.2;white-space:nowrap}.face i{color:#6d675e}
+/* Jahr immer genau in der Mitte, egal wie viele Zeilen Interpret und Titel brauchen */
+.face{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);justify-items:center;text-align:center}
+.face span{grid-row:1;align-self:end}.face b{grid-row:2;font-variant-numeric:tabular-nums}.face i{grid-row:3;align-self:start}
+.card.hidden .face{display:flex}
 /* schmale Karten zeigen nur noch das Jahr */
 @container (max-width:72px){.face span,.face i{display:none}.face b{font-size:35cqw}}
 .card.hidden{display:flex;align-items:center;justify-content:center;background:repeating-radial-gradient(circle,#111 0 3px,#333 4px 5px);color:#d9a54c}
@@ -70,16 +77,16 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 /* iPad hochkant: eigene Zeitleiste links untereinander, alles andere rechts */
 @media(orientation:portrait) and (min-width:700px){
   #game:not([hidden]){flex:none;display:grid;height:calc(100vh - 36px);height:calc(100dvh - 36px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-    grid-template-columns:minmax(0,1fr) 330px;grid-template-rows:auto minmax(0,1fr) auto auto auto;column-gap:18px;grid-template-areas:'line others' 'line stage' 'line who' 'line controls' 'line foot'}
+    grid-template-columns:minmax(0,1fr) 330px;grid-template-rows:minmax(0,1fr) auto auto minmax(0,1fr) auto auto auto;column-gap:18px;grid-template-areas:'line .' 'line others' 'line stage' 'line .' 'line who' 'line controls' 'line foot'}
   #top,#me{display:contents}
   .playing #msg:empty{display:none}
   #line{grid-area:line;flex-direction:column;justify-content:center;height:auto;min-height:0;margin:0}
-  #others{grid-area:others;width:auto;align-self:start}
-  #stage{grid-area:stage;min-height:0;--big:min(250px,22vh)}
+  #others{grid-area:others;width:auto}
+  #stage{grid-area:stage;--big:min(250px,22vh)}
   #who{grid-area:who;font-size:21px}
   #controls{grid-area:controls;padding-bottom:40px}
   #line .card{flex:1 1 0;min-height:0;max-height:104px;width:100%;max-width:none;height:auto}
-  #line .face{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;align-content:center;column-gap:16px;padding:2px 16px;text-align:left}
+  #line .face{display:grid;justify-items:start;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;align-content:center;column-gap:16px;padding:2px 16px;text-align:left}
   #line .face b{grid-area:1/1/3/2;align-self:center;font-size:34px}
   #line .face span,#line .face i{display:block;font-size:15px;max-height:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #line .face span{grid-area:1/2}#line .face i{grid-area:2/2}
@@ -87,7 +94,7 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
   .slot,#line.full .slot{flex:0 1 40px;min-height:22px;width:100%;line-height:1}
   #line.full .slot{flex:0 0 24px}
   .slot::after{inset:-5px 0}
-  #playrow{gap:8px}#playrow button{padding-left:8px;padding-right:8px;font-size:15px}#playrow #toggle{padding:0}
+  #playrow{gap:8px}#playrow button{padding-left:8px;padding-right:8px;font-size:15px;white-space:nowrap}#playrow #toggle{padding:0}
 }
 [hidden]{display:none!important}
 </style>
@@ -114,7 +121,7 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 <section id="game" hidden>
 <div id="top">
 <div id="stage"></div>
-<aside id="others" aria-label="Zeitleisten der anderen"></aside>
+<aside id="others" aria-label="Alle Zeitleisten"></aside>
 </div>
 <div id="me">
 <h2 id="who"></h2>
@@ -659,11 +666,9 @@ function render(keepMsg){
   document.body.classList.add('playing');
   $('setup').hidden=true;$('game').hidden=false;
   const p=G.players[G.turn];
-  // die anderen Zeitstrahlen klein oben, in Spielreihenfolge
-  const others=G.players.slice(G.turn+1).concat(G.players.slice(0,G.turn));
   // eine Zeile pro Person mit zehn Plätzen, so sieht man den Stand auf einen Blick
-  $('others').replaceChildren(...others.map(x=>{
-    const row=el('div','row'),name=el('strong'),cells=el('div','cells');
+  $('others').replaceChildren(...G.players.map(x=>{
+    const row=el('div',x==p?'row now':'row'),name=el('strong'),cells=el('div','cells');
     name.append(el('span','',x.name),el('span','',`${x.cards.length}/${GOAL}`));
     for(let i=0;i<GOAL;i++)cells.append(el('span',x.cards[i]?'has':'',x.cards[i]?.year??''));
     row.append(name,cells);return row;
