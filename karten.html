@@ -74,7 +74,6 @@ button{background:#1f1d1b;color:#fff;font-weight:700}
 <button id="recheck">Jahreszahlen jetzt prüfen</button>
 </details>
 <p id="msg" role="status"></p>
-<p style="font-size:12px;opacity:.5">Version 2</p>
 <button id="stop" hidden>Prüfung abbrechen</button>
 <p id="hint" hidden><b>Vorschau der Rückseiten.</b> Die QR-Codes kommen im PDF auf die andere Seite jeder Karte. Interpret, Titel und Jahr kannst du antippen und ändern.</p>
 </div>
@@ -123,6 +122,25 @@ async function pace(key){
   const wait=(last[key]||0)+1050-Date.now();
   if(wait>0)await new Promise(w=>setTimeout(w,wait));
   last[key]=Date.now();
+}
+
+let wdPause=0;
+async function wdYear(t){
+  if(Date.now()<wdPause)return null;
+  const q=x=>'"'+x.replace(/["\\\n]/g,' ')+'"';
+  const query=`SELECT (MIN(YEAR(?d)) AS ?y) WHERE {
+    SERVICE wikibase:mwapi { bd:serviceParam wikibase:endpoint "www.wikidata.org"; wikibase:api "EntitySearch"; mwapi:search ${q(clean(t.name))}; mwapi:language "en"; mwapi:limit "50". ?item wikibase:apiOutputItem mwapi:item. }
+    ?item wdt:P175 ?artist; wdt:P577 ?d.
+    ?artist rdfs:label|skos:altLabel ?name.
+    FILTER(LANG(?name) IN ("en","mul") && LCASE(STR(?name))=LCASE(${q(t.artists[0].name)}))
+  }`;
+  try{
+    const r=await fetch('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(query),{signal:AbortSignal.timeout(8000)});
+    if(r.status==429)wdPause=Date.now()+60000;
+    if(!r.ok)return null;
+    const y=parseInt((await r.json()).results.bindings[0]?.y?.value);
+    return y>1900?y:null;
+  }catch(e){return null}
 }
 
 async function dgYear(t){
@@ -240,7 +258,7 @@ async function showPlaylists(){
 
 let run=0;
 async function check(){
-  let n=0,open=0;
+  let n=0,open=0,wdDone=0;
   const me=++run,cards=[...document.querySelectorAll('.back .card')],total=cards.length;
   if(!total||!localStorage.discogs)return;
   stopped=false;
@@ -256,10 +274,15 @@ async function check(){
     say(`Prüfe Jahr ${n} von ${total} …`);
     const old=+year.textContent||9999;
     const before=year.textContent;
-    let found=await dgYear(t),source='Discogs';
-    if(typeof found!='number'){
-      const mb=await mbYear(t);
-      if(typeof mb=='number'){found=mb;source='MusicBrainz'}
+    // Stufe 1: Wikidata. Bestätigt es das Jahr oder nennt ein früheres, entfällt Discogs.
+    let found=await wdYear(t),source='Wikidata';
+    if(found&&found<=old)wdDone++;
+    else{
+      found=await dgYear(t);source='Discogs';
+      if(typeof found!='number'){
+        const mb=await mbYear(t);
+        if(typeof mb=='number'){found=mb;source='MusicBrainz'}
+      }
     }
     if(me!=run)return;
     if(year.textContent!=before)continue;
@@ -281,7 +304,7 @@ async function check(){
   }
   if(me!=run)return;
   $('stop').hidden=true;
-  say(stopped?`${total} Karten fertig. Prüfung abgebrochen.`:`${total} Karten geprüft. ${open} gelb markierte bitte ansehen.`);
+  say(stopped?`${total} Karten fertig. Prüfung abgebrochen.`:`${total} Karten geprüft, ${wdDone} davon über Wikidata. ${open} gelb markierte bitte ansehen.`);
 }
 
 async function build(id,isAlbum){
