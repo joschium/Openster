@@ -52,6 +52,9 @@ button{background:#1f1d1b;color:#fff;font-weight:700}
 #foot{max-width:460px;margin:auto;padding:0 16px 32px}
 #print[hidden]~#printhint{display:none}
 @media print{#foot{display:none}}
+.card .sug{display:flex;gap:4px;margin-top:4px}
+.card .sug small.ok{margin:0;padding:4px 8px;white-space:nowrap}
+.card.warn b{font-size:20pt}
 </style>
 </head>
 <body>
@@ -68,9 +71,10 @@ button{background:#1f1d1b;color:#fff;font-weight:700}
 <details id="setbox" hidden><summary>Gespeicherte Karten</summary><div id="sets"></div></details>
 <details id="dgbox">
 <summary><span>Jahreszahlen prüfen (empfohlen)<small id="dgstate"></small></span></summary>
-<p>Spotify zeigt bei Best-ofs oder Remasters oft ein zu spätes Jahr. Die Datenbank Discogs kann das frühere Jahr vorschlagen. Dafür braucht die App einen Token (eine Art Passwort, nicht weitergeben):</p>
+<p>Spotify zeigt bei Best-ofs oder Remasters oft ein zu spätes Jahr. <b>Ohne Token</b> prüft die App nur mit Wikidata, das viele Songs nicht kennt. <b>Mit Token</b> fragt sie zusätzlich die Musikdatenbank Discogs (und ersatzweise MusicBrainz).</p>
+<p>Der Token ist eine Art Passwort, nicht weitergeben:</p>
 <ol><li>Konto auf discogs.com anlegen</li><li><a href="https://www.discogs.com/settings/developers" target="_blank">Einstellungen</a> öffnen, „Generate new token“ antippen</li><li>Token hier einfügen</li></ol>
-<input id="dg" placeholder="Discogs-Token (leer = ohne Prüfung)" aria-label="Discogs-Token">
+<input id="dg" placeholder="Discogs-Token (leer = nur Wikidata)" aria-label="Discogs-Token">
 <button id="recheck">Jahreszahlen jetzt prüfen</button>
 </details>
 <p id="msg" role="status"></p>
@@ -260,7 +264,7 @@ let run=0;
 async function check(){
   let n=0,open=0,wdDone=0;
   const me=++run,cards=[...document.querySelectorAll('.back .card')],total=cards.length;
-  if(!total||!localStorage.discogs)return;
+  if(!total)return;
   stopped=false;
   $('stop').hidden=false;
   for(const c of cards){
@@ -274,33 +278,34 @@ async function check(){
     say(`Prüfe Jahr ${n} von ${total} …`);
     const old=+year.textContent||9999;
     const before=year.textContent;
-    // Stufe 1: Wikidata. Bestätigt es das Jahr oder nennt ein früheres, entfällt Discogs.
-    let found=await wdYear(t),source='Wikidata';
-    if(found&&found<=old)wdDone++;
-    else{
-      found=await dgYear(t);source='Discogs';
-      if(typeof found!='number'){
+    // Wikidata zuerst. Nur wenn es genau das Spotify-Jahr bestätigt, entfällt Discogs.
+    const wd=await wdYear(t);
+    let other=null,source='Discogs';
+    if(wd===old)wdDone++;
+    else if(localStorage.discogs){
+      other=await dgYear(t);
+      if(typeof other!='number'){
         const mb=await mbYear(t);
-        if(typeof mb=='number'){found=mb;source='MusicBrainz'}
+        if(typeof mb=='number'){other=mb;source='MB'}
       }
     }
     if(me!=run)return;
-    if(year.textContent!=before)continue;
-    if(typeof found!='number'||found<old){
-      c.classList.add('warn');open++;
-      if(typeof found=='number'){
-        const hint=el(c,'small','ok',source+': '+found+' übernehmen');
-        hint.onclick=()=>{year.textContent=found;c.dataset.edited=1;c.querySelectorAll('small').forEach(x=>x.remove());c.classList.remove('warn')};
-      }else{
-        const link=el(el(c,'small','ok'),'a','',(found||'Nichts gefunden')+' · Googeln');
-        link.href='https://www.google.com/search?q='+encodeURIComponent(t.artists[0].name+' '+clean(t.name)+' Erscheinungsjahr');
-        link.target='_blank';link.rel='noopener';
-      }
-      el(c,'small','ok','✓ Jahr stimmt').onclick=()=>{
-        c.classList.remove('warn');c.dataset.edited=1;
-        c.querySelectorAll('small').forEach(x=>x.remove());
-      };
+    if(c.dataset.edited)continue;
+    const early=new Map();
+    if(typeof other=='number'&&other<old)early.set(other,source);
+    if(wd&&wd<old&&!early.has(wd))early.set(wd,'Wiki');
+    if(wd===old||!early.size&&typeof other=='number')continue;
+    c.classList.add('warn');open++;
+    const done=()=>{c.classList.remove('warn');c.querySelectorAll('small,.sug').forEach(x=>x.remove());c.dataset.edited=1};
+    if(early.size){
+      const row=el(c,'div','sug');
+      for(const [y,src] of [...early].sort((a,b)=>a[0]-b[0]))el(row,'small','ok',y+' · '+src).onclick=()=>{year.textContent=y;done()};
+    }else{
+      const link=el(el(c,'small','ok'),'a','',(typeof other=='string'?other:'Nichts gefunden')+' · Googeln');
+      link.href='https://www.google.com/search?q='+encodeURIComponent(t.artists[0].name+' '+clean(t.name)+' Erscheinungsjahr');
+      link.target='_blank';link.rel='noopener';
     }
+    el(c,'small','ok','✓ Jahr stimmt').onclick=done;
   }
   if(me!=run)return;
   $('stop').hidden=true;
@@ -365,7 +370,6 @@ async function start(){
 
 $('go').onclick=start;
 $('recheck').onclick=()=>{
-  if(!localStorage.discogs)return say('Bitte zuerst den Token einfügen.');
   if(!document.querySelector('.back .card'))return say('Wähle zuerst eine Playlist oder gespeicherte Karten.');
   check();
 };
@@ -462,7 +466,7 @@ let used=false,stopped=false;
 $('stop').onclick=()=>{stopped=true;$('stop').hidden=true;say('Wird abgebrochen …')};
 $('link').onfocus=()=>{if(used){$('link').value='';used=false;say('')}};
 $('dg').value=localStorage.discogs||'';
-const dgState=()=>$('dgstate').textContent=localStorage.discogs?'Eingerichtet ✓':'Antippen zum Einrichten';
+const dgState=()=>$('dgstate').textContent=localStorage.discogs?'Mit Discogs ✓':'Nur Wikidata · antippen für mehr Treffer';
 dgState();
 $('dg').oninput=()=>{localStorage.discogs=$('dg').value.trim();dgState()};
 </script>
