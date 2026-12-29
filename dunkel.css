@@ -20,8 +20,8 @@ body.p-index{--bg:#161412;--fg:#d6cfc3;--hot:#c79a50}
 /* Mix erstellen */
 .p-mix button,.p-mix input{border-color:var(--d-edge)}
 .p-mix button[aria-pressed=true]{background:var(--d-on);color:var(--d-fg);border-color:var(--d-gold)}
-.p-mix #gen #own{background:#27302d;border-color:#4c5d55;color:#b7c6be}
-.p-mix #gen #own[aria-pressed=true]{background:#43574d;border-color:#7d968a;color:var(--d-fg)}
+.p-mix #gen #own{background:#33463d;border-color:#8fb3a1;color:#dcebe3}
+.p-mix #gen #own[aria-pressed=true]{background:#8fb3a1;border-color:#8fb3a1;color:#14201a}
 .p-mix button.main{background:var(--d-gold);border-color:var(--d-gold);color:var(--d-ink)}
 .p-mix li button,.p-mix #reset{border:0}
 .p-mix small,.p-mix li button,.p-mix #reset{color:var(--d-mut)}
