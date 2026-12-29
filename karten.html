@@ -179,8 +179,9 @@ function render(cards){
       el(front,'div','card').qr=new QRCode(document.createElement('div'),{text:d.id,correctLevel:QRCode.CorrectLevel.M})._oQRCode;
       const c=el(back,'div','card');
       c.dataset.id=d.id;
+      if(d.ed)c.dataset.edited=1;
       c.dataset.first=d.first||d.artist.split(', ')[0];
-      const a=el(c,'span','',d.artist),year=el(c,'b','',years()[d.id]?.ok?years()[d.id].y:d.year),name=el(c,'em','',d.title);
+      const a=el(c,'span','',d.artist),year=el(c,'b','',d.year),name=el(c,'em','',d.title);
       for(const e of [a,year,name])e.contentEditable=true;
       out.push({c,year});
     }
@@ -190,7 +191,7 @@ function render(cards){
 }
 
 function store(){
-  const cards=[...document.querySelectorAll('.back .card')].map(c=>({id:c.dataset.id,first:c.dataset.first,artist:c.querySelector('span').textContent,year:c.querySelector('b').textContent,title:c.querySelector('em').textContent}));
+  const cards=[...document.querySelectorAll('.back .card')].map(c=>({id:c.dataset.id,first:c.dataset.first,ed:c.dataset.edited?1:0,artist:c.querySelector('span').textContent,year:c.querySelector('b').textContent,title:c.querySelector('em').textContent}));
   if(!cards.length)return;
   const all=sets().filter(x=>x.key!=saved);
   saved=saved||Date.now();
@@ -251,9 +252,8 @@ async function check(){
     if(stopped||me!=run)break;
     ++n;
     const id=c.dataset.id,hit=years()[id];
-    // weiß geblieben und unverändert: nie neu prüfen
-    const changed=c.dataset.edited||hit?.ok;
-    if(hit?.w===0&&!changed)continue;
+    // nur neue und geänderte Karten werden abgefragt
+    const changed=c.dataset.edited;
     c.classList.remove('warn');
     c.querySelectorAll('small').forEach(x=>x.remove());
     const year=c.querySelector('b');
@@ -273,8 +273,8 @@ async function check(){
         if(typeof mb=='number'){found=mb;source='MusicBrainz'}
       }
       // Fehler nicht merken, damit der Song beim nächsten Mal wieder drankommt
-      if(typeof found=='number')keep(id,{w:found<old?1:0,f:found,s:source});
-      else if(found===null&&mb===null)keep(id,{w:1,f:null});
+      if(typeof found=='number')keep(id,{f:found,s:source});
+      else if(found===null&&mb===null)keep(id,{f:null});
     }
     if(me!=run)return;
     if(year.textContent!=before)continue;
@@ -282,7 +282,7 @@ async function check(){
       c.classList.add('warn');open++;
       if(typeof found=='number'){
         const hint=el(c,'small','ok',source+': '+found+' übernehmen');
-        hint.onclick=()=>{year.textContent=found;keep(id,{y:found,ok:1});c.querySelectorAll('small').forEach(x=>x.remove());c.classList.remove('warn')};
+        hint.onclick=()=>{year.textContent=found;c.dataset.edited=1;c.querySelectorAll('small').forEach(x=>x.remove());c.classList.remove('warn')};
       }else{
         const link=el(el(c,'small','ok'),'a','',(found||'Nichts gefunden')+' · Googeln');
         link.href='https://www.google.com/search?q='+encodeURIComponent(t.artists[0].name+' '+clean(t.name)+' Erscheinungsjahr');
@@ -290,7 +290,6 @@ async function check(){
       }
       el(c,'small','ok','✓ Jahr stimmt').onclick=()=>{
         c.classList.remove('warn');c.dataset.edited=1;
-        keep(id,{y:year.textContent,ok:1});
         c.querySelectorAll('small').forEach(x=>x.remove());
       };
     }
@@ -364,7 +363,7 @@ $('recheck').onclick=()=>{
 };
 $('pickbox').ontoggle=showPlaylists;
 $('save').onclick=()=>{store();footSay('Gespeichert. Änderungen werden ab jetzt mitgespeichert.')};
-for(const type of ['input','click'])$('out').addEventListener(type,()=>{if(saved)store()});
+for(const type of ['input','click'])$('out').addEventListener(type,()=>setTimeout(()=>{if(saved)store()}));
 showSets();
 let pdf;
 $('out').addEventListener('input',e=>{
@@ -373,8 +372,6 @@ $('out').addEventListener('input',e=>{
   c.classList.remove('warn');
   c.querySelectorAll('small').forEach(x=>x.remove());
   c.dataset.edited=1;
-  const y=c.querySelector('b').textContent.trim();
-  if(e.target.tagName=='B'&&/^(19|20)\d\d$/.test(y))keep(c.dataset.id,{y,ok:1});
 });
 $('out').addEventListener('click',()=>{pdf=null});
 
