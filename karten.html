@@ -286,12 +286,17 @@ function render(cards){
       const c=el(back,'div','card');
       c.dataset.id=d.id;
       c.dataset.first=d.first||d.artist.split(', ')[0];
-      const a=el(c,'span','',d.artist),year=el(el(c,'div','yr'),'b','',d.year),name=el(c,'em','',d.title);
+      // Aus dem Mix: das frühere Jahr zeigen, das andere als Vorschlag
+      let y=d.year,alt=d.alt;
+      const own=d.film===undefined&&JSON.parse(localStorage.mixyears||'{}')[d.id];
+      if(own&&+y&&own!=+y){alt={best:Math.max(own,+y),src:own<+y?'Spotify':'Liste'};y=Math.min(own,+y)}
+      const a=el(c,'span','',d.artist),year=el(el(c,'div','yr'),'b','',y),name=el(c,'em','',d.title);
       for(const e of [a,year,name])e.contentEditable=true;
       // Filmtitel aus dem Mix (bei gespeicherten Karten steht er schon dabei)
       const film=d.film??JSON.parse(localStorage.films||'{}')[d.id];
       if(film)el(c,'div','film',film).contentEditable=true;
-      if(d.mark)mark(c,d.mark);
+      if(alt)c.dataset.alt=JSON.stringify(alt);
+      if(d.mark)mark(c,d.mark);else if(own&&alt)mark(c,alt);
       out.push({c,year});
     }
   }
@@ -300,7 +305,7 @@ function render(cards){
 }
 
 function store(){
-  const cards=[...document.querySelectorAll('.back .card')].map(c=>({id:c.dataset.id,first:c.dataset.first,artist:c.querySelector('span').textContent,year:c.querySelector('b').textContent,title:c.querySelector('em').textContent,film:c.querySelector('.film')?.textContent??'',mark:c.dataset.mark?JSON.parse(c.dataset.mark):undefined}));
+  const cards=[...document.querySelectorAll('.back .card')].map(c=>({id:c.dataset.id,first:c.dataset.first,artist:c.querySelector('span').textContent,year:c.querySelector('b').textContent,title:c.querySelector('em').textContent,film:c.querySelector('.film')?.textContent??'',alt:c.dataset.alt?JSON.parse(c.dataset.alt):undefined,mark:c.dataset.mark?JSON.parse(c.dataset.mark):undefined}));
   if(!cards.length)return;
   const all=sets().filter(x=>x.key!=saved);
   saved=saved||Date.now();
@@ -419,6 +424,9 @@ async function check(){
     let best=wp,src='Wiki';
     if(num&&(!wp||wp>other+5)){best=other;src=source}
     if(!best&&wd&&wd<=old){best=wd;src='Wikidata'}
+    // Spotify und Liste uneinig: gelb lassen, außer das frühere Jahr ist bestätigt
+    const alt=c.dataset.alt&&JSON.parse(c.dataset.alt);
+    if(alt&&!(best&&best<old)&&wp!==old&&wd!==old){open++;return mark(c,alt)}
     if(best&&best>=old)return;
     open++;
     mark(c,{best,src});

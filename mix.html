@@ -276,6 +276,10 @@ $('create').onclick=async()=>{
     const known=JSON.parse(localStorage.films||'{}');
     found.forEach((s,i)=>{const f=films.get(key(s));if(f)known[uris[i].split(':').pop()]=f});
     localStorage.films=JSON.stringify(known);
+    // Jahre aus der eigenen Liste als zweite Meinung für die Karten merken
+    const years=JSON.parse(localStorage.mixyears||'{}');
+    found.forEach((s,i)=>{if(!s.uri)years[uris[i].split(':').pop()]=s.year});
+    localStorage.mixyears=JSON.stringify(years);
     localStorage.used=JSON.stringify([...new Set([...used(),...found.map(key)])]);
     showReset();
     $('done').textContent=`✓ Playlist mit ${uris.length} Songs angelegt. `+(missing.length?`Nicht gefunden: ${missing.join(', ')}. `:'');
