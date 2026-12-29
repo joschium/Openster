@@ -1144,7 +1144,7 @@ function render(keepMsg){
   if(G.phase=='shown'){
   const line=el('div');line.id='after';$('controls').append(line);
   // neue Token: wer dran war, hat Titel und Interpret (fast) richtig gesagt
-  const bonus=el('button','',G.bonus?'✓ +1 Token':'Titel & Interpret (fast) gewusst?');
+  const bonus=el('button','',G.bonus?'✓ +1 Token':'Titel & Interpret gewusst?');
   bonus.setAttribute('aria-pressed',!!G.bonus);bonus.title='Kleine Fehler zählen nicht';
   bonus.onclick=()=>{G.bonus=!G.bonus;p.tokens+=G.bonus?1:-1;save();render(true)};
   line.append(bonus);
