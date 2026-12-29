@@ -31,8 +31,7 @@ a.main{display:block;margin-top:14px;padding:13px;border:1.5px solid #d9a54c;bor
 <div id="langBox" hidden><h2>Sprachen</h2><div class="chips" id="lang"></div></div>
 <div id="shareBox" hidden><h2>Deine Playlists</h2>
 <div class="chips" id="pl"><button id="load">Meine Playlists anzeigen</button></div>
-<small>Ihre Songs kommen zusätzlich zu den gewählten Genres dazu. Die Schwierigkeit gilt für sie nicht. Das Jahr kommt von Spotify und kann bei Neuauflagen zu spät sein.</small>
-<p id="diag" style="font-size:13px;color:#6d675e;word-break:break-all;-webkit-user-select:text;user-select:text"></p></div>
+<small>Die Songs daraus kommen zusätzlich zu den gewählten Genres dazu. Die Schwierigkeit gilt dafür nicht. Das Jahr kommt von Spotify und kann bei Neuauflagen zu spät sein.</small></div>
 <h2>Schwierigkeit</h2><div class="chips" id="lvl"></div>
 <h2>Anzahl</h2><div class="chips" id="num"></div>
 <button class="main" id="go">Mix zusammenstellen</button>
@@ -336,10 +335,6 @@ $('load').onclick=async()=>{
     }
   }catch(e){$('load').disabled=false;$('load').textContent='Meine Playlists anzeigen';$('msg').textContent=e.message}
 };
-
-// Hilfe bei „redirect_uri: Not matching configuration“: genau das wird an Spotify geschickt
-const dir=new URL('./',location.href);
-$('diag').textContent=`Anmeldung schiefgelaufen? Redirect URI: ${dir.origin+dir.pathname} · Client ID beginnt mit: ${(localStorage.cid||'(keine)').slice(0,6)}`;
 
 // nach der Anmeldung die Liste wiederherstellen
 showReset();
