@@ -64,6 +64,7 @@ input{border:1px solid #cfc6b6;background:#fff;color:#1f1d1b;border-radius:12px}
   main{padding-top:calc(32px + env(safe-area-inset-top))!important}
   #disc{width:calc(100dvh - 365px);height:calc(100dvh - 365px)}
 }
+#relogin{display:block;margin-top:10px;font-size:13px;color:var(--fg);opacity:.6}
 </style>
 </head>
 <body>
@@ -93,7 +94,8 @@ input{border:1px solid #cfc6b6;background:#fff;color:#1f1d1b;border-radius:12px}
 <select id="dev" aria-label="Mein Handy" hidden></select>
 <button id="open" hidden>Spotify öffnen</button>
 <button id="toggle" hidden></button>
-<select id="target" aria-label="Abspielen auf" hidden><option value="">Mein Handy</option></select>
+<select id="target" aria-label="Abspielen auf" hidden><option value="">Dieses Gerät</option><option value="app">Spotify-App</option></select>
+<a id="relogin" href="./?login=player" hidden>Ohne Spotify-App abspielen? Einmal neu anmelden</a>
 </section>
 
 </main>
@@ -147,33 +149,34 @@ let current='';
 let wantPhone=false;
 function showDevice(d){
   const sel=$('target');
-  current=d.type=='Smartphone'&&(!localStorage.phone||d.name==localStorage.phone)?'':d.id;
-  if(current&&![...sel.options].some(o=>o.value==current))sel.add(new Option(d.name,current));
+  current=d.id==webId?'':d.type=='Smartphone'&&(!localStorage.phone||d.name==localStorage.phone)?'app':d.id;
+  if(current&&current!='app'&&![...sel.options].some(o=>o.value==current))sel.add(new Option(d.name,current));
   sel.value=current;
-  sel.hidden=sel.options.length<2;
+  sel.hidden=!webId&&sel.options.length<3;
 }
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden||!wantPhone)return;
   wantPhone=false;
-  setTimeout(()=>{$('target').value='';$('target').onchange()},1500);
+  setTimeout(()=>{$('target').value='app';$('target').onchange()},1500);
 });
 
 async function loadTargets(){
   const sel=$('target'),chosen=sel.value,name=sel.selectedOptions[0].text;
   const list=(await api('/devices')).devices.filter(x=>x.id&&!(x.type=='Smartphone'&&x.name==localStorage.phone));
-  sel.replaceChildren(new Option('Mein Handy',''),...list.map(x=>new Option(x.name,x.id)));
-  if(chosen&&!list.some(x=>x.id==chosen))sel.add(new Option(name,chosen));
+  sel.replaceChildren(new Option('Dieses Gerät',''),new Option('Spotify-App','app'),...list.filter(x=>x.id!=webId&&x.name!='Openster').map(x=>new Option(x.name,x.id)));
+  if(chosen&&chosen!='app'&&!list.some(x=>x.id==chosen))sel.add(new Option(name,chosen));
   sel.value=chosen;
-  sel.hidden=sel.options.length<2;
+  sel.hidden=!webId&&sel.options.length<3;
 }
 const refresh=()=>{if(!document.hidden&&localStorage.refresh)loadTargets().catch(()=>{})};
 document.addEventListener('visibilitychange',refresh);
 
 $('target').onchange=async()=>{
   if($('toggle').hidden)return;
-  const toPhone=!$('target').value;
+  const value=$('target').value,web=value?null:webId;
+  const toPhone=!web&&(!value||value=='app');
   try{
-    let id=$('target').value;
+    let id=web||value;
     if(toPhone){
       const phones=(await api('/devices')).devices.filter(x=>x.type=='Smartphone');
       const d=phones.find(x=>x.name==localStorage.phone)||(phones.length==1?phones[0]:null);
@@ -208,7 +211,18 @@ async function play(id){
   sessionStorage.song=id;
   const other=current=$('target').value;
   wantPhone=false;
-  if(other){
+  await pendingPause;
+  const web=other?null:await webDevice();
+  if(web){
+    device=web;
+    $('dev').hidden=true;
+    const send=()=>api('/play?device_id='+web,'PUT',{uris:['spotify:track:'+id]});
+    // direkt nach dem Verbinden kennt Spotify den Player manchmal noch nicht
+    await send().catch(async()=>{await wait(1200);await send()});
+    setPlaying(true);
+    return verify();
+  }
+  if(other&&other!='app'){
     device=other;
     $('dev').hidden=true;
     await api('/play?device_id='+other,'PUT',{uris:['spotify:track:'+id]}).catch(e=>{throw e.message.startsWith('Kein Gerät')?Error('Das gewählte Gerät ist nicht erreichbar. Wähle ein anderes.'):e});
@@ -240,8 +254,56 @@ async function play(id){
   setPlaying(true);
 }
 
+// die Seite ist selbst ein Abspielgerät (Web Playback SDK), die Spotify-App bleibt als Ersatz
+let player,webId,webError='',pendingPause;
+const canStream=()=>(localStorage.scopes||'').includes('streaming');
+const fresh=async()=>{if(Date.now()>+localStorage.until)await token({grant_type:'refresh_token',refresh_token:localStorage.refresh})};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function startPlayer(){
+  if(player||window.onSpotifyWebPlaybackSDKReady)return;
+  if(!canStream())return $('relogin').hidden=false;
+  window.onSpotifyWebPlaybackSDKReady=()=>{
+    player=new Spotify.Player({name:'Openster',volume:1,getOAuthToken:cb=>fresh().then(()=>cb(localStorage.access)).catch(e=>say(e.message))});
+    player.addListener('ready',e=>{webId=e.device_id;webError='';$('target').hidden=false});
+    player.addListener('not_ready',()=>webId=null);
+    for(const type of ['initialization_error','authentication_error','account_error','playback_error'])
+      player.addListener(type,e=>{webError=e.message;say('Player in der Seite: '+e.message)});
+    player.addListener('autoplay_failed',()=>{setPlaying(false);say('Tippe auf den runden Knopf, um den Song zu starten.')});
+    player.connect();
+  };
+  const script=document.createElement('script');script.src='https://sdk.scdn.co/spotify-player.js';
+  script.onerror=()=>webError='nicht geladen';
+  document.head.append(script);
+}
+// iOS erlaubt Ton nur nach einem Tippen, deshalb direkt beim Antippen freischalten
+document.addEventListener('click',()=>player?.activateElement?.(),true);
+document.addEventListener('touchstart',()=>{},{passive:true});
+async function webDevice(){
+  if(canStream())for(let n=0;n<16&&!webId&&!webError;n++)await wait(500);
+  return webId;
+}
+let started=0;
+async function verify(){
+  const n=++started;
+  await wait(1800);
+  if(n!=started||!playing||device!=webId)return;
+  const state=await player.getCurrentState();
+  if(n!=started||!playing||state&&!state.paused)return;
+  setPlaying(false);say('Tippe auf den runden Knopf, um den Song zu starten.');
+}
+
+// Bildschirm anlassen, solange die Seite selbst spielt, sonst stoppt die Musik
+let lock;
+async function keepAwake(on){
+  try{
+    if(on&&!lock){lock=await navigator.wakeLock?.request('screen');lock?.addEventListener('release',()=>lock=null)}
+    else if(!on&&lock){const l=lock;lock=null;await l.release()}
+  }catch(e){}
+}
+
 function setPlaying(p){
   playing=p;
+  keepAwake(p&&device==webId);
   sessionStorage.device=device;
   $('disc').classList.toggle('on',p);
   $('toggle').hidden=false;
@@ -281,7 +343,19 @@ $('disc').onclick=async()=>{
   }catch(e){scanner=null;$('disc').classList.remove('scan');say('Kamera nicht verfügbar. Bitte Zugriff erlauben.')}
 };
 
-$('toggle').onclick=()=>api((playing?'/pause':'/play')+'?device_id='+device,'PUT').then(()=>setPlaying(!playing)).catch(e=>say(e.message));
+$('toggle').onclick=()=>{
+  say('');
+  // Player in der Seite: sofort, ohne Umweg über Spotify
+  if(player&&device==webId){
+    if(playing){player.pause();setPlaying(false)}else{player.resume();setPlaying(true);verify()}
+    return;
+  }
+  // nach dem Neuladen gibt es nichts zum Fortsetzen
+  if(!playing&&webId&&!$('target').value&&sessionStorage.song)return play(sessionStorage.song).catch(e=>say(e.message));
+  const pausing=playing;
+  setPlaying(!pausing);
+  pendingPause=api((pausing?'/pause':'/play')+'?device_id='+device,'PUT').catch(e=>{setPlaying(pausing);say(e.message)});
+};
 
 // digitales Spiel nur auf dem iPad anbieten
 $('gameLink').hidden=!(/iPad/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
@@ -300,7 +374,7 @@ resetTip();
 async function restore(){
   if(document.hidden||!localStorage.refresh||!sessionStorage.device)return;
   const st=await api('');
-  if(st&&st.device.id){
+  if(st&&st.device.id&&(st.device.name!='Openster'||st.device.id==webId)){
     device=st.device.id;
     setPlaying(st.is_playing);
     await loadTargets();
@@ -318,11 +392,12 @@ document.addEventListener('visibilitychange',()=>restore().catch(()=>{}));
     await token({grant_type:'authorization_code',code,redirect_uri:redirect,code_verifier:sessionStorage.v});
   }
   const want=new URLSearchParams(location.search).get('login');
-  if(want){history.replaceState(null,'',redirect);sessionStorage.next=want=='mix'?'mix.html':want=='spiel'?'spiel.html':'karten.html'}
+  if(want){history.replaceState(null,'',redirect);if(want=='player')delete sessionStorage.next;else sessionStorage.next=want=='mix'?'mix.html':want=='spiel'?'spiel.html':'karten.html'}
   else if(!code)delete sessionStorage.next;
   if(want&&localStorage.cid)return $('login').onclick();
   if(code&&sessionStorage.next){const next=sessionStorage.next;delete sessionStorage.next;return location.replace(next)}
   $(localStorage.refresh&&!want?'app':'setup').hidden=false;
+  if(localStorage.refresh&&!want)startPlayer();
   refresh();
   restore().catch(()=>{});
 })().catch(e=>{say(e.message);$('setup').hidden=false});

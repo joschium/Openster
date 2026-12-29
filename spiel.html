@@ -56,6 +56,7 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 .slot::after{content:'';position:absolute;inset:-6px -7px}
 .info{margin:6px 0 0;font-size:19px;font-weight:600}
 #fix{margin-top:10px;font-size:13px;color:#8a847a}#fix summary{cursor:pointer;list-style:none;text-decoration:underline;padding:4px}#fix summary::-webkit-details-marker{display:none}#fix input{width:6em;padding:6px 8px;margin:0 6px}
+#quit{position:fixed;right:14px;bottom:calc(10px + env(safe-area-inset-bottom));margin:0;padding:8px;font-size:12px;font-weight:400;opacity:.6}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -609,7 +610,13 @@ function correct(year){
   save();render();
 }
 
+let lock;
+async function keepAwake(){
+  try{if(!lock){lock=await navigator.wakeLock?.request('screen');lock?.addEventListener('release',()=>lock=null)}}catch(e){}
+}
+
 function render(keepMsg){
+  keepAwake();
   if(!keepMsg)say('');
   document.body.classList.add('playing');
   $('setup').hidden=true;$('game').hidden=false;
@@ -622,8 +629,7 @@ function render(keepMsg){
     return row;
   }));
   $('controls').textContent='';$('line').textContent='';$('stage').textContent='';
-  const count=`${p.cards.length}/${GOAL}`;
-  $('who').textContent={ready:`${p.name} ist dran (${count})`,guess:`${p.name} (${count}): Wo gehört der Song hin?`,shown:G.right?`Richtig, ${p.name}! Die Karte bleibt.`:`Leider falsch, ${p.name}.`,won:`${p.name} gewinnt! 🎉`}[G.phase];
+  $('who').textContent={ready:`${p.name} ist dran`,guess:`${p.name}: Wo gehört der Song hin?`,shown:G.right?`Richtig, ${p.name}! Die Karte bleibt.`:`Leider falsch, ${p.name}.`,won:`${p.name} gewinnt! 🎉`}[G.phase];
 
   $('line').classList.toggle('full',p.cards.length>4);
   const items=p.cards.map(s=>card(s));
