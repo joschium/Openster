@@ -629,14 +629,14 @@ $('start').onclick=async()=>{
 $('resume').onclick=()=>{G=stored('game','null');ahead=null;render();if(G.phase!='won')prepare()};
 $('quit').onclick=()=>{
   if(G.phase!='won'&&!confirm('Spiel beenden?'))return;
-  pause();clearTimeout(winTimer);$('win').hidden=true;delete localStorage.game;G=null;ahead=null;waiting=false;
+  pause();clearTimeout(winTimer);$('win').hidden=true;delete localStorage.game;delete sessionStorage.ingame;G=null;ahead=null;waiting=false;
   document.body.classList.remove('playing');
   $('game').hidden=true;$('setup').hidden=false;$('resume').hidden=true;$('open').hidden=true;say('');
 };
 
 // zurück zum Start: das Spiel bleibt gespeichert und lässt sich fortsetzen
 $('back').onclick=()=>{
-  pause();clearTimeout(winTimer);save();G=null;ahead=null;waiting=false;busy=false;flipping=false;
+  delete sessionStorage.ingame;pause();clearTimeout(winTimer);save();G=null;ahead=null;waiting=false;busy=false;flipping=false;
   document.querySelectorAll('.dir').forEach(x=>x.remove());
   document.body.classList.remove('playing');
   $('win').hidden=true;$('game').hidden=true;$('setup').hidden=false;$('open').hidden=true;$('resume').hidden=false;$('start').disabled=false;say('');
@@ -969,6 +969,7 @@ function render(keepMsg){
   celebrate();
   if(!keepMsg)say('');
   document.body.classList.add('playing');
+  sessionStorage.ingame=1;
   $('setup').hidden=true;$('game').hidden=false;
   const p=G.players[G.turn];
   // ältere gespeicherte Spiele kennen noch keine Token
@@ -1129,6 +1130,8 @@ function render(keepMsg){
 }
 
 $('resume').hidden=stored('game','null')?.v!=2;
+// nach dem Neuladen mitten im Spiel direkt dort weitermachen (nicht nach „Zurück“)
+if(sessionStorage.ingame&&!$('resume').hidden&&!location.search)$('resume').onclick();
 if(localStorage.refresh){loadDevices();loadPlaylists();startPlayer()}else say('Verbinde dich zuerst auf der Openster-Startseite mit Spotify.');
 </script>
 </body>
