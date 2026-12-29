@@ -47,11 +47,11 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 /* quer ist wenig Höhe: Name neben die Plätze, Liste nimmt die ganze Breite neben der Karte ein */
 @media(orientation:landscape) and (min-width:900px){
   #top #stage{flex:none;width:calc(var(--big) + 16px);--big:min(230px,23vh)}
-  #others{flex:1;min-width:0;width:auto;gap:2px;padding:5px}
+  #others{flex:none;width:max-content;margin-left:auto;gap:2px;padding:5px;overflow:hidden;--cw:min(76px,calc((min(100vw,1100px) - 390px) / 10))}
   .row{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px;align-items:center;padding:1px 4px}
   .row strong{flex-direction:column;margin:0;overflow:hidden;white-space:nowrap}.row strong span:first-child{overflow:hidden;text-overflow:ellipsis}
   .row strong span+span{font-weight:400;opacity:.7}
-  .cells{grid-template-columns:repeat(10,minmax(0,1fr))}
+  .cells{grid-template-columns:repeat(var(--cols),var(--cw))}
   [data-size=many] .row strong{flex-direction:row;gap:5px;font-size:12px}
   [data-size=many] .cells{--mini:27px}
 }
@@ -92,7 +92,8 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
   #top,#me{display:contents}
   .playing #msg:empty{display:none}
   #line{grid-area:line;flex-direction:column;justify-content:flex-start;height:auto;min-height:0;margin:0}
-  #others{grid-area:others;width:auto}
+  #others{grid-area:others;justify-self:end;width:max(150px,calc(var(--used) * 20%));overflow:hidden}
+  .cells{grid-template-columns:repeat(var(--used),minmax(0,1fr))}
   #stage{grid-area:stage;--big:min(230px,19vh)}
   [data-size=mid] .cells{--mini:40px}
   [data-size=mid] #stage,[data-size=many] #stage{min-height:0;margin-top:6px}
@@ -136,7 +137,8 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
   #names{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   #names input{margin:0;padding:9px 12px}
   #more{margin-top:8px}
-  #setup label{margin-top:18px}
+  #s2 label{margin-top:12px}
+  #setup #s3 h2{margin-top:20px}
   #dev{box-sizing:border-box;width:100%}
   #setup .hint{margin:8px 0 0}
   #go{grid-area:go}
@@ -194,7 +196,6 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 <button id="more">+ Person</button>
 </div>
 <div id="s3">
-<label><input type="checkbox" id="strict" checked> Nur Songs mit bestätigtem Jahr</label>
 <h2>Abspielen auf</h2>
 <select id="dev" aria-label="Abspielen auf"><option value="">Dieses iPad</option><option value="app">Spotify-App auf dem iPad</option></select>
 <p class="hint" id="relogin" hidden>Damit die Seite selbst abspielen kann, <a href="./?login=spiel">melde dich einmal neu an</a>.</p>
@@ -206,6 +207,7 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 <div class="chips" id="pl"><a id="mixlink" href="mix.html">Neuen Mix erstellen</a></div>
 <div id="savedBox" hidden><h2>Gespeicherte Karten</h2><div class="chips" id="saved"></div></div>
 </div>
+<label><input type="checkbox" id="strict" checked> Nur Songs mit bestätigtem Jahr</label>
 </div>
 <div id="go">
 <button class="main" id="start">Spiel starten</button>
@@ -788,6 +790,7 @@ function celebrate(){
 $('look').onclick=()=>{G.seen=true;save();$('win').hidden=true};
 $('again').onclick=()=>$('quit').click();
 
+let shownCols=0;
 function render(keepMsg){
   keepAwake();
   celebrate();
@@ -798,10 +801,16 @@ function render(keepMsg){
   // je mehr mitspielen, desto flacher die Mini-Karten
   $('game').dataset.size=G.players.length<=3?'few':G.players.length<=5?'mid':'many';
   // eine Zeile pro Person mit zehn Plätzen, so sieht man den Stand auf einen Blick
+  // die Liste zeigt nur so viele Plätze wie gerade nötig und wächst von rechts herein
+  const cols=Math.min(GOAL,Math.max(...G.players.map(x=>x.cards.length))+1);
+  const before=$('others').getBoundingClientRect().width,grew=shownCols&&cols>shownCols;
+  shownCols=cols;
+  $('others').style.setProperty('--cols',cols);
+  $('others').style.setProperty('--used',Math.min(5,cols));
   $('others').replaceChildren(...G.players.map(x=>{
     const row=el('div',x==p?'row now':'row'),name=el('strong'),cells=el('div','cells');
     name.append(el('span','',x.name),el('span','',`${x.cards.length}/${GOAL}`));
-    for(let i=0;i<GOAL;i++){
+    for(let i=0;i<cols;i++){
       const c=x.cards[i],m=el('span',c?'has':'');
       if(c){m.append(el('b','',c.year),el('i','',c.artist),el('em','',c.title));m.title=`${c.year} · ${c.artist} – ${c.title}`}
       cells.append(m);
@@ -809,6 +818,9 @@ function render(keepMsg){
     row.append(name,cells);return row;
   }));
   $('controls').textContent='';$('line').textContent='';$('stage').textContent='';
+  const after_=$('others').getBoundingClientRect().width;
+  if(grew&&after_>before&&!matchMedia('(prefers-reduced-motion:reduce)').matches)
+    $('others').animate([{width:before+'px'},{width:after_+'px'}],{duration:600,easing:'ease-out'});
   $('who').textContent={ready:`${p.name} ist dran`,guess:`${p.name}: Wo gehört der Song hin?`,shown:G.right?`Richtig, ${p.name}! Die Karte bleibt.`:`Leider falsch, ${p.name}.`,won:`${p.name} gewinnt!`}[G.phase];
 
   $('line').classList.toggle('full',p.cards.length-(G.right&&(G.phase=='shown'||G.phase=='won')?1:0)>4);
