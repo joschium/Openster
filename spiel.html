@@ -858,11 +858,45 @@ function playButton(row,pausing,label,click){
 
 // umdrehen: erst die Rückseite wegklappen, dann werten
 let flipping=false;
+// die falsch gelegte Karte, solange sie zur einsprechenden Person unterwegs ist
+let flying=null;
+// erst kurz ansehen, dann wandert die Karte in die Zeitleiste oben; die übrigen rücken zusammen
+function steal(){
+  if(G.thief==null)return;
+  const game=G,song=G.song;
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches){G.moved=true;save();return render(true)}
+  const arrive=()=>{
+    if(flying==song)flying=null;
+    for(const m of $('others').querySelectorAll('.cells span'))if(m.style.visibility){
+      m.style.visibility='';m.animate([{transform:'scale(1.25)'},{transform:'none'}],{duration:260,easing:'ease-out'});
+    }
+  };
+  setTimeout(async()=>{
+    const c=$('line').querySelector('.card.bad'),to=[...$('others').querySelectorAll('.cells span')].find(m=>m.style.visibility);
+    if(G!=game||G.song!=song||G.thief==null||!c||!to)return arrive();
+    const a=c.getBoundingClientRect(),b=to.getBoundingClientRect();
+    c.style.position='relative';c.style.zIndex=30;
+    await c.animate([
+      {transformOrigin:'0 0',transform:'none'},
+      {transformOrigin:'0 0',transform:'translateY(-14px) scale(1.04)',offset:.18},
+      {transformOrigin:'0 0',transform:`translate(${b.left-a.left}px,${b.top-a.top}px) scale(${b.width/a.width},${b.height/a.height})`}
+    ],{duration:950,easing:'cubic-bezier(.5,0,.25,1)',fill:'forwards'}).finished;
+    arrive();
+    if(G!=game||G.song!=song||!c.isConnected)return;
+    G.moved=true;save();
+    const rest=[...$('line').querySelectorAll('.card')].filter(k=>k!=c),was=rest.map(k=>k.getBoundingClientRect());
+    c.remove();
+    rest.forEach((k,i)=>{
+      const now=k.getBoundingClientRect(),dx=was[i].left-now.left,dy=was[i].top-now.top;
+      if(dx||dy)k.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:420,easing:'cubic-bezier(.3,.7,.2,1)'});
+    });
+  },1100);
+}
 // wer bekommt die Karte? Lässt sich nach „Jahr ändern“ neu ausrechnen
 function settle(){
   const song=G.song,p=G.players[G.turn],same=c=>c===song||song.uri&&c.uri===song.uri;
   for(const x of G.players)x.cards=x.cards.filter(c=>!same(c));
-  G.right=fits(p.cards,G.slot,song.year);G.thief=null;
+  G.right=fits(p.cards,G.slot,song.year);G.thief=null;G.moved=false;
   if(G.right)p.cards.splice(G.slot,0,song);
   else{
     const bet=G.bets.find(b=>fits(p.cards,b.slot,song.year));
@@ -901,7 +935,8 @@ async function flip(back){
   // die Einsprüche kosten ihren Token, ob sie stimmen oder nicht
   for(const bet of G.bets)G.players[bet.p].tokens--;
   settle();
-  save();render();
+  if(G.thief!=null)flying=G.song;
+  save();render();steal();
 }
 
 // Karte von ihrem alten Platz zum neuen gleiten lassen
@@ -954,7 +989,8 @@ function correct(year){
   all[song.uri.split(':')[2]]=year;localStorage.okyears=JSON.stringify(all);
   song.year=year;song.sure=true;
   settle();
-  save();render();
+  flying=G.thief!=null?song:null;
+  save();render();steal();
 }
 
 let lock;
@@ -980,7 +1016,8 @@ function celebrate(){
     }));
     $('win').hidden=false;
     fitText();
-  },1400);
+  // gewinnt die einsprechende Person, erst die Karte ankommen lassen
+  },G.thief!=null&&!G.moved?2900:1400);
 }
 $('look').onclick=()=>{G.seen=true;save();$('win').hidden=true};
 $('again').onclick=()=>$('quit').click();
@@ -1029,6 +1066,7 @@ function render(keepMsg){
     for(let i=0;i<cols;i++){
       const c=x.cards[i],m=el('span',c?'has':'');
       if(c){m.append(el('b','',c.year),el('i','',c.artist),el('em','',short(c.title)));m.title=`${c.year} · ${c.artist} – ${c.title}`}
+      if(c&&c==flying&&k==G.thief)m.style.visibility='hidden';
       cells.append(m);
     }
     row.append(name,cells);return row;
@@ -1094,7 +1132,7 @@ function render(keepMsg){
     // Ohne Einsortier-Lücken rücken die Karten zusammen.
     if(G.phase!='ready'){
       if(G.right)items[G.slot].classList.add('good','flip');
-      else items.splice(G.slot,0,card(G.song,'bad flip'));
+      else if(G.thief==null||!G.moved)items.splice(G.slot,0,card(G.song,'bad flip'));
     }
     add(...items);
     // auf schmalen Karten steht nur das Jahr, dann Interpret und Titel darunter
