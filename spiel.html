@@ -214,7 +214,6 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 #after{display:flex;flex-direction:column;gap:6px;align-items:center;margin-top:8px}
 .playing #after button{margin:0;width:auto;flex:none}
 .playing #after button.main{min-width:220px}
-#after span{order:1;font-size:13px;line-height:1.3;text-align:center;opacity:.75}
 #playrow button:disabled:not(#toggle){opacity:.4}
 #line .card.hear{cursor:pointer}
 #line .card.sounding{outline:3px solid #d9a54c;outline-offset:-3px}
@@ -236,6 +235,19 @@ label:has(#strict){display:flex;align-items:center;justify-content:center;gap:10
   #setup #dev{width:auto;max-width:190px;margin:0;padding:5px 4px;border:0;background:transparent;font-size:13px;text-overflow:ellipsis}
 }
 @media(min-width:700px) and (orientation:portrait){#setup{padding-bottom:60px}}
+#ask{box-sizing:border-box;width:0;min-width:100%;min-height:38px;margin:4px 0 0;padding:8px 12px;display:flex;align-items:center;justify-content:center;border-radius:11px;background:#d9a54c;color:#1f1d1b;font-size:16px;font-weight:700;line-height:1.3;text-align:center}
+#ask.off{visibility:hidden}
+#ask.new{animation:ask .5s ease-out}
+@keyframes ask{0%{transform:scale(.9);opacity:0}60%{transform:scale(1.04);opacity:1}100%{transform:none}}
+@media(prefers-reduced-motion:reduce){#ask.new{animation:none}}
+#line{position:relative}
+#fix summary{display:inline-block;padding:4px 12px;border:1px solid #c6bba7;border-radius:99px;background:#fff;color:#6d675e;text-decoration:none;white-space:nowrap}
+#fix.at{position:absolute;z-index:11;margin:0;transform:translateX(-50%)}
+#fix.new{animation:drop .4s .55s cubic-bezier(.3,1.5,.5,1) backwards}
+@keyframes drop{from{opacity:0;translate:0 -10px;scale:.85}}
+#after{margin-top:8px}
+@media(orientation:landscape){.playing #after{margin-top:44px}}
+@media(orientation:portrait) and (min-width:700px){#fix.at{transform:translate(-100%,-50%)}}
 /* Siegerehrung */
 /* ruhig und in den Farben der App: Platte, Name und die Zeitleiste, mit der gewonnen wurde */
 #win{position:fixed;inset:0;z-index:20;overflow:auto;display:flex;background:#f4efe6;animation:fade .4s ease-out}
@@ -968,6 +980,18 @@ $('again').onclick=()=>$('quit').click();
 
 let shownCols=0,shownPhase,lineSig,lineGame;
 // quer: die verdeckte Karte bleibt mittig und rückt erst nach links, wenn die Liste den Platz braucht
+// Aufforderung direkt unter den Namen, die man dafür antippt. Der Platz bleibt immer frei,
+// damit beim Ein- und Ausblenden nichts springt
+let asked='';
+function ask(){
+  const got=typeof G.bonus=='number'&&G.players[G.bonus].name;
+  const text=G.phase=='shown'?got?`✓ +1 Token für ${got}`:'Titel & Interpret gewusst? Namen antippen':
+    G.phase!='guess'||G.slot==null?'':G.picking!=null?`${G.players[G.picking].name}: freie Stelle antippen`:
+    G.players.some((x,k)=>k!=G.turn&&x.tokens>0)?'Einspruch? Jetzt Namen antippen':'';
+  const box=el('p',text?'':'off',text);box.id='ask';box.setAttribute('role','status');
+  if(text&&text!=asked)box.classList.add('new');
+  asked=text;return box;
+}
 // die Namensspalte richtet sich nach dem längsten Namen, damit keiner abgeschnitten wird
 function nameWidth(){
   const range=document.createRange(),text=e=>{range.selectNodeContents(e);return range.getBoundingClientRect().width};
@@ -976,6 +1000,17 @@ function nameWidth(){
     return getComputedStyle(n).flexDirection=='row'?name+info+7:Math.max(name,info);
   }));
   $('others').style.setProperty('--nw',Math.max(92,Math.min(190,Math.ceil(wide)+2))+'px');
+}
+// „Jahr falsch?“ gehört zur gerade aufgedeckten Karte: quer darunter, hochkant rechts in der Karte.
+// Wandert die Karte zu jemand anderem, bleibt der Knopf unten bei den Knöpfen
+let fixShown;
+function placeFix(){
+  const box=$('fix');if(!box||G?.thief!=null)return;
+  const c=$('line').querySelector('.card.good,.card.bad');if(!c)return;
+  $('line').append(box);box.classList.add('at');
+  const side=vertical();
+  box.style.left=(side?c.offsetLeft+c.offsetWidth-8:c.offsetLeft+c.offsetWidth/2)+'px';
+  box.style.top=(side?c.offsetTop+c.offsetHeight/2:c.offsetTop+c.offsetHeight+5)+'px';
 }
 function centerStage(){
   const stage=$('stage');
@@ -993,7 +1028,7 @@ function sizeLine(){
 }
 // beim Drehen und bei Größenänderungen höchstens einmal pro Bild neu ausrechnen
 let refitting=0;
-const refit=()=>refitting||=requestAnimationFrame(()=>{refitting=0;nameWidth();centerStage();sizeLine();fitText()});
+const refit=()=>refitting||=requestAnimationFrame(()=>{refitting=0;nameWidth();centerStage();sizeLine();placeFix();fitText()});
 addEventListener('resize',refit);
 new ResizeObserver(refit).observe($('line'));
 function render(keepMsg){
@@ -1039,7 +1074,7 @@ function render(keepMsg){
       cells.append(m);
     }
     row.append(name,cells);return row;
-  }));
+  }),ask());
   nameWidth();
   // ändert sich an der Zeitleiste nichts (z. B. wenn der Song anläuft), bleibt sie stehen,
   // damit laufende Bewegungen nicht neu ansetzen
@@ -1048,7 +1083,7 @@ function render(keepMsg){
   lineSig=sig;lineGame=G;
   const add=(...x)=>{if(!keep)$('line').append(...x)};
   const old=new Map([...$('line').querySelectorAll('.card[data-key]')].map(c=>[c.dataset.key,c.getBoundingClientRect()]));
-  $('controls').textContent='';$('stage').textContent='';
+  $('controls').textContent='';$('stage').textContent='';$('fix')?.remove();
   if(!keep)$('line').textContent='';
   centerStage();
   // nur verschieben und beschneiden statt die Breite zu animieren: das läuft ohne neues Layout und damit flüssig
@@ -1134,8 +1169,7 @@ function render(keepMsg){
     });
     const chip=el('span','chips-t');chip.append(el('u'));swap.append(' ',chip);
     swap.disabled=p.tokens<1;swap.setAttribute('aria-label',p.tokens<1?'Anderer Song: kein Token übrig':'Anderer Song, kostet 1 Token');
-    if(G.slot!=null)$('controls').append(el('p','hint',G.picking!=null?'Tippe auf eine freie Stelle.':
-      G.players.some((x,k)=>k!=G.turn&&x.tokens>0)?'Einspruch? Person antippen. Sonst Karte antippen zum Umdrehen.':'Tippe zum Umdrehen auf die verdeckte Karte.'));
+    if(G.slot!=null&&G.picking==null)$('controls').append(el('p','hint','Tippe zum Umdrehen auf die verdeckte Karte.'));
   }
   if(G.phase=='shown'||G.phase=='won'){
     const box=el('details');box.id='fix';
@@ -1145,12 +1179,18 @@ function render(keepMsg){
     link.href='https://www.google.com/search?q='+encodeURIComponent(G.song.first+' '+G.song.title+' Erscheinungsjahr');
     const pop=el('div','pop');pop.append(input,ok,link);
     box.append(el('summary','',G.song.sure?'Jahr falsch?':'Jahr nicht bestätigt'),pop);
-    $('controls').append(box);
+    // nur beim ersten Mal einblenden, nicht bei jedem Neuzeichnen
+    if(fixShown!=G.song)box.classList.add('new');fixShown=G.song;
+    // aufgeklappt bleibt das Feld ganz im Bild
+    box.ontoggle=()=>{
+      pop.style.marginLeft='';if(!box.open)return;
+      const r=pop.getBoundingClientRect(),shift=Math.max(8-r.left,Math.min(0,innerWidth-8-r.right));
+      pop.style.marginLeft=shift+'px';
+    };
+    $('controls').append(box);placeFix();
   }
   if(G.phase=='shown'){
   const line=el('div');line.id='after';$('controls').append(line);
-  const got=typeof G.bonus=='number'&&G.players[G.bonus].name;
-  line.append(el('span','',got?`✓ +1 Token für ${got}`:'Titel & Interpret gewusst? Oben antippen'));
   line.append(button(`${G.players[(G.turn+1)%G.players.length].name} ist dran`,'main',()=>{
     pause();
     G.players[G.turn].played=true;
