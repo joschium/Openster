@@ -56,16 +56,18 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a
 // Liste einlesen
 const all=[],genres=[];
 {
-  const seen=new Set();let genre;
+  const seen=new Map();let genre;
   for(const line of SONGS.trim().split('\n')){
     if(line[0]=='#'){genres.push(genre=line.slice(1));continue}
     const [artist,...songs]=line.split('|');
     for(const x of songs){
-      const yy=+x.slice(0,2),s={artist,title:x.slice(4),year:yy<50?2000+yy:1900+yy,level:x[2]-1,genre};
-      if(!seen.has(key(s))){seen.add(key(s));all.push(s)}
+      const yy=+x.slice(0,2),s={artist,title:x.slice(4),year:yy<50?2000+yy:1900+yy,level:x[2]-1,genres:[genre]};
+      const first=seen.get(key(s)); // ein Song kann zu mehreren Genres gehören
+      if(first)first.genres.push(genre);else{seen.set(key(s),s);all.push(s)}
     }
   }
 }
+const GERMAN=['Deutsch Pop & Rock','Deutschrap','Deutsche Schlager'];
 const DECADES={'60er':1960,'70er':1970,'80er':1980,'90er':1990,'2000er':2000,'2010er':2010,'2020er':2020};
 
 function chips(box,names,on,single){
@@ -145,12 +147,14 @@ function setup(){
   const groups=new Map();
   for(const s of withOwn&&!gens.length?[]:all){ // nur das eigene Feld gewählt = nur Playlists
     const d=s.year-s.year%10;
-    if(!decs.includes(d)||gens.length&&!gens.includes(s.genre)||old.has(key(s)))continue;
-    const g=(gens.length?s.genre:'')+d;
+    const genre=gens.length?s.genres.find(g=>gens.includes(g)):s.genres.some(g=>GERMAN.includes(g))?'de':'';
+    if(!decs.includes(d)||genre===undefined||old.has(key(s)))continue;
+    const g=genre+d;
     if(!groups.has(g))groups.set(g,[]);
     groups.get(g).push(s);
   }
-  cells=shuffle([...groups.values()]);turn=0;
+  // ohne Genre-Auswahl nur etwa 10 % deutschsprachig
+  cells=shuffle([...groups].flatMap(([g,songs])=>Array(gens.length||g.startsWith('de')?1:9).fill(songs)));turn=0;
   // Songs aus den ausgewählten eigenen Playlists
   const own=new Map();
   for(const id of withOwn?picked:[])for(const s of loaded.get(id)||[])

@@ -1114,8 +1114,8 @@ Lorenz Büffel|172 Johnny Däpp
 Almklausi|183 Mama Laudaaa
 Tim Toupet|082 So ein schöner Tag
 Antonia aus Tirol|991 Anton aus Tirol
-#NDW
-Nena|821 Nur geträumt|831 99 Luftballons|842 Irgendwie, irgendwo, irgendwann|832 Leuchtturm|843 ? (Fragezeichen)|832 Kino|823 Ganz oben|842 Rette mich
+#Deutsch Pop & Rock
+Nena|821 Nur geträumt|831 99 Luftballons|842 Irgendwie, irgendwo, irgendwann|832 Leuchtturm|843 ? (Fragezeichen)|832 Kino|823 Ganz oben|842 Rette mich|023 Wunder geschehen|053 Liebe ist
 Trio|821 Da Da Da|823 Anna - lassmichrein lassmichraus|823 Bum Bum
 Markus|821 Ich will Spaß|823 Kleine Taschenlampe brenn
 Extrabreit|822 Hurra, hurra, die Schule brennt|822 Flieger, grüß mir die Sonne|813 Polizisten
@@ -1134,8 +1134,8 @@ Andreas Dorau|813 Fred vom Jupiter
 Rheingold|823 3klangsdimensionen|803 Fluss
 Ixi|833 Der Knutschfleck
 EAV|851 Ba-Ba-Banküberfall|881 Küss die Hand, schöne Frau|872 An der Copacabana|903 Samurai|832 Alpen-Rap|863 Fata Morgana|873 Märchenprinz
-Klaus Lage|842 1000 und 1 Nacht (Zoom!)
-Münchener Freiheit|872 Tausendmal Du|862 Ohne dich
+Klaus Lage|842 1000 und 1 Nacht (Zoom!)|853 Monopoli
+Münchener Freiheit|872 Tausendmal Du|862 Ohne dich|843 Oh Baby|903 Verlieben Verlieren|883 Bis wir uns wiederseh'n
 Fehlfarben|803 Ein Jahr (Es geht voran)
 DAF|813 Der Mussolini
 Grauzone|813 Eisbär
@@ -1145,11 +1145,10 @@ Foyer des Arts|823 Wissenswertes über Erlangen
 Der Plan|803 Da vorne steht 'ne Ampel
 Kiz|823 Die Sennerin vom Königsee
 Zaza|822 Zauberstab
-Purple Schulz|842 Sehnsucht|853 Verliebte Jungs
-Die Toten Hosen|833 Eisgekühlter Bommerlunder
-Die Ärzte|843 Paul
+Purple Schulz|842 Sehnsucht|853 Verliebte Jungs|903 Du hast mir gerade noch gefehlt
+Die Toten Hosen|833 Eisgekühlter Bommerlunder|881 Hier kommt Alex|961 Zehn kleine Jägermeister|121 Tage wie diese|932 Alles aus Liebe|962 Bonnie & Clyde|962 Paradies|042 Freunde|083 Strom|123 Altes Fieber|863 Das Wort zum Sonntag|903 Azzurro|933 Sascha... ein aufrechter Deutscher|993 Schön sein|023 Steh auf, wenn du am Boden bist|023 Nur zu Besuch|182 Unter den Wolken
+Die Ärzte|843 Paul|931 Schrei nach Liebe|981 Männer sind Schweine|842 Zu spät|872 Westerland|932 Friedenspanzer|002 Manchmal haben Frauen|032 Unrockbar|072 Junge|033 Deine Schuld|863 Mysteryland|952 Ein Song namens Schunder|953 1/2 Lovesong|983 Goldenes Handwerk|003 Wie es geht|043 Dinge von denen|073 Lasse redn|123 ZeiDverschwÄndung
 Kraftwerk|813 Taschenrechner
-#Deutschpop
 Herbert Grönemeyer|841 Männer|842 Bochum|842 Flugzeuge im Bauch|881 Was soll das|021 Mensch|071 Stück vom Himmel|923 Luxus|982 Bleibt alles anders|023 Der Weg|843 Mambo|863 Kinder an die Macht|883 Halt mich|933 Chaos|983 Land unter|113 Schiffsverkehr|142 Morgen
 Marius Müller-Westernhagen|782 Mit 18|872 Sexy|891 Freiheit|943 Es geht mir gut|783 Willenlos|872 Lass uns leben|893 Johnny Walker|983 Nimm mich mit
 Udo Lindenberg|831 Sonderzug nach Pankow|732 Andrea Doria|082 Wozu sind Kriege da|111 Cello|743 Alles klar auf der Andrea Doria|763 Reeperbahn|873 Horizont|162 Durch die schweren Zeiten
@@ -1164,7 +1163,7 @@ Rosenstolz|062 Ich bin ich|061 Liebe ist alles|083 Gib mir Sonne
 Xavier Naidoo|052 Dieser Weg|982 Führ mich ans Licht|093 Alles kann besser werden
 Die Prinzen|911 Millionär|912 Gabi und Klaus|932 Alles nur geklaut|953 Du musst ein Schwein sein|923 Küssen verboten|913 Mann im Mond
 Pur|911 Lena|952 Abenteuerland|913 Funkelperlenaugen|933 Hör gut zu|953 Ich lieb' dich
-Fools Garden|952 Lemon Tree
+Fools Garden|952 Lemon Tree|963 Wild Days
 Echt|993 Du trägst keine Liebe in dir
 Laith Al-Deen|003 Bilder von dir
 Glashaus|012 Wenn das Liebe ist
@@ -1179,11 +1178,11 @@ Adel Tawil|132 Lieder
 Andreas Bourani|141 Auf uns|112 Nur in meinem Kopf|143 Auf anderen Wegen
 Tim Bendzko|111 Nur noch kurz die Welt retten|162 Keine Maschine
 Philipp Poisel|103 Wie soll ein Mensch das ertragen
-Unheilig|101 Geboren um zu leben
+Unheilig|101 Geboren um zu leben|123 So wie du warst
 Mark Forster|141 Au revoir|151 Flash mich|161 Chöre|171 Kogong|181 Sowieso|182 Einmal|121 Auf dem Weg
 Max Giesinger|161 80 Millionen|161 Wenn sie tanzt|182 Legenden
 Sarah Connor|151 Wie schön du bist|152 Das Leben ist schön|192 Vincent
-Sportfreunde Stiller|061 '54, '74, '90, 2006|062 Ein Kompliment|132 Applaus, Applaus
+Sportfreunde Stiller|061 '54, '74, '90, 2006|062 Ein Kompliment|132 Applaus, Applaus|043 Ich, Roque|043 Siehst du das genauso
 AnnenMayKantereit|163 Pocahontas|143 Barfuß am Klavier
 Namika|151 Lieblingsmensch|182 Je ne parle pas français|153 Na-Mi-Ka
 Joris|152 Herz über Kopf
@@ -1195,18 +1194,14 @@ Lotte|182 Auf das, was da noch kommt
 Zoe Wees|202 Control
 Leony|212 Faded Love
 Ayliva|231 Wie|232 Sie weiß
-Klaus Lage|853 Monopoli
 Heinz Rudolf Kunze|852 Dein ist mein ganzes Herz
 Ulla Meinecke|843 Die Tänzerin
 Anne Haigis|823 Freunde
 Ina Deter|823 Neue Männer braucht das Land
 Stefan Sulke|823 Uschi
-Münchener Freiheit|843 Oh Baby|903 Verlieben Verlieren|883 Bis wir uns wiederseh'n
-Purple Schulz|903 Du hast mir gerade noch gefehlt
 Lucilectric|942 Mädchen
-Selig|953 Sie hat geschrien
+Selig|953 Sie hat geschrien|943 Ohne dich|943 Wenn ich wollte
 Tic Tac Toe|973 Bitte küss mich nicht
-Nena|023 Wunder geschehen|053 Liebe ist
 Yvonne Catterfeld|032 Für dich|033 Du hast mein Herz gebrochen
 Annett Louisan|042 Das Spiel
 Mia.|063 Tanz der Moleküle
@@ -1215,12 +1210,12 @@ Luxuslärm|083 1000 km bis zum Meer
 Frida Gold|113 Wovon sollen wir träumen
 Glasperlenspiel|112 Echt|142 Nie vergessen|152 Geiles Leben
 Laing|123 Morgens immer müde
-Jupiter Jones|113 ImmerFürImmer
+Jupiter Jones|113 ImmerFürImmer|111 Still
 Max Raabe|113 Küssen kann man nicht alleine
 Philipp Dittberner|152 Wolke 4
 Bosse|132 Schönste Zeit
 Kettcar|053 Deiche
-Tomte|063 Ich sang die ganze Zeit von dir
+Tomte|063 Ich sang die ganze Zeit von dir|033 Die Schönheit der Chance
 Sophie Hunger|103 Walzer für niemand
 Faber|173 So soll es sein
 Provinz|213 Neonlicht
@@ -1228,20 +1223,15 @@ Nico Santos|182 Rooftop
 Michael Schulte|182 You Let Me Walk Alone
 Berq|232 Rote Flaggen
 Paula Hartmann|223 Nie verliebt
-#Deutschrock
-Die Toten Hosen|881 Hier kommt Alex|961 Zehn kleine Jägermeister|121 Tage wie diese|932 Alles aus Liebe|962 Bonnie & Clyde|962 Paradies|042 Freunde|083 Strom|123 Altes Fieber|863 Das Wort zum Sonntag|903 Azzurro|933 Sascha... ein aufrechter Deutscher|993 Schön sein|023 Steh auf, wenn du am Boden bist|023 Nur zu Besuch|182 Unter den Wolken
-Die Ärzte|931 Schrei nach Liebe|981 Männer sind Schweine|842 Zu spät|872 Westerland|932 Friedenspanzer|002 Manchmal haben Frauen|032 Unrockbar|072 Junge|033 Deine Schuld|863 Mysteryland|952 Ein Song namens Schunder|953 1/2 Lovesong|983 Goldenes Handwerk|003 Wie es geht|043 Dinge von denen|073 Lasse redn|123 ZeiDverschwÄndung
 Scorpions|773 He's a Woman, She's a Man
 Rammstein|971 Du hast|971 Engel|011 Sonne|012 Ich will|042 Amerika|043 Mein Teil|192 Deutschland|013 Mutter|952 Du riechst so gut|973 Sehnsucht|013 Feuer frei!|043 Ohne dich|053 Benzin|093 Pussy
 Oomph!|043 Augen auf!|063 Gott ist ein Popstar
 In Extremo|033 Küss mich
 Subway to Sally|073 Auf Kiel
-Selig|943 Ohne dich|943 Wenn ich wollte
 Element of Crime|013 Delmenhorst
 Tocotronic|953 Ich möchte Teil einer Jugendbewegung sein|953 Freiburg|993 Let There Be Rock
 Die Sterne|963 Was hat dich bloß so ruiniert
 Beatsteaks|043 Hand in Hand|073 Jane Became Insane|113 Milk & Honey
-Sportfreunde Stiller|043 Ich, Roque|043 Siehst du das genauso
 H-Blockx|943 Risin' High|952 Little Girl
 Guano Apes|973 Open Your Eyes|002 Lords of the Boards
 Reamonn|002 Supergirl
@@ -1251,18 +1241,14 @@ Böhse Onkelz|043 Mexico
 Kraftklub|123 Kein Liebeslied|121 Ich will nicht nach Berlin|141 Unsere Fans
 Feine Sahne Fischfilet|153 Zurück in unserer Stadt
 Madsen|053 Die Perfektion|063 Du schreibst Geschichte
-Jupiter Jones|111 Still
 Frei.Wild|143 Sieger stehen da auf, wo Verlierer liegen bleiben
 Farin Urlaub|013 Sumisu|052 Dusche
 Ton Steine Scherben|723 Keine Macht für Niemand
 Fury in the Slaughterhouse|923 Time to Wonder|943 Radio Orchid
-Fools Garden|963 Wild Days
 Megaherz|003 Miststück
 Eisbrecher|103 Eiszeit
-Unheilig|123 So wie du warst
 Donots|083 Stop the Clocks
 Virginia Jetzt!|043 Ein ganzer Sommer
-Tomte|033 Die Schönheit der Chance
 Blumfeld|943 Verstärker
 Turbostaat|073 Vormann Leiss
 Broilers|113 Meine Sache
@@ -1441,4 +1427,366 @@ Rauw Alejandro|212 Todo de ti
 Shakira & Bizarrap|232 Bzrp Music Sessions, Vol. 53
 Peso Pluma|233 Ella baila sola
 Feid|233 Luna
+#Französisch
+Édith Piaf|601 Non, je ne regrette rien|461 La vie en rose
+Charles Aznavour|652 La bohème|643 For Me Formidable|722 Comme ils disent
+Jacques Brel|592 Ne me quitte pas|623 Le plat pays|643 Amsterdam
+Françoise Hardy|622 Tous les garçons et les filles|683 Comment te dire adieu
+France Gall|652 Poupée de cire, poupée de son|872 Ella, elle l'a|873 Babacar
+Serge Gainsbourg & Jane Birkin|691 Je t'aime... moi non plus
+Jacques Dutronc|683 Il est cinq heures, Paris s'éveille
+Michel Polnareff|663 La poupée qui fait non
+Claude François|773 Alexandrie Alexandra|783 Magnolias for Ever|673 Comme d'habitude
+Joe Dassin|751 L'été indien|691 Les Champs-Élysées|763 Et si tu n'existais pas|753 Salut
+Michel Sardou|813 Les lacs du Connemara|733 La maladie d'amour
+Dalida|732 Paroles, paroles|793 Laissez-moi danser|672 Bambino
+Mireille Mathieu|663 Mon crédo
+Sylvie Vartan|643 La plus belle pour aller danser
+Johnny Hallyday|853 Quelque chose de Tennessee|613 Retiens la nuit
+Plastic Bertrand|772 Ça plane pour moi
+Indochine|823 L'aventurier|853 3e sexe|023 J'ai demandé à la lune
+Gold|843 Plus près des étoiles
+Jeanne Mas|843 Toute première fois
+Desireless|871 Voyage, voyage
+Vanessa Paradis|872 Joe le taxi|003 Commando
+Mylène Farmer|861 Libertine|872 Sans contrefaçon|911 Désenchantée|993 L'âme-stram-gram
+Jean-Jacques Goldman|853 Je te donne|813 Quand la musique est bonne
+Étienne Daho|863 Week-end à Rome
+Niagara|903 J'ai vu
+Patricia Kaas|873 Mademoiselle chante le blues
+Liane Foly|903 Au fur et à mesure
+MC Solaar|913 Caroline
+Céline Dion|952 Pour que tu m'aimes encore|953 Je sais pas
+Khaled|962 Aïcha|921 Didi
+Tonton David|943 Chacun sa route
+Alliance Ethnik|953 Respect
+Ophélie Winter|963 Dieu m'a donné la foi
+Lara Fabian|962 Je t'aime
+Notre Dame de Paris|982 Belle
+Manau|983 La tribu de Dana
+Yannick|003 Ces soirées-là
+Alizée|001 Moi... Lolita|012 J'en ai marre
+Carla Bruni|022 Quelqu'un m'a dit
+Kyo|033 Dernière danse
+Corneille|033 Parce qu'on vient de loin
+Superbus|063 Butterfly
+Christophe Maé|072 On s'attache
+Zaz|101 Je veux
+Zaho|083 C'est chelou
+Stromae|091 Alors on danse|131 Papaoutai|132 Formidable|223 Santé|222 L'enfer
+Maître Gims|132 Bella|152 Est-ce que tu m'aimes ?|133 J'me tire
+Indila|131 Dernière danse|143 Tourner dans le vide
+Christine and the Queens|142 Christine
+Louane|152 Avenir|153 Jour 1
+Kendji Girac|143 Andalouse|142 Color Gitano
+Black M|143 Sur ma route
+Kids United|153 On écrit sur les murs
+Amir|162 J'ai cherché
+Julien Doré|163 Le lac
+Vianney|163 Je m'en vais
+Aya Nakamura|181 Djadja|193 Pookie
+Angèle|182 Tout oublier|183 Balance ton quoi
+Clara Luciani|183 La grenade
+Gims|182 La même
+Tal|123 Le sens de la vie
+Keen'V|143 Saltimbanque
+Pomme|203 Anxiété
+Barbara Pravi|212 Voilà
+Juliette Armanet|213 Le dernier jour du disco
+Zaho de Sagazan|233 La symphonie des éclairs
+Pierre de Maere|223 Un jour je marierai un ange
+Slimane|243 Mon amour
+Cœur de Pirate|083 Comme des enfants
+-M-|033 La bonne étoile
+Noir Désir|012 Le vent nous portera
+Téléphone|843 Un autre monde|803 La bombe humaine
+Trust|803 Antisocial
+Louise Attaque|973 J't'emmène au vent
+#Italienisch
+Domenico Modugno|581 Nel blu dipinto di blu (Volare)
+Adriano Celentano|682 Azzurro|723 Prisencolinensinainciusol|621 Stai lontana da me|663 Il ragazzo della via Gluck
+Rocco Granata|591 Marina
+Gianni Morandi|663 C'era un ragazzo
+Gigliola Cinquetti|642 Non ho l'età
+Mina|603 Tintarella di luna|722 Parole parole
+Patty Pravo|683 La bambola
+Bobby Solo|643 Una lacrima sul viso
+Lucio Battisti|723 Il mio canto libero
+Umberto Tozzi|771 Ti amo|791 Gloria|873 Gente di mare
+Ricchi e Poveri|812 Sarà perché ti amo|822 Mamma Maria|852 Se m'innamoro
+Toto Cutugno|831 L'italiano|903 Insieme: 1992
+Al Bano & Romina Power|821 Felicità|842 Ci sarà|762 Noi lo rivivremmo di nuovo|872 Sempre sempre
+Angelo Branduardi|763 Alla fiera dell'est
+Pupo|802 Su di noi|813 Gelato al cioccolato
+Antonello Venditti|793 Sotto il segno dei pesci
+Alan Sorrenti|773 Figli delle stelle
+Raffaella Carrà|782 Tanti auguri|762 A far l'amore comincia tu
+Drupi|733 Vado via
+Gianna Nannini|842 Fotoromanza|862 Bello e impossibile|903 Un'estate italiana|881 I maschi
+Matia Bazar|852 Ti sento|803 Vacanze romane
+Eros Ramazzotti|862 Adesso tu|871 Se bastasse una canzone|902 Cose della vita|963 Più bella cosa|971 Più che puoi
+Eros Ramazzotti & Tina Turner|972 Cose della vita
+Eros Ramazzotti & Cher|002 Più che puoi
+Zucchero|872 Senza una donna|892 Diamante|953 Così celeste|012 Baila
+Lucio Dalla|862 Caruso|773 Com'è profondo il mare
+Vasco Rossi|833 Vita spericolata|963 Sally
+Claudio Baglioni|723 Questo piccolo grande amore
+Jovanotti|972 Bella|993 Per te|943 Serenata rap|052 Mi fido di te
+883|923 Hanno ucciso l'uomo ragno
+Andrea Bocelli|951 Con te partirò
+Laura Pausini|932 La solitudine|942 Strani amori|963 Incancellabile|002 Tra te e il mare
+Nek|972 Laura non c'è
+Giorgia|013 Di sole e d'azzurro
+Elisa|013 Luce
+Tiziano Ferro|012 Perdono|023 Rosso relativo|082 Alla mia età
+Gianluca Grignani|953 Destinazione paradiso
+Alexia|033 Per dire di no
+Negramaro|053 Estate
+Biagio Antonacci|043 Convivendo
+Modà|113 Arriverà
+Il Volo|152 Grande amore
+Alessandra Amoroso|093 Stupida
+Marco Mengoni|132 L'essenziale|232 Due vite
+Francesco Gabbani|172 Occidentali's Karma
+Ermal Meta & Fabrizio Moro|183 Non mi avete fatto niente
+Ghali|183 Cara Italia
+Thegiornalisti|183 Felicità puttana
+Takagi & Ketra|193 Amore e capoeira
+Mahmood|192 Soldi
+Mahmood & Blanco|222 Brividi
+Måneskin|211 Zitti e buoni|183 Torna a casa
+Elodie|232 Due
+Annalisa|233 Mon amour
+Mr. Rain|233 Supereroi
+Blanco|213 Notti in bianco
+Angelina Mango|242 La noia
+Lazza|233 Cenere
+Pinguini Tattici Nucleari|203 Ringo Starr
+Tananai|233 Tango
+Rocco Hunt|213 Un bacio all'improvviso
+#Spanisch
+Massiel|682 La, la, la
+Los del Río|931 Macarena
+Julio Iglesias|723 Un canto a Galicia|753 Manuela|783 Soy un truhán, soy un señor|813 Hey
+Jeanette|743 Porque te vas
+Mocedades|732 Eres tú
+Camilo Sesto|783 Vivir así es morir de amor
+Miguel Bosé|803 Don Diablo|943 Si tú no vuelves
+Baccara|773 Cara mía
+Mecano|883 Hijo de la luna|823 Me colé en una fiesta
+Alaska y Dinarama|863 A quién le importa
+Radio Futura|873 La negra flor
+Héroes del Silencio|903 Entre dos tierras
+Duncan Dhu|873 En algún lugar
+Hombres G|853 Devuélveme a mi chica
+Gipsy Kings|872 Bamboléo|873 Djobi Djoba
+Ketama|953 No estamos locos
+Alejandro Sanz|972 Corazón partío
+Enrique Iglesias|953 Experiencia religiosa|141 Bailando
+Luis Miguel|903 La incondicional
+Maná|923 Oye mi amor|973 En el muelle de San Blas|023 Labios compartidos
+Soda Stereo|903 De música ligera
+Juan Luis Guerra|903 Burbujas de amor
+La Oreja de Van Gogh|003 La playa|033 Rosas
+Amaral|023 Sin ti no soy nada
+El Canto del Loco|053 Zapatillas
+Estopa|993 La raja de tu falda
+David Bisbal|022 Ave María|063 Bulería
+Chenoa|023 Cuando tú vas
+Las Ketchup|022 Aserejé
+Juanes|052 La camisa negra|083 Me enamora
+Julieta Venegas|063 Me voy
+Shakira|983 Ciega, sordomuda|052 La tortura|962 Estoy aquí|982 Ojos así
+Paulina Rubio|043 Te quise tanto
+Reik|163 Ya me enteré
+Jesse & Joy|123 ¡Corre!
+Pablo Alborán|113 Solamente tú
+Melendi|143 Tocado y hundido
+Álvaro Soler|152 El mismo sol|161 Sofia|182 La cintura
+Luis Fonsi|171 Despacito
+Manu Chao|013 Me gustas tú|983 Clandestino
+Rosalía|182 Malamente|223 Despechá
+C. Tangana|213 Tú me dejaste de querer
+Chanel|222 SloMo
+Aitana|183 Teléfono
+Lola Índigo|183 Ya no quiero ná
+Quevedo|222 Quédate
+Ana Mena|213 A un paso de la luna
+Morat|163 Cómo te atreves
+Ozuna|183 Taki Taki
+Ricky Martin|982 La copa de la vida|952 María
+Nena Daconte|063 En qué estrella estará
+Fito & Fitipaldis|063 Por la boca vive el pez
+#Niederländisch
+Wim Sonneveld|743 Het dorp
+Boudewijn de Groot|673 Het land van Maas en Waal|733 Jimmy
+Ramses Shaffy|713 We zullen doorgaan
+Rob de Nijs|773 Het werd zomer|963 Banger hart
+BZN|773 Mon amour
+André Hazes|812 Een beetje verliefd|802 Eenzame kerst|823 Zij gelooft in mij|992 Bloed, zweet en tranen
+Doe Maar|821 32 jaar (Sinds een dag of 2)|822 Is dit alles|833 Pa|823 Doris Day
+Het Goede Doel|823 België (is er leven op Pluto?)|823 Vriendschap
+Toontje Lager|833 Stiekem gedanst
+Frank Boeijen Groep|843 Zwart wit
+Klein Orkest|843 Over de muur
+De Dijk|873 Ik kan het niet alleen
+Danny de Munk|842 Ik voel me zo verdomd alleen
+Benny Neyman|853 Waarom fluister ik je naam nog
+VOF de Kunst|832 Suzanne
+Clouseau|903 Daar gaat ze|912 Louise|892 Anne
+Gordon|913 Kon ik maar even bij je zijn
+Paul de Leeuw|913 Ik wil niet dat je liegt
+Marco Borsato|942 Dromen zijn bedrog|982 De bestemming|962 Ik leef niet meer voor jou|042 Afscheid nemen bestaat niet|082 Dochters|082 Wit licht
+Guus Meeuwis|951 Het is een nacht|002 Brabant|073 Geef mij je angst
+BLØF|982 Liefs uit Londen|013 Holiday in Spain
+Acda en de Munnik|983 Het regent zonnestralen
+Frans Bauer|033 Heb je even voor mij
+Jan Smit|052 Als de nacht verdwijnt
+Ali B|043 Leipe mocro flavour
+Lange Frans & Baas B|052 Het land van
+Nick & Simon|073 Kijk omhoog|093 Rosanne
+K3|992 Heyah Mama|003 Toveren
+Gers Pardoel|112 Ik neem je mee
+Kraantje Pappie|143 Waar is Kraan
+Snelle|192 Reunie|192 Scars
+Davina Michelle|193 Duurt te lang
+Suzan & Freek|182 Als het avond is
+Lil' Kleine & Ronnie Flex|152 Drank & drugs
+Broederliefde|163 Alaka
+Kinderen voor Kinderen|803 Ik heb zo waanzinnig gedroomd
+Guus Meeuwis & Vagant|963 Per spoor
+Danny Vera|192 Roller Coaster
+Maan|213 Ze huilt maar ze lacht
+Goldband|213 Noodgeval
+S10|222 De diepte
+Flemming|222 Amsterdam
+Joost|241 Europapa
+Antoon|222 Vluchtstrook
+André van Duin|813 Pizzalied
+#Filmmusik
+Judy Garland|392 Over the Rainbow
+Doris Day|562 Que sera, sera
+Audrey Hepburn|612 Moon River
+Shirley Bassey|642 Goldfinger|712 Diamonds Are Forever|793 Moonraker
+John Barry|623 James Bond Theme
+Ennio Morricone|662 The Good, the Bad and the Ugly|682 Man with a Harmonica|813 Chi Mai
+Simon & Garfunkel|681 Mrs. Robinson
+B. J. Thomas|692 Raindrops Keep Fallin' on My Head
+Isaac Hayes|712 Theme from Shaft
+Paul McCartney & Wings|732 Live and Let Die
+Barbra Streisand|732 The Way We Were|763 Evergreen
+John Williams|751 Theme from Jaws|771 Star Wars (Main Title)|801 The Imperial March|811 Raiders March|822 Flying Theme (E.T.)|931 Theme from Jurassic Park|932 Schindler's List|011 Hedwig's Theme|903 Somewhere in My Memory
+Bill Conti|761 Gonna Fly Now
+Carly Simon|772 Nobody Does It Better
+John Travolta & Olivia Newton-John|781 You're the One That I Want|781 Summer Nights
+Frankie Valli|782 Grease
+Bee Gees|771 Stayin' Alive
+Yvonne Elliman|772 If I Can't Have You
+Irene Cara|802 Fame|831 Flashdance... What a Feeling
+Michael Sembello|832 Maniac
+Kenny Loggins|841 Footloose|862 Danger Zone
+Deniece Williams|843 Let's Hear It for the Boy
+Ray Parker Jr.|841 Ghostbusters
+Vangelis|811 Chariots of Fire|923 Conquest of Paradise
+Survivor|821 Eye of the Tiger|853 Burning Heart
+Joe Cocker & Jennifer Warnes|822 Up Where We Belong
+Phil Collins|842 Against All Odds|991 You'll Be in My Heart|842 Easy Lover
+Harold Faltermeyer|851 Axel F
+Glenn Frey|843 The Heat Is On
+Huey Lewis and the News|851 The Power of Love
+Simple Minds|851 Don't You (Forget About Me)
+Tina Turner|851 We Don't Need Another Hero|952 GoldenEye
+Duran Duran|852 A View to a Kill
+a-ha|872 The Living Daylights
+Berlin|861 Take My Breath Away
+Ben E. King|862 Stand by Me
+Limahl|842 The NeverEnding Story
+Klaus Doldinger|812 Das Boot
+Bill Medley & Jennifer Warnes|871 (I've Had) The Time of My Life
+Patrick Swayze|872 She's Like the Wind
+Starship|872 Nothing's Gonna Stop Us Now
+Los Lobos|871 La Bamba
+The Beach Boys|881 Kokomo
+Bobby McFerrin|882 Don't Worry, Be Happy
+Bette Midler|892 Wind Beneath My Wings
+Gladys Knight|893 Licence to Kill
+Alan Silvestri|853 Back to the Future Overture|943 Forrest Gump Suite
+Roy Orbison|901 Oh, Pretty Woman
+Roxette|901 It Must Have Been Love
+The Righteous Brothers|902 Unchained Melody
+Bryan Adams|911 (Everything I Do) I Do It for You
+Bryan Adams, Rod Stewart & Sting|932 All for Love
+Guns N' Roses|912 You Could Be Mine
+Whitney Houston|921 I Will Always Love You|922 I Have Nothing
+Peabo Bryson & Céline Dion|922 Beauty and the Beast
+Peabo Bryson & Regina Belle|932 A Whole New World
+Hans Zimmer|943 This Land|002 Now We Are Free|103 Time|142 Cornfield Chase|063 He's a Pirate
+Elton John|941 Can You Feel the Love Tonight|942 Circle of Life
+Urge Overkill|943 Girl, You'll Be a Woman Soon
+Dick Dale|942 Misirlou
+Wet Wet Wet|941 Love Is All Around
+Coolio|951 Gangsta's Paradise
+Seal|951 Kiss from a Rose
+U2|952 Hold Me, Thrill Me, Kiss Me, Kill Me
+Randy Newman|952 You've Got a Friend in Me|103 We Belong Together
+Vanessa Williams|952 Colors of the Wind
+Madonna|962 You Must Love Me|992 Beautiful Stranger|022 Die Another Day
+Adam Clayton & Larry Mullen|962 Theme from Mission: Impossible
+Céline Dion|971 My Heart Will Go On
+James Horner|972 Hymn to the Sea
+Will Smith|971 Men in Black
+The Cardigans|962 Lovefool
+Aerosmith|981 I Don't Want to Miss a Thing
+Goo Goo Dolls|982 Iris
+Sarah McLachlan|983 When She Loved Me
+Yann Tiersen|012 Comptine d'un autre été|013 La valse d'Amélie
+Howard Shore|012 Concerning Hobbits
+Enya|012 May It Be
+Annie Lennox|033 Into the West
+Smash Mouth|991 All Star
+John Cale|013 Hallelujah
+Eminem|021 Lose Yourself
+Chad Kroeger & Josey Scott|022 Hero
+Klaus Badelt|032 He's a Pirate
+Counting Crows|042 Accidentally in Love
+Dido|032 White Flag
+Chris Cornell|063 You Know My Name
+Jennifer Hudson|063 And I Am Telling You
+Alicia Keys & Jack White|083 Another Way to Die
+A. R. Rahman|083 Jai Ho
+Paramore|082 Decode
+Wiz Khalifa|151 See You Again
+Adele|121 Skyfall
+Lana Del Rey|132 Young and Beautiful
+Idina Menzel|131 Let It Go
+Pharrell Williams|131 Happy
+Taylor Swift|123 Safe & Sound
+Tegan and Sara|142 Everything Is Awesome
+Sam Smith|152 Writing's on the Wall
+Ellie Goulding|151 Love Me like You Do
+The Weeknd|152 Earned It
+Justin Timberlake|161 Can't Stop the Feeling!
+Ryan Gosling & Emma Stone|162 City of Stars
+Auli'i Cravalho|162 How Far I'll Go
+Lady Gaga & Bradley Cooper|181 Shallow
+Kendrick Lamar & SZA|182 All the Stars
+Post Malone & Swae Lee|181 Sunflower
+Hugh Jackman|172 The Greatest Show
+Keala Settle|172 This Is Me
+Billie Eilish|202 No Time to Die|231 What Was I Made For?
+Ludwig Göransson|202 The Mandalorian
+Carolina Gaitán|221 We Don't Talk About Bruno
+Lady Gaga|222 Hold My Hand
+Ryan Gosling|232 I'm Just Ken
+Dua Lipa|231 Dance the Night
+Martin Böttcher|633 Old Shatterhand-Melodie
+Monty Norman|623 The James Bond Theme
+Henry Mancini|633 The Pink Panther Theme
+Maurice Jarre|653 Lara's Theme
+Francis Lai|703 Theme from Love Story
+Nino Rota|722 Love Theme from The Godfather
+Scott Joplin|742 The Entertainer
+Lalo Schifrin|673 Theme from Mission: Impossible
+Mike Oldfield|732 Tubular Bells
+Angelo Badalamenti|903 Twin Peaks Theme
 `;
