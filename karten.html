@@ -51,6 +51,7 @@ button{background:#1f1d1b;color:#fff;font-weight:700}
 @media screen{#linkbox{margin:4px 0 8px}#linkbox summary{padding:8px 2px;font-size:14px;color:#6d665c}}
 .card small.ok{margin-top:6px;padding:4px 10px;border:1px solid #000;border-radius:20px;background:#fff;cursor:pointer}
 .card small.ok a{display:block;margin:-4px -10px;padding:4px 10px;color:#000;text-decoration:none}
+#drop,#undrop{margin:6px 0}
 #foot{max-width:460px;margin:auto;padding:0 16px 32px}
 #print[hidden]~#printhint{display:none}
 @media print{#foot{display:none}}
@@ -98,6 +99,8 @@ a.zurueck{display:inline-block;margin-top:40px;padding:9px 16px;border:1.5px sol
 </details>
 <p id="msg" role="status"></p>
 <button id="stop" hidden>Prüfung abbrechen</button>
+<button id="drop" hidden></button>
+<button id="undrop" hidden>Entfernte Karten zurückholen</button>
 <p id="hint" hidden><b>Vorschau der Rückseiten.</b> Die QR-Codes kommen im PDF auf die andere Seite jeder Karte. Interpret, Titel und Jahr kannst du antippen und ändern.</p>
 </div>
 <div id="out"></div>
@@ -276,7 +279,16 @@ async function get(path){
 let saved=null,listName='';
 const sets=()=>{try{return JSON.parse(localStorage.sets||'[]')}catch(e){return []}};
 
+// unsichere (gelbe) Karten auf Wunsch aussortieren; zurückholen geht, solange nichts anderes geändert wurde
+let dropped=null;
+function dropState(){
+  const n=document.querySelectorAll('.back .card.warn').length,checking=!$('stop').hidden;
+  $('drop').hidden=!n||checking;
+  $('drop').textContent=`Unsichere Karten entfernen (${n})`;
+  $('undrop').hidden=!dropped||checking;
+}
 function render(cards){
+  dropped=null;
   footSay('');
   run++;
   $('stop').hidden=true;
@@ -307,8 +319,9 @@ function render(cards){
   return out;
 }
 
+const current=()=>[...document.querySelectorAll('.back .card')].map(c=>({id:c.dataset.id,first:c.dataset.first,artist:c.querySelector('span').textContent,year:c.querySelector('b').textContent,title:c.querySelector('em').textContent,film:c.querySelector('.film')?.textContent??'',alt:c.dataset.alt?JSON.parse(c.dataset.alt):undefined,mark:c.dataset.mark?JSON.parse(c.dataset.mark):undefined}));
 function store(){
-  const cards=[...document.querySelectorAll('.back .card')].map(c=>({id:c.dataset.id,first:c.dataset.first,artist:c.querySelector('span').textContent,year:c.querySelector('b').textContent,title:c.querySelector('em').textContent,film:c.querySelector('.film')?.textContent??'',alt:c.dataset.alt?JSON.parse(c.dataset.alt):undefined,mark:c.dataset.mark?JSON.parse(c.dataset.mark):undefined}));
+  const cards=current();
   if(!cards.length)return;
   const all=sets().filter(x=>x.key!=saved);
   saved=saved||Date.now();
@@ -519,6 +532,22 @@ $('recheck').onclick=()=>{
   check();
 };
 $('pickbox').ontoggle=showPlaylists;
+new MutationObserver(dropState).observe($('out'),{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+new MutationObserver(dropState).observe($('stop'),{attributes:true,attributeFilter:['hidden']});
+$('drop').onclick=()=>{
+  const all=current(),rest=all.filter(c=>!c.mark),n=all.length-rest.length;
+  render(rest);dropped=all;pdf=null;
+  if(saved)store();
+  dropState();
+  say(`${n} unsichere Karten entfernt, ${rest.length} bleiben.`);
+};
+$('undrop').onclick=()=>{
+  render(dropped);pdf=null;
+  if(saved)store();
+  dropState();
+  say('Karten zurückgeholt.');
+};
+$('out').addEventListener('input',()=>{dropped=null;dropState()});
 $('save').onclick=()=>{store();footSay('Gespeichert. Änderungen werden ab jetzt mitgespeichert.')};
 for(const type of ['input','click'])$('out').addEventListener(type,()=>setTimeout(()=>{if(saved)store()}));
 showSets();
