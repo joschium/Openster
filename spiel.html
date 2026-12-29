@@ -57,7 +57,12 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 }
 @media(max-width:699px){#top{flex-direction:column-reverse}#others{align-self:stretch;width:auto}}
 #stage{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;min-height:calc(var(--big) + 30px);--big:min(270px,23vh,70vw)}
-#stage .card{width:var(--big);height:var(--big)}
+#stage .card{width:var(--big);height:var(--big);position:relative;z-index:1}
+/* Stapel unter der Fragekarte: bleibt liegen, auch wenn die Karte schon gezogen ist */
+#stage{position:relative}
+#stage::before{content:'';position:absolute;left:calc(50% - var(--big)/2);top:calc(50% - var(--big)/2);width:var(--big);height:var(--big);border-radius:14px;
+  background:radial-gradient(circle closest-side,transparent 55%,#6b5a34 55.5% 56.5%,transparent 57% 66%,#4a4132 66.5% 67.5%,transparent 68%) #26231f;
+  box-shadow:2px 2px 0 #d8cfbd,4px 4px 0 #34302a,6px 6px 0 #d8cfbd,8px 8px 0 #34302a,10px 10px 0 #d8cfbd,12px 12px 0 #2b2823,12px 16px 20px rgba(31,29,27,.22);pointer-events:none}
 #who{font-size:22px;margin:0}
 #line{display:flex;flex-wrap:nowrap;gap:3px;justify-content:center;align-items:stretch;height:clamp(150px,20vh,230px);margin:16px 0 4px}
 .card{box-sizing:border-box;container-type:inline-size;border-radius:14px;background:#fff;box-shadow:0 4px 14px rgba(31,29,27,.14);overflow:hidden}
@@ -118,6 +123,9 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
   [data-size=many] .cells{--mini:23px}
   [data-size=many] .row{padding:0 4px}
   /* die Fläche bleibt auch leer gleich hoch, damit nichts springt */
+  /* Kasten oben: flacher und etwas vom Rand weg */
+  #others{margin-top:2.5vh}
+  [data-size=few] .cells{--mini:52px}[data-size=mid] .cells{--mini:40px}
   #stage{grid-area:stage;height:var(--big);min-height:0;--big:min(260px,34vw,24vh)}
   #who{grid-area:who;font-size:21px;min-height:2.9em;margin-top:10px;display:flex;align-items:flex-end;justify-content:center}
   #controls{grid-area:controls}
@@ -190,6 +198,19 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 }
 .dir{position:fixed;z-index:9;pointer-events:none;padding:8px 14px;border-radius:99px;background:#1f1d1b;color:#f4efe6;border:1.5px solid #d9a54c;box-shadow:0 6px 18px rgba(0,0,0,.25);font-size:16px;font-weight:700;white-space:nowrap;animation:peek 2.6s ease both}
 @keyframes peek{0%{opacity:0;scale:.9}12%,75%{opacity:1;scale:1}100%{opacity:0}}
+/* Token */
+.chips-t u{display:inline-block;width:9px;height:9px;margin-right:2px;border-radius:50%;background:#d9a54c;border:1px solid #8a6420;box-sizing:border-box;text-decoration:none}
+.row.can,.row.picking,.row.bet{cursor:pointer}
+.row.can{border-color:rgba(217,165,76,.55);border-style:dashed}
+.row.picking{border-color:#d9a54c;background:#f3d597;color:#1f1d1b}
+.row.bet{border-color:#d9a54c}
+.slot.bet,#line.full .slot.bet{padding:0;overflow:hidden;background:#d9a54c;border:2px solid #d9a54c;color:#1f1d1b;font-size:13px;font-weight:700;white-space:nowrap;text-overflow:ellipsis}
+#line .slot.bet,#line.full .slot.bet{flex-basis:30px;min-width:26px}
+@media(orientation:landscape){#line .slot.bet{writing-mode:vertical-rl}}
+#after{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:8px}
+.playing #after button{margin:0;width:auto;flex:none}
+.playing #after button.main{min-width:220px}
+#after button:not(.main){font-size:15px}
 /* Siegerehrung */
 /* ruhig und in den Farben der App: Platte, Name und die Zeitleiste, mit der gewonnen wurde */
 #win{position:fixed;inset:0;z-index:20;overflow:auto;display:flex;background:#f4efe6;animation:fade .4s ease-out}
@@ -697,7 +718,7 @@ $('start').onclick=async()=>{
   const deck=[...new Map([...picked].flatMap(id=>loaded.get(id)).concat([...pickedSets].flatMap(fromSet)).map(s=>[key(s),s])).values()];
   if(deck.length<names.length+10)return say('Zu wenige Songs. Wähle mehr aus.');
   $('start').disabled=true;say('Startkarten werden geprüft …');
-  G={v:2,players:names.map(name=>({name,cards:[]})),turn:0,phase:'ready',used:[],deck,strict:$('strict').checked,song:null,slot:null};
+  G={v:2,players:names.map(name=>({name,cards:[],tokens:2})),bets:[],picking:null,turn:0,phase:'ready',used:[],deck,strict:$('strict').checked,song:null,slot:null};
   ahead=null;
   // jede Person bekommt eine offene Startkarte
   const first=await Promise.all(G.players.map(()=>draw(G)));
@@ -835,6 +856,38 @@ function playButton(row,pausing,label,click){
 
 // umdrehen: erst die Rückseite wegklappen, dann werten
 let flipping=false;
+// wer bekommt die Karte? Lässt sich nach „Jahr ändern“ neu ausrechnen
+function settle(){
+  const song=G.song,p=G.players[G.turn],same=c=>c===song||song.uri&&c.uri===song.uri;
+  for(const x of G.players)x.cards=x.cards.filter(c=>!same(c));
+  G.right=fits(p.cards,G.slot,song.year);G.thief=null;
+  if(G.right)p.cards.splice(G.slot,0,song);
+  else{
+    const bet=G.bets.find(b=>fits(p.cards,b.slot,song.year));
+    if(bet){
+      const cards=G.players[G.thief=bet.p].cards,at=cards.findIndex(c=>c.year>song.year);
+      cards.splice(at<0?cards.length:at,0,song);
+    }
+  }
+  const got=G.right?G.turn:G.thief;
+  G.winner=got!=null&&G.players[got].cards.length>=GOAL?got:null;
+  G.phase=G.winner!=null?'won':'shown';
+  if(G.phase=='won')pause();
+}
+// Einspruch: Token einer anderen Person an die Stelle legen, die sie für richtig hält
+function placeBet(i){
+  if(flipping||G.picking==null)return;
+  if(i==G.slot||G.bets.some(b=>b.slot==i))return say('Diese Stelle ist schon belegt.');
+  G.bets.push({p:G.picking,slot:i});G.picking=null;save();render();
+}
+// Antippen einer Person: Einspruch beginnen, abbrechen oder zurücknehmen
+function challenge(k){
+  if(flipping||G.phase!='guess'||G.slot==null||k==G.turn)return;
+  if(G.bets.some(b=>b.p==k))G.bets=G.bets.filter(b=>b.p!=k),G.picking=null;
+  else if(G.picking==k)G.picking=null;
+  else if(G.players[k].tokens>0)G.picking=k;
+  save();render();
+}
 async function flip(back){
   if(flipping||!G?.song||G.phase!='guess'||G.slot==null)return;
   flipping=true;
@@ -843,10 +896,9 @@ async function flip(back){
     await back.animate([{transform:'none'},{transform:'rotateY(90deg)'}],{duration:280,easing:'ease-in',fill:'forwards'}).finished;
   flipping=false;
   if(G!=game||!G.song)return;
-  G.right=fits(p.cards,G.slot,G.song.year);
-  if(G.right)p.cards.splice(G.slot,0,G.song);
-  G.phase=G.right&&p.cards.length>=GOAL?'won':'shown';
-  if(G.phase=='won')pause();
+  // die Einsprüche kosten ihren Token, ob sie stimmen oder nicht
+  for(const bet of G.bets)G.players[bet.p].tokens--;
+  settle();
   save();render();
 }
 
@@ -858,6 +910,8 @@ function fly(to,from){
   to.animate([{transformOrigin:'0 0',transform:`translate(${from.left-r.left}px,${from.top-r.top}px) scale(${from.width/r.width},${from.height/r.height})`},{transformOrigin:'0 0',transform:'none'}],{duration:450,easing:'cubic-bezier(.3,.8,.3,1)'});
 }
 function place(i,from){
+  if(G.picking!=null)return placeBet(i);
+  if(G.bets.length)return say('Die Karte liegt fest, solange ein Einspruch steht.');
   from||=document.querySelector('.card.hidden')?.getBoundingClientRect();
   G.slot=i;save();render();
   fly(document.querySelector('#line .hidden'),from);
@@ -873,13 +927,14 @@ function draggable(c){
     c.setPointerCapture(e.pointerId);
     c.onpointermove=m=>{
       moved||=Math.hypot(m.clientX-x,m.clientY-y)>8;
-      if(moved)c.style.transform=`translate(${m.clientX-x}px,${m.clientY-y}px)`;
+      // nach einem Einspruch liegt die Karte fest
+      if(moved&&G.picking==null&&!G.bets.length)c.style.transform=`translate(${m.clientX-x}px,${m.clientY-y}px)`;
     };
     c.onpointerup=c.onpointercancel=u=>{
       c.onpointermove=c.onpointerup=c.onpointercancel=null;
       const line=$('line').getBoundingClientRect(),from=c.getBoundingClientRect();
       const near=vertical()?u.clientX>line.left-90&&u.clientX<line.right+90:u.clientY>line.top-90&&u.clientY<line.bottom+90;
-      if(moved&&u.type=='pointerup'&&near){
+      if(moved&&u.type=='pointerup'&&near&&G.picking==null&&!G.bets.length){
         const cards=[...$('line').querySelectorAll('.card:not(.hidden)')];
         return place(cards.filter(k=>after(k,u)).length,from);
       }
@@ -893,13 +948,10 @@ function draggable(c){
 // Jahr von Hand ändern und neu werten
 function correct(year){
   if(!(year>1900&&year<2100))return;
-  const p=G.players[G.turn],song=G.song,all=stored('okyears','{}');
+  const song=G.song,all=stored('okyears','{}');
   all[song.uri.split(':')[2]]=year;localStorage.okyears=JSON.stringify(all);
-  if(G.right)p.cards.splice(G.slot,1);
   song.year=year;song.sure=true;
-  G.right=fits(p.cards,G.slot,year);
-  if(G.right)p.cards.splice(G.slot,0,song);
-  G.phase=G.right&&p.cards.length>=GOAL?'won':'shown';
+  settle();
   save();render();
 }
 
@@ -915,7 +967,7 @@ function celebrate(){
   if(G.phase!='won'||G.seen)return $('win').hidden=true;
   winTimer=setTimeout(()=>{
     if(!G||G.phase!='won'||G.seen)return;
-    const p=G.players[G.turn],years=p.cards.map(c=>c.year);
+    const p=G.players[G.winner??G.turn],years=p.cards.map(c=>c.year);
     $('winDisc').innerHTML=DISC;
     $('winName').textContent=`${p.name} gewinnt`;
     $('winSpan').textContent=`${years.length} Songs von ${Math.min(...years)} bis ${Math.max(...years)} richtig eingeordnet`;
@@ -947,6 +999,9 @@ function render(keepMsg){
   document.body.classList.add('playing');
   $('setup').hidden=true;$('game').hidden=false;
   const p=G.players[G.turn];
+  // ältere gespeicherte Spiele kennen noch keine Token
+  G.bets??=[];for(const x of G.players)x.tokens??=2;
+  if(G.phase!='guess'||G.slot==null)G.picking=null;
   // je mehr mitspielen, desto flacher die Mini-Karten
   $('game').dataset.size=G.players.length<=3?'few':G.players.length<=5?'mid':'many';
   // eine Zeile pro Person mit zehn Plätzen, so sieht man den Stand auf einen Blick
@@ -956,9 +1011,19 @@ function render(keepMsg){
   shownCols=cols;
   $('others').style.setProperty('--cols',cols);
   $('others').style.setProperty('--used',Math.min(5,cols));
-  $('others').replaceChildren(...G.players.map(x=>{
+  $('others').replaceChildren(...G.players.map((x,k)=>{
     const row=el('div',x==p?'row now':'row'),name=el('strong'),cells=el('div','cells');
-    name.append(el('span','',x.name),el('span','',`${x.cards.length}/${GOAL}`));
+    const info=el('span','',`${x.cards.length}/${GOAL} `),chips=el('span','chips-t');
+    chips.setAttribute('aria-label',`${x.tokens} Token`);
+    if(x.tokens>4)chips.append(el('u'),`×${x.tokens}`);else for(let n=0;n<x.tokens;n++)chips.append(el('u'));
+    info.append(chips);name.append(el('span','',x.name),info);
+    const bet=G.bets.some(b=>b.p==k);
+    if(G.phase=='guess'&&G.slot!=null&&k!=G.turn&&(bet||x.tokens>0)){
+      row.classList.add(bet?'bet':G.picking==k?'picking':'can');
+      row.tabIndex=0;row.setAttribute('role','button');row.setAttribute('aria-label',bet?`Einspruch von ${x.name} zurücknehmen`:`${x.name} erhebt Einspruch`);
+      row.onclick=()=>challenge(k);
+      row.onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();challenge(k)}};
+    }
     for(let i=0;i<cols;i++){
       const c=x.cards[i],m=el('span',c?'has':'');
       if(c){m.append(el('b','',c.year),el('i','',c.artist),el('em','',short(c.title)));m.title=`${c.year} · ${c.artist} – ${c.title}`}
@@ -968,7 +1033,7 @@ function render(keepMsg){
   }));
   // ändert sich an der Zeitleiste nichts (z. B. wenn der Song anläuft), bleibt sie stehen,
   // damit laufende Bewegungen nicht neu ansetzen
-  const sig=[G.turn,G.phase,G.slot,G.right,G.song?.uri,G.song?.year,p.cards.map(c=>c.year+c.title),innerWidth].join('|');
+  const sig=[JSON.stringify(G.bets),G.picking,G.turn,G.phase,G.slot,G.right,G.song?.uri,G.song?.year,p.cards.map(c=>c.year+c.title),innerWidth].join('|');
   const keep=sig==lineSig&&lineGame==G&&!!$('line').firstChild;
   lineSig=sig;lineGame=G;
   const add=(...x)=>{if(!keep)$('line').append(...x)};
@@ -983,7 +1048,11 @@ function render(keepMsg){
     if(grew&&before&&d>0)$('others').animate([{transform:`translateX(${d}px)`,clipPath:`inset(0 ${d}px 0 0 round 16px)`},{transform:'none',clipPath:'inset(0 0 0 0 round 16px)'}],timing);
     if(stageWas&&before&&Math.abs(dx)>1&&!vertical())$('stage').animate([{transform:`translateX(${dx}px)`},{transform:'none'}],timing);
   }
-  $('who').textContent={ready:`${p.name} ist dran`,guess:`${p.name}: Wo gehört der Song hin?`,shown:G.right?`Richtig, ${p.name}! Die Karte bleibt.`:`Leider falsch, ${p.name}.`,won:`${p.name} gewinnt!`}[G.phase];
+  const thief=G.thief!=null&&G.players[G.thief].name;
+  $('who').textContent={ready:`${p.name} ist dran`,
+    guess:G.picking!=null?`${G.players[G.picking].name}: Wo gehört sie wirklich hin?`:`${p.name}: Wo gehört der Song hin?`,
+    shown:G.right?`Richtig, ${p.name}! Die Karte bleibt.`:thief?`Falsch. ${thief} bekommt die Karte!`:`Leider falsch, ${p.name}.`,
+    won:`${G.players[G.winner??G.turn].name} gewinnt!`}[G.phase];
 
   $('line').classList.toggle('full',p.cards.length-(G.right&&(G.phase=='shown'||G.phase=='won')?1:0)>4);
   {
@@ -1005,9 +1074,11 @@ function render(keepMsg){
         c.onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();flip(c)}};
       }
       else{
-        const b=el('button','slot','+');
-        b.setAttribute('aria-label',i==0?'Ganz an den Anfang':'Nach '+p.cards[i-1].year);
-        b.onclick=()=>place(i);
+        const bet=G.bets.find(x=>x.slot==i),who=bet&&G.players[bet.p].name;
+        const b=el('button',bet?'slot bet':'slot',who||'+');
+        b.setAttribute('aria-label',(i==0?'Ganz an den Anfang':'Nach '+p.cards[i-1].year)+(who?`, belegt von ${who}`:''));
+        // ein gelegter Token lässt sich durch Antippen zurücknehmen
+        b.onclick=()=>G.picking==null&&bet?challenge(bet.p):place(i);
         add(b);
       }
       if(items[i]){
@@ -1049,8 +1120,9 @@ function render(keepMsg){
         render(true);
       }catch(e){t.disabled=false;say(e.message)}
     });
-    small('Anderer Song',()=>{G.song=null;G.slot=null;next()});
-    if(G.slot!=null)$('controls').append(el('p','hint','Tippe zum Umdrehen auf die verdeckte Karte.'));
+    small('Anderer Song',()=>{G.song=null;G.slot=null;G.bets=[];G.picking=null;next()});
+    if(G.slot!=null)$('controls').append(el('p','hint',G.picking!=null?'Tippe auf eine freie Stelle.':
+      G.players.some((x,k)=>k!=G.turn&&x.tokens>0)?'Einspruch? Person antippen. Sonst Karte antippen zum Umdrehen.':'Tippe zum Umdrehen auf die verdeckte Karte.'));
   }
   if(G.phase=='shown'||G.phase=='won'){
     const box=el('details');box.id='fix';
@@ -1061,11 +1133,19 @@ function render(keepMsg){
     box.append(el('summary','',G.song.sure?'Jahr falsch?':'Jahr nicht bestätigt'),input,ok,' ',link);
     $('controls').append(box);
   }
-  if(G.phase=='shown')button(`${G.players[(G.turn+1)%G.players.length].name} ist dran`,'main',()=>{
+  if(G.phase=='shown'){
+  const line=el('div');line.id='after';$('controls').append(line);
+  // neue Token: wer dran war, hat Titel und Interpret (fast) richtig gesagt
+  const bonus=el('button','',G.bonus?'✓ +1 Token':'Titel & Interpret (fast) gewusst?');
+  bonus.setAttribute('aria-pressed',!!G.bonus);bonus.title='Kleine Fehler zählen nicht';
+  bonus.onclick=()=>{G.bonus=!G.bonus;p.tokens+=G.bonus?1:-1;save();render(true)};
+  line.append(bonus);
+  line.append(button(`${G.players[(G.turn+1)%G.players.length].name} ist dran`,'main',()=>{
     pause();
     G.players[G.turn].played=true;
-    G.turn=(G.turn+1)%G.players.length;G.phase='ready';G.song=null;G.slot=null;save();render();
-  });
+    G.turn=(G.turn+1)%G.players.length;G.phase='ready';G.song=null;G.slot=null;G.bets=[];G.picking=null;G.thief=null;G.winner=null;G.bonus=false;save();render();
+  }));
+  }
   $('quit').textContent=G.phase=='won'?'Neues Spiel':'Spiel beenden';
   // noch einmal, wenn die Höhe mit allen Knöpfen feststeht
   fitText();
