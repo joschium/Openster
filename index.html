@@ -48,8 +48,15 @@ button{background:#1f1d1b;color:#f4efe6;border-radius:14px;font-weight:600}
 #disc.on{box-shadow:0 0 0 6px var(--hot),0 18px 40px rgba(31,29,27,.22)}
 #setup a{color:#7a5310}
 input{border:1px solid #cfc6b6;background:#fff;color:#1f1d1b;border-radius:12px}
-#tip{margin:4px 0;visibility:hidden;opacity:0;transition:opacity .6s}
-#tip.show{visibility:visible;opacity:.75}
+/* passiert eine Weile nichts, lädt die Platte zum Antippen ein: kurz wackeln, goldener Ring */
+#disc.nudge{animation:s 2.5s linear infinite paused,beckon 3s ease-in-out infinite}
+@keyframes beckon{0%,45%,100%{scale:1;rotate:0deg;box-shadow:0 0 0 0 rgba(217,165,76,0),0 18px 40px rgba(31,29,27,.22)}
+  10%{scale:1.06;rotate:-9deg;box-shadow:0 0 0 0 rgba(217,165,76,.85),0 18px 40px rgba(31,29,27,.22)}
+  18%{scale:1.05;rotate:8deg}
+  25%{scale:1.02;rotate:-3deg}
+  32%{scale:1;rotate:0deg}
+  40%{box-shadow:0 0 0 24px rgba(217,165,76,0),0 18px 40px rgba(31,29,27,.22)}}
+@media(prefers-reduced-motion:reduce){#disc.nudge{animation:none;box-shadow:0 0 0 6px var(--hot)}}
 #app{flex:1;display:flex;flex-direction:column}
 #app>*{flex-shrink:0}
 /* Lautsprecher unten links, wie im Spiel; unsichtbar, solange es nichts zu wählen gibt */
@@ -96,7 +103,6 @@ input{border:1px solid #cfc6b6;background:#fff;color:#1f1d1b;border-radius:12px}
 
 <section id="app" hidden>
 <div id="disc" role="button" tabindex="0" aria-label="Karte scannen"><div id="reader"></div><svg id="note" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><path d="M12 4a8 8 0 0 1 8 8M12 20a8 8 0 0 1-8-8" fill="none" stroke="#1f1d1b" stroke-width="2.2" stroke-linecap="round"/></svg></div>
-<p id="tip">Zum Scannen die Disc antippen</p>
 <select id="dev" aria-label="Mein Handy" hidden></select>
 <button id="open" hidden>Spotify öffnen</button>
 <button id="toggle" hidden></button>
@@ -370,8 +376,8 @@ $('home').hidden=!(/iPhone|iPad|Macintosh/.test(navigator.userAgent)&&navigator.
 let idle;
 function resetTip(){
   clearTimeout(idle);
-  $('tip').classList.remove('show');
-  idle=setTimeout(()=>{if(!scanner&&!playing)$('tip').classList.add('show')},8000);
+  $('disc').classList.remove('nudge');
+  idle=setTimeout(()=>{if(!scanner&&!playing)$('disc').classList.add('nudge')},5000);
 }
 document.addEventListener('pointerdown',resetTip);
 document.addEventListener('visibilitychange',resetTip);
