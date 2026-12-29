@@ -250,6 +250,11 @@ label:has(#strict){display:flex;align-items:center;justify-content:center;gap:10
 #after{margin-top:8px}
 @media(orientation:landscape){.playing #controls:not(:has(#fix)) #after{margin-top:44px}}
 @media(orientation:portrait) and (min-width:700px){#fix.at{transform:translate(-100%,-50%)}}
+/* quer/hochkant: Name, Kartenstand, darunter die Token. Bei vielen in einer Zeile: Token beim Namen, Stand ganz rechts */
+.row strong .chips-t{opacity:1;line-height:1}
+[data-size=many] .row strong{justify-content:flex-start}
+[data-size=many] .row strong .chips-t{order:1}
+[data-size=many] .row strong span:nth-child(2){order:2;margin-left:auto}
 /* Siegerehrung */
 /* ruhig und in den Farben der App: Platte, Name und die Zeitleiste, mit der gewonnen wurde */
 #win{position:fixed;inset:0;z-index:20;overflow:auto;display:flex;background:#f4efe6;animation:fade .4s ease-out}
@@ -1003,8 +1008,8 @@ function status(){
 function nameWidth(){
   const range=document.createRange(),text=e=>{range.selectNodeContents(e);return range.getBoundingClientRect().width};
   const wide=Math.max(...[...$('others').querySelectorAll('.row strong')].map(n=>{
-    const [name,info]=[...n.children].map(text);
-    return getComputedStyle(n).flexDirection=='row'?name+info+7:Math.max(name,info);
+    const widths=[...n.children].map(text);
+    return getComputedStyle(n).flexDirection=='row'?widths.reduce((a,b)=>a+b)+18:Math.max(...widths);
   }));
   $('others').style.setProperty('--nw',Math.max(92,Math.min(190,Math.ceil(wide)+2))+'px');
 }
@@ -1060,10 +1065,11 @@ function render(keepMsg){
   $('others').style.setProperty('--cols',cols);
   $('others').replaceChildren(...G.players.map((x,k)=>{
     const row=el('div',x==p?'row now':'row'),name=el('strong'),cells=el('div','cells');
-    const info=el('span','',`${x.cards.length}/${GOAL} `),chips=el('span','chips-t');
+    const info=el('span','',`${x.cards.length}/${GOAL}`),chips=el('span','chips-t');
     chips.setAttribute('aria-label',`${x.tokens} Token`);
     if(x.tokens>4)chips.append(el('u'),`×${x.tokens}`);else for(let n=0;n<x.tokens;n++)chips.append(el('u'));
-    info.append(chips);name.append(el('span','',x.name),info);
+    // Token nicht direkt neben dem Kartenstand, sonst liest man beides als eine Zahl
+    name.append(el('span','',x.name),info,chips);
     const bet=G.bets.some(b=>b.p==k);
     if(G.phase=='guess'&&G.slot!=null&&k!=G.turn&&(bet||x.tokens>0&&openSlots()>0)){
       row.classList.add(bet?'bet':G.picking==k?'picking':'can');
