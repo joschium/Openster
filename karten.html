@@ -55,6 +55,8 @@ button{background:#1f1d1b;color:#fff;font-weight:700}
 .card .sug{display:flex;gap:4px;margin-top:4px}
 .card .sug small.ok{margin:0;padding:4px 8px;white-space:nowrap}
 .card.warn b{font-size:20pt}
+.card .sug{flex-wrap:wrap;justify-content:center;gap:3px;max-width:100%}
+.card .sug small.ok{font-size:11px;padding:3px 5px}
 </style>
 </head>
 <body>
@@ -122,10 +124,14 @@ const clean=s=>s.replace(/\s+-\s.*$/,'').replace(/\s*[([][^)\]]*[)\]]/g,'')||s;
 
 // nur so lange warten, wie das Limit es verlangt
 const last={};
-async function pace(key){
-  const wait=(last[key]||0)+1050-Date.now();
-  if(wait>0)await new Promise(w=>setTimeout(w,wait));
-  last[key]=Date.now();
+const gate={};
+function pace(key,alive){
+  return gate[key]=(gate[key]||Promise.resolve()).then(async()=>{
+    for(let w;alive()&&(w=(last[key]||0)-Date.now())>0;)await new Promise(r=>setTimeout(r,Math.min(w,500)));
+    if(!alive())return false;
+    last[key]=Date.now()+1050;
+    return true;
+  });
 }
 
 let wdPause=0;
@@ -147,17 +153,17 @@ async function wdYear(t){
   }catch(e){return null}
 }
 
-async function dgYear(t){
+async function dgYear(t,alive){
   const token=localStorage.discogs;
   if(!token)return 'kein Token';
   try{
    for(const type of ['master','release']){
     let r;
     for(let i=0;i<3;i++){
-      if(i)await new Promise(w=>setTimeout(w,20000));
-      await pace('dg');
+      if(!await pace('dg',alive))return null;
       r=await fetch('https://api.discogs.com/database/search?'+new URLSearchParams({type,artist:t.artists[0].name,track:clean(t.name),per_page:50,token}));
       if(r.status!=429)break;
+      last.dg=Date.now()+20000;
     }
     if(!r.ok)return 'Fehler '+r.status;
     const years=(await r.json()).results.map(x=>parseInt(x.year)).filter(y=>y>1900);
@@ -167,10 +173,10 @@ async function dgYear(t){
   }catch(e){return 'Verbindungsfehler'}
 }
 
-async function mbYear(t){
+async function mbYear(t,alive){
   const q=x=>'"'+x.replace(/["\\]/g,' ')+'"',title=clean(t.name);
   try{
-    await pace('mb');
+    if(!await pace('mb',alive))return null;
     const r=await fetch('https://musicbrainz.org/ws/2/recording?fmt=json&limit=100&query='+encodeURIComponent(`recording:${q(title)} AND artist:${q(t.artists[0].name)}`));
     if(!r.ok)return 'err';
     const years=(await r.json()).recordings.filter(x=>x.score>=90&&norm(clean(x.title))==norm(title)).map(x=>parseInt(x['first-release-date'])).filter(y=>y>1900);
@@ -262,54 +268,65 @@ async function showPlaylists(){
 
 let run=0;
 async function check(){
-  let n=0,open=0,wdDone=0;
-  const me=++run,cards=[...document.querySelectorAll('.back .card')],total=cards.length;
+  const me=++run,cards=[...document.querySelectorAll('.back .card')].filter(c=>!c.dataset.edited),total=cards.length;
   if(!total)return;
   stopped=false;
   $('stop').hidden=false;
-  for(const c of cards){
-    if(stopped||me!=run)break;
-    ++n;
-    if(c.dataset.edited)continue;
-    c.classList.remove('warn');
-    c.querySelectorAll('small').forEach(x=>x.remove());
-    const year=c.querySelector('b');
-    const t={name:c.querySelector('em').textContent,artists:[{name:c.dataset.first||c.querySelector('span').textContent.split(', ')[0]}]};
-    say(`Prüfe Jahr ${n} von ${total} …`);
-    const old=+year.textContent||9999;
-    const before=year.textContent;
-    // Wikidata zuerst. Nur wenn es genau das Spotify-Jahr bestätigt, entfällt Discogs.
-    const wd=await wdYear(t);
+  const alive=()=>!stopped&&me==run;
+  let done=0,open=0,wdDone=0,next=0;
+  say(`Prüfe ${total} Jahre …`);
+
+  // Wikidata läuft mit 4 Abfragen gleichzeitig voraus
+  const wds=cards.map(()=>{let set;const p=new Promise(r=>set=r);return {p,set}});
+  const info=c=>({name:c.querySelector('em').textContent,artists:[{name:c.dataset.first||c.querySelector('span').textContent.split(', ')[0]}]});
+  for(let w=0;w<4;w++)(async()=>{
+    while(next<total){
+      const i=next++;
+      wds[i].set(alive()?await wdYear(info(cards[i])):null);
+    }
+  })();
+
+  await Promise.all(cards.map(async(c,i)=>{
+    const t=info(c),year=c.querySelector('b'),old=+year.textContent||9999;
+    const wd=await wds[i].p;
     let other=null,source='Discogs';
     if(wd===old)wdDone++;
-    else if(localStorage.discogs){
-      other=await dgYear(t);
-      if(typeof other!='number'){
-        const mb=await mbYear(t);
+    else if(localStorage.discogs&&alive()){
+      other=await dgYear(t,alive);
+      if(typeof other!='number'&&alive()){
+        const mb=await mbYear(t,alive);
         if(typeof mb=='number'){other=mb;source='MB'}
       }
     }
-    if(me!=run)return;
-    if(c.dataset.edited)continue;
-    const early=new Map();
-    if(typeof other=='number'&&other<old)early.set(other,source);
-    if(wd&&wd<old&&!early.has(wd))early.set(wd,'Wiki');
-    if(wd===old||!early.size&&typeof other=='number')continue;
+    if(!alive())return;
+    say(`${++done} von ${total} geprüft …`);
+    if(c.dataset.edited)return;
+    c.classList.remove('warn');
+    c.querySelectorAll('small,.sug').forEach(x=>x.remove());
+    const num=typeof other=='number';
+    const early=(num&&other<old)||(wd&&wd<old);
+    if(wd===old||!early&&num)return;
     c.classList.add('warn');open++;
-    const done=()=>{c.classList.remove('warn');c.querySelectorAll('small,.sug').forEach(x=>x.remove());c.dataset.edited=1};
-    if(early.size){
+    const ok=()=>{c.classList.remove('warn');c.querySelectorAll('small,.sug').forEach(x=>x.remove());c.dataset.edited=1};
+    if(early){
+      // beide Quellen zeigen, auch wenn eine das bisherige Jahr nennt
+      const found=new Map();
+      if(num)found.set(other,source);
+      if(wd)found.set(wd,found.has(wd)?found.get(wd)+', Wiki':'Wiki');
       const row=el(c,'div','sug');
-      for(const [y,src] of [...early].sort((a,b)=>a[0]-b[0]))el(row,'small','ok',y+' · '+src).onclick=()=>{year.textContent=y;done()};
+      for(const [y,src] of [...found].sort((a,b)=>a[0]-b[0]))el(row,'small','ok',y+' '+src).onclick=()=>{year.textContent=y;ok()};
+      if(!num&&localStorage.discogs)el(c,'small','','Discogs: nichts');
     }else{
       const link=el(el(c,'small','ok'),'a','',(typeof other=='string'?other:'Nichts gefunden')+' · Googeln');
       link.href='https://www.google.com/search?q='+encodeURIComponent(t.artists[0].name+' '+clean(t.name)+' Erscheinungsjahr');
       link.target='_blank';link.rel='noopener';
     }
-    el(c,'small','ok','✓ Jahr stimmt').onclick=done;
-  }
+    el(c,'small','ok','✓ Jahr stimmt').onclick=ok;
+  }));
+
   if(me!=run)return;
   $('stop').hidden=true;
-  say(stopped?`${total} Karten fertig. Prüfung abgebrochen.`:`${total} Karten geprüft, ${wdDone} davon über Wikidata. ${open} gelb markierte bitte ansehen.`);
+  say(stopped?`${total} Karten fertig. Prüfung abgebrochen.`:`${total} Karten geprüft, ${wdDone} davon nur über Wikidata. ${open} gelb markierte bitte ansehen.`);
 }
 
 async function build(id,isAlbum){
