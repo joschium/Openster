@@ -48,7 +48,7 @@ a.main{display:block;margin-top:14px;padding:13px;border:1.5px solid #d9a54c;bor
 const $=id=>document.getElementById(id);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const norm=s=>{
-  const plain=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,'and').replace(/[^a-z0-9]/g,'');
+  const plain=x=>x.toLowerCase().replace(/(?<=[a-z])!(?=[a-z])/g,'i').replace(/\$(?=[a-z])/g,'s').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,'and').replace(/[^a-z0-9]/g,'');
   return plain(s.replace(/\s*[([].*?[)\]]/g,'').replace(/\s+-\s.*$/,''))||plain(s)||s;
 };
 const key=s=>norm(s.artist)+'|'+norm(s.title);
