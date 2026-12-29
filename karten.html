@@ -58,6 +58,9 @@ button{background:#1f1d1b;color:#fff;font-weight:700}
 .card .sug{flex-wrap:wrap;justify-content:center;gap:3px;max-width:100%}
 .card .sug small.ok{font-size:11px;padding:3px 5px}
 #dgbox p,#dgbox li{font-size:15px}
+.card .sug{flex-wrap:nowrap;margin-top:6px}
+.card .sug small.ok{font-size:11px;padding:3px 7px}
+.card small.ok a{margin:-3px -7px;padding:3px 7px}
 </style>
 </head>
 <body>
@@ -165,14 +168,14 @@ async function wdYear(t){
 async function wpYear(t){
   if(Date.now()<wdPause)return null;
   try{
-    const r=await fetch('https://en.wikipedia.org/w/api.php?'+new URLSearchParams({action:'query',generator:'search',gsrsearch:t.name+' '+t.artists[0].name+' song',gsrlimit:3,prop:'revisions',rvprop:'content',rvslots:'main',format:'json',formatversion:2,origin:'*'}),{signal:AbortSignal.timeout(8000)});
+    const r=await fetch('https://en.wikipedia.org/w/api.php?'+new URLSearchParams({action:'query',generator:'search',gsrsearch:clean(t.name)+' '+t.artists[0].name+' song',gsrlimit:5,prop:'revisions',rvprop:'content',rvslots:'main',format:'json',formatversion:2,origin:'*'}),{signal:AbortSignal.timeout(8000)});
     if(r.status==429)wdPause=Date.now()+60000;
     if(!r.ok)return null;
     const title=norm(clean(t.name)),artist=norm(t.artists[0].name),years=[];
     for(const page of (await r.json()).query?.pages||[]){
       if(!norm(page.title).includes(title))continue;
       for(const box of page.revisions[0].slots.main.content.split(/\{\{\s*Infobox (?=song|single)/i).slice(1)){
-        const by=box.match(/\|\s*artist\s*=([^\n]*)/i),rel=box.match(/\|\s*released\s*=([\s\S]*?)\n\s*\|/i);
+        const by=box.match(/\|\s*artist\s*=([\s\S]*?)\n\s*\|/i),rel=box.match(/\|\s*released\s*=([\s\S]*?)\n\s*\|/i);
         const y=rel&&rel[1].replace(/<ref[\s\S]*?(<\/ref>|\/>)/g,'').match(/\b(19|20)\d\d\b/);
         if(by&&y&&norm(by[1]).includes(artist))years.push(+y[0]);
       }
@@ -333,25 +336,20 @@ async function check(){
     if(c.dataset.edited)return;
     c.classList.remove('warn');
     c.querySelectorAll('small,.sug').forEach(x=>x.remove());
+    // Ein Jahr auswählen: Wikipedia vor Discogs, Wikidata nur als Notlösung
     const num=typeof other=='number';
-    const early=(num&&other<old)||(wd&&wd<old)||(wp&&wp<old);
-    if(!early&&(wd===old||wp===old||num))return;
+    let best=wp,src='Wiki';
+    if(num&&(!wp||wp>other+5)){best=other;src=source}
+    if(!best&&wd&&wd<=old){best=wd;src='Wikidata'}
+    if(best&&best>=old)return;
     c.classList.add('warn');open++;
     const ok=()=>{c.classList.remove('warn');c.querySelectorAll('small,.sug').forEach(x=>x.remove());c.dataset.edited=1};
-    if(early){
-      // beide Quellen zeigen, auch wenn eine das bisherige Jahr nennt
-      const found=new Map();
-      if(num)found.set(other,source);
-      for(const [y,src] of [[wp,'Wikipedia'],[wd,'Wikidata']])if(y)found.set(y,found.has(y)?found.get(y)+', '+src:src);
-      const row=el(c,'div','sug');
-      for(const [y,src] of [...found].sort((a,b)=>a[0]-b[0]))el(row,'small','ok',y+' '+src).onclick=()=>{year.textContent=y;ok()};
-      if(!num&&localStorage.discogs)el(c,'small','','Discogs: nichts');
-    }else{
-      const link=el(el(c,'small','ok'),'a','',(typeof other=='string'?other:'Nichts gefunden')+' · Googeln');
-      link.href='https://www.google.com/search?q='+encodeURIComponent(t.artists[0].name+' '+clean(t.name)+' Erscheinungsjahr');
-      link.target='_blank';link.rel='noopener';
-    }
-    el(c,'small','ok','✓ Jahr stimmt').onclick=ok;
+    const row=el(c,'div','sug');
+    if(best)el(row,'small','ok',best+' · '+src).onclick=()=>{year.textContent=best;ok()};
+    const link=el(el(row,'small','ok'),'a','',best?'?':'Googeln');
+    link.href='https://www.google.com/search?q='+encodeURIComponent(t.artists[0].name+' '+clean(t.name)+' Erscheinungsjahr');
+    link.target='_blank';link.rel='noopener';
+    el(row,'small','ok','✓').onclick=ok;
   }));
 
   if(me!=run)return;
