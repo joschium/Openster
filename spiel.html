@@ -235,8 +235,10 @@ label:has(#strict){display:flex;align-items:center;justify-content:center;gap:10
   #setup #dev{width:auto;max-width:190px;margin:0;padding:5px 4px;border:0;background:transparent;font-size:13px;text-overflow:ellipsis}
 }
 @media(min-width:700px) and (orientation:portrait){#setup{padding-bottom:60px}}
-#ask{box-sizing:border-box;width:0;min-width:100%;min-height:38px;margin:4px 0 0;padding:8px 12px;display:flex;align-items:center;justify-content:center;border-radius:11px;background:#d9a54c;color:#1f1d1b;font-size:16px;font-weight:700;line-height:1.3;text-align:center}
-#ask.off{visibility:hidden}
+#game{position:relative}
+#ask{position:absolute;z-index:6;box-sizing:border-box;min-height:38px;margin:0;padding:8px 12px;display:flex;align-items:center;justify-content:center;border-radius:11px;background:#d9a54c;color:#1f1d1b;font-size:16px;font-weight:700;line-height:1.3;text-align:center;box-shadow:0 4px 12px rgba(31,29,27,.18)}
+#ask.off{display:none}
+@media(orientation:portrait) and (min-width:700px){.playing #line{padding-top:46px}}
 #ask.new{animation:ask .5s ease-out}
 @keyframes ask{0%{transform:scale(.9);opacity:0}60%{transform:scale(1.04);opacity:1}100%{transform:none}}
 @media(prefers-reduced-motion:reduce){#ask.new{animation:none}}
@@ -980,8 +982,8 @@ $('again').onclick=()=>$('quit').click();
 
 let shownCols=0,shownPhase,lineSig,lineGame;
 // quer: die verdeckte Karte bleibt mittig und rückt erst nach links, wenn die Liste den Platz braucht
-// Aufforderung direkt unter den Namen, die man dafür antippt. Der Platz bleibt immer frei,
-// damit beim Ein- und Ausblenden nichts springt
+// Aufforderung direkt unter den Namen, die man dafür antippt. Sie schwebt unter dem Kasten,
+// damit der keine Lücke braucht und beim Ein- und Ausblenden nichts springt
 let asked='';
 function ask(){
   const got=typeof G.bonus=='number'&&G.players[G.bonus].name;
@@ -991,6 +993,11 @@ function ask(){
   const box=el('p',text?'':'off',text);box.id='ask';box.setAttribute('role','status');
   if(text&&text!=asked)box.classList.add('new');
   asked=text;return box;
+}
+function placeAsk(){
+  const box=$('ask'),list=$('others');if(!box)return;
+  box.style.top=list.offsetTop+list.offsetHeight+6+'px';
+  box.style.left=list.offsetLeft+'px';box.style.width=list.offsetWidth+'px';
 }
 // die Namensspalte richtet sich nach dem längsten Namen, damit keiner abgeschnitten wird
 function nameWidth(){
@@ -1028,9 +1035,9 @@ function sizeLine(){
 }
 // beim Drehen und bei Größenänderungen höchstens einmal pro Bild neu ausrechnen
 let refitting=0;
-const refit=()=>refitting||=requestAnimationFrame(()=>{refitting=0;nameWidth();centerStage();sizeLine();placeFix();fitText()});
+const refit=()=>refitting||=requestAnimationFrame(()=>{refitting=0;nameWidth();centerStage();placeAsk();sizeLine();placeFix();fitText()});
 addEventListener('resize',refit);
-new ResizeObserver(refit).observe($('line'));
+const watch=new ResizeObserver(refit);watch.observe($('line'));watch.observe($('others'));
 function render(keepMsg){
   keepAwake();
   celebrate();
@@ -1074,8 +1081,9 @@ function render(keepMsg){
       cells.append(m);
     }
     row.append(name,cells);return row;
-  }),ask());
+  }));
   nameWidth();
+  $('ask')?.remove();$('game').append(ask());
   // ändert sich an der Zeitleiste nichts (z. B. wenn der Song anläuft), bleibt sie stehen,
   // damit laufende Bewegungen nicht neu ansetzen
   const sig=[JSON.stringify(G.bets),G.picking,G.turn,G.phase,G.slot,G.right,G.song?.uri,G.song?.year,p.cards.map(c=>c.year+c.title),innerWidth].join('|');
@@ -1147,6 +1155,7 @@ function render(keepMsg){
   }
   discs();
   direction();
+  placeAsk();
   for(const c of $('line').querySelectorAll('.card[data-key]'))c.classList.toggle('sounding',playing&&c.dataset.key==other);
   if(G.phase=='ready'){const row=el('div');row.id='playrow';$('controls').append(row);playButton(row,false,'Song abspielen',next)}
   if(G.phase=='guess'){
