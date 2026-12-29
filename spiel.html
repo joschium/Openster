@@ -10,22 +10,26 @@ a{color:inherit}.back{align-self:flex-start;display:inline-block;margin-top:40px
 h2{font-size:16px;margin:22px 0 8px}
 .playing .back{display:none}
 .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-button{font:inherit;border:1.5px solid #1f1d1b;background:transparent;color:inherit;border-radius:99px;padding:8px 15px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button{font:inherit;font-weight:600;border:1.5px solid #1f1d1b;background:transparent;color:inherit;border-radius:14px;padding:9px 16px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.chips button{font-weight:400;border-radius:99px;padding:8px 15px}
 button[aria-pressed=true]{background:#1f1d1b;color:#f4efe6}
-button.main{display:block;width:100%;max-width:420px;margin:18px auto 0;padding:14px;background:#d9a54c;border-color:#d9a54c;font-weight:600}
+button.main,#open{display:block;width:100%;max-width:420px;margin:18px auto 0;padding:15px;background:#1f1d1b;color:#f4efe6}
+#mixlink{display:block;max-width:420px;box-sizing:border-box;margin:14px auto 0;padding:12px;border-radius:14px;background:#d9a54c;color:#1f1d1b;font-weight:700;text-decoration:none}
+#playrow{display:flex;gap:18px;align-items:center;justify-content:center;margin-top:12px}
+#toggle{width:84px;height:84px;padding:0;border-radius:50%}#toggle svg{width:42px;height:42px;vertical-align:middle}
 button.link{border:0;text-decoration:underline;color:#6d675e;font-size:14px;margin-top:18px}
 input,select{font:inherit;padding:11px;border:1.5px solid #1f1d1b;border-radius:12px;background:transparent;color:inherit}
 #names input{display:block;box-sizing:border-box;width:100%;max-width:420px;margin:8px auto}
 .hint{color:#6d675e;font-size:14px;margin:10px 0}
 label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height:18px;vertical-align:-3px}
 #msg{min-height:1.5em;margin:10px 0}
-#open{align-self:center}
+#open{align-self:center;flex-shrink:0}
 #game:not([hidden]){flex:1;display:flex;flex-direction:column}
 #others{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center;font-size:14px}
 .row{display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:center}
 .row strong{margin-right:6px;font-weight:600}
 .mini{padding:2px 7px;border-radius:7px;background:#fff;box-shadow:0 1px 4px rgba(31,29,27,.12);font-size:13px}
-#stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:calc(var(--big) + 30px);--big:min(270px,26vh,70vw)}
+#stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:calc(var(--big) + 30px);--big:min(270px,23vh,70vw)}
 #stage .card{width:var(--big);height:var(--big)}
 #who{font-size:22px;margin:0}
 #line{display:flex;flex-wrap:nowrap;gap:3px;justify-content:center;align-items:stretch;height:clamp(150px,20vh,230px);margin:16px 0 4px}
@@ -47,7 +51,7 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 #line.full{gap:3px}#line.full .slot{flex:0 0 22px;font-size:18px}
 .slot::after{content:'';position:absolute;inset:-6px -7px}
 .info{margin:6px 0 0;font-size:19px;font-weight:600}
-#fix{margin-top:14px;font-size:14px;color:#6d675e}#fix input{width:6em;padding:6px 8px;margin:0 6px}
+#fix{margin-top:10px;font-size:13px;color:#8a847a}#fix summary{cursor:pointer;list-style:none;text-decoration:underline;padding:4px}#fix summary::-webkit-details-marker{display:none}#fix input{width:6em;padding:6px 8px;margin:0 6px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -60,7 +64,7 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 <button id="more">+ Person</button>
 <h2>Playlists für dieses Spiel</h2>
 <div class="chips" id="pl"></div>
-<p class="hint">Noch keine passende Playlist? <a href="mix.html">Erstell dir in der App einen Mix</a> mit Jahrzehnten, Genres und Schwierigkeit.</p>
+<a id="mixlink" href="mix.html">Neuen Mix erstellen</a>
 <label><input type="checkbox" id="strict" checked> Nur Songs mit bestätigtem Jahr</label>
 <h2>Abspielen auf</h2>
 <select id="dev" aria-label="Abspielen auf"><option value="">Dieses iPad</option></select>
@@ -546,19 +550,21 @@ function render(keepMsg){
       save();render();
     });
     b.disabled=G.slot==null;b.style.opacity=b.disabled?.45:1;
-    const row=el('div','chips');row.style.marginTop='14px';$('controls').append(row);
-    const small=(text,click)=>{const x=el('button','',text);x.onclick=click;row.append(x)};
-    small(playing?'Pause':'Weiterspielen',async()=>{try{playing?await pause():await play();render()}catch(e){say(e.message)}});
+    const row=el('div');row.id='playrow';$('controls').append(row);
+    const small=(text,click)=>{const x=el('button','',text);x.onclick=click;row.append(x);return x};
     small('Von vorn',()=>play(G.song.uri).then(()=>render()).catch(e=>say(e.message)));
+    const t=small('',async()=>{try{playing?await pause():await play();render()}catch(e){say(e.message)}});
+    t.id='toggle';t.setAttribute('aria-label',playing?'Pause':'Weiter');
+    t.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="'+(playing?'M6 5h4v14H6zM14 5h4v14h-4z':'M7 4l13 8-13 8z')+'"/></svg>';
     small('Anderer Song',()=>{G.song=null;G.slot=null;next()});
   }
   if(G.phase=='shown'||G.phase=='won'){
-    const box=el('div');box.id='fix';
+    const box=el('details');box.id='fix';
     const input=el('input');input.type='number';input.value=G.song.year;input.setAttribute('aria-label','Richtiges Jahr');
     const ok=el('button','','Jahr ändern');ok.onclick=()=>correct(+input.value);
     const link=el('a','','Googeln');link.target='_blank';link.rel='noopener';
     link.href='https://www.google.com/search?q='+encodeURIComponent(G.song.first+' '+G.song.title+' Erscheinungsjahr');
-    box.append(el('div','',G.song.sure?'Jahr stimmt nicht?':'Dieses Jahr ließ sich nicht bestätigen.'),input,ok,' ',link);
+    box.append(el('summary','',G.song.sure?'Jahr falsch?':'Jahr nicht bestätigt'),input,ok,' ',link);
     $('controls').append(box);
   }
   if(G.phase=='shown')button('Weiter','main',async()=>{
