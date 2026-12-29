@@ -44,16 +44,19 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 [data-size=many] .cells em{display:none}
 [data-size=many] .cells{--mini:28px;gap:2px}[data-size=many] .cells b{font-size:12px;line-height:1.1}[data-size=many] .cells i{font-size:9px;line-height:1.15}
 [data-size=many] .row{padding:1px 4px}[data-size=many] .row strong{margin:0}
-/* quer ist wenig Höhe: Name neben die Plätze, Liste nimmt die ganze Breite neben der Karte ein */
-@media(orientation:landscape) and (min-width:900px){
-  #top{gap:48px}
-  #top #stage{flex:none;width:calc(var(--big) + 16px);--big:min(230px,23vh)}
-  #others{flex:none;width:max-content;margin-left:auto;gap:2px;padding:5px;overflow:hidden;--cw:min(76px,calc((min(100vw,1100px) - 430px) / 10))}
+/* iPad, quer und hochkant: Name links neben den Plätzen */
+@media (orientation:landscape) and (min-width:900px),(orientation:portrait) and (min-width:700px){
   .row{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px;align-items:center;padding:1px 4px}
   .row strong{flex-direction:column;margin:0;overflow:hidden;white-space:nowrap}.row strong span:first-child{overflow:hidden;text-overflow:ellipsis}
   .row strong span+span{font-weight:400;opacity:.7}
   .cells{grid-template-columns:repeat(var(--cols),var(--cw))}
   [data-size=many] .row strong{flex-direction:row;gap:5px;font-size:12px}
+}
+/* quer ist wenig Höhe: Name neben die Plätze, Liste nimmt die ganze Breite neben der Karte ein */
+@media(orientation:landscape) and (min-width:900px){
+  #top{gap:48px}
+  #top #stage{flex:none;width:calc(var(--big) + 16px);--big:min(230px,23vh)}
+  #others{flex:none;width:max-content;margin-left:auto;gap:2px;padding:5px;overflow:hidden;--cw:min(76px,calc((min(100vw,1100px) - 430px) / 10))}
   [data-size=many] .cells{--mini:27px}
 }
 @media(max-width:699px){#top{flex-direction:column-reverse}#others{align-self:stretch;width:auto}}
@@ -63,7 +66,7 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 #stage{position:relative}
 #stage::before{content:'';position:absolute;left:calc(50% - var(--big)/2);top:calc(50% - var(--big)/2);width:var(--big);height:var(--big);border-radius:14px;
   /* oben liegt schon die nächste verdeckte Karte, mit demselben Fragezeichen */
-  background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%20fill%3D%22none%22%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%2246%22%20stroke%3D%22%23d9a54c%22%20stroke-opacity%3D%22.22%22%20stroke-width%3D%221.2%22/%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%2239%22%20stroke%3D%22%23d9a54c%22%20stroke-opacity%3D%22.5%22%20stroke-width%3D%221.2%22/%3E%3Cpath%20d%3D%22M37.5%2039.5C38%2031.8%2043.2%2027.5%2050.4%2027.5C57.8%2027.5%2063%2032%2063%2038.6C63%2044%2059.8%2046.8%2055.8%2049.6C52%2052.3%2050.3%2054.6%2050.3%2059.5V61%22%20stroke%3D%22%23d9a54c%22%20stroke-width%3D%226.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Ccircle%20cx%3D%2250.3%22%20cy%3D%2272.5%22%20r%3D%224.2%22%20fill%3D%22%23d9a54c%22/%3E%3C/svg%3E") center/88% 88% no-repeat #26231f;
+  background:var(--q) center/88% 88% no-repeat #26231f;
   box-shadow:2px 2px 0 #d8cfbd,4px 4px 0 #34302a,6px 6px 0 #d8cfbd,8px 8px 0 #34302a,10px 10px 0 #d8cfbd,12px 12px 0 #2b2823,12px 16px 20px rgba(31,29,27,.22);pointer-events:none}
 #who{font-size:22px;margin:0}
 #line{display:flex;flex-wrap:nowrap;gap:3px;justify-content:center;align-items:stretch;height:clamp(150px,20vh,230px);margin:16px 0 4px}
@@ -120,11 +123,6 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
   .playing #msg:empty{display:none}
   #line{grid-area:line;flex-direction:column;justify-content:center;height:auto;min-height:0;margin:0;padding:8px 0 0}
   #others{grid-area:others;justify-self:center;width:max-content;max-width:100%;overflow:hidden;gap:2px;padding:5px;--cw:min(72px,calc((100vw - 190px) / 10))}
-  .row{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px;align-items:center;padding:1px 4px}
-  .row strong{flex-direction:column;margin:0;overflow:hidden;white-space:nowrap}.row strong span:first-child{overflow:hidden;text-overflow:ellipsis}
-  .row strong span+span{font-weight:400;opacity:.7}
-  .cells{grid-template-columns:repeat(var(--cols),var(--cw))}
-  [data-size=many] .row strong{flex-direction:row;gap:5px;font-size:12px}
   [data-size=many] .cells{--mini:23px}
   [data-size=many] .row{padding:0 4px}
   /* die Fläche bleibt auch leer gleich hoch, damit nichts springt */
@@ -306,6 +304,7 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 <div id="msg" role="status"></div>
 <button id="open" hidden>Spotify öffnen</button>
 
+<script src="jahr.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const say=t=>$('msg').textContent=t.replace(/Load failed|Failed to fetch/,'Keine Verbindung. Versuch es nochmal.');
@@ -313,137 +312,7 @@ const GOAL=10;
 const pickOne=a=>a[Math.random()*a.length|0];
 const stored=(k,d)=>{try{return JSON.parse(localStorage[k]||d)}catch(e){return JSON.parse(d)}};
 
-// ---------- Jahresprüfung (wie auf der Kartenseite) ----------
-const norm=s=>s.normalize('NFD').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
-const clean=s=>s.replace(/\s+-\s.*$/,'').replace(/\s*[([][^)\]]*[)\]]/g,'')||s;
-
-// nur so lange warten, wie das Limit es verlangt
-const last={};
-const gate={};
-function pace(key,alive){
-  return gate[key]=(gate[key]||Promise.resolve()).then(async()=>{
-    for(let w;alive()&&(w=(last[key]||0)-Date.now())>0;)await new Promise(r=>setTimeout(r,Math.min(w,500)));
-    if(!alive())return false;
-    last[key]=Date.now()+1050;
-    return true;
-  });
-}
-
-let wdPause=0;
-async function wdYear(t){
-  if(Date.now()<wdPause)return null;
-  const q=x=>'"'+x.replace(/["\\\n]/g,' ')+'"';
-  const query=`SELECT (MIN(YEAR(?d)) AS ?y) WHERE {
-    SERVICE wikibase:mwapi { bd:serviceParam wikibase:endpoint "www.wikidata.org"; wikibase:api "EntitySearch"; mwapi:search ${q(clean(t.name))}; mwapi:language "en"; mwapi:limit "50". ?item wikibase:apiOutputItem mwapi:item. }
-    ?item wdt:P175 ?artist; (wdt:P361|wdt:P1433|^wdt:P658)?/wdt:P577 ?d.
-    ?artist rdfs:label|skos:altLabel ?name.
-    FILTER(LANG(?name) IN ("en","mul") && LCASE(STR(?name))=LCASE(${q(t.artists[0].name)}))
-  }`;
-  try{
-    const r=await fetch('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(query),{signal:AbortSignal.timeout(8000)});
-    if(r.status==429)wdPause=Date.now()+60000;
-    if(!r.ok)return null;
-    const y=parseInt((await r.json()).results.bindings[0]?.y?.value);
-    return y>1900?y:null;
-  }catch(e){return null}
-}
-
-// Wikipedia: Jahr aus der Infobox des Songs, nur wenn Titel und Interpret passen
-let wpPause=0;
-async function wpGet(params,lang='en'){
-  for(let n=0;n<2;n++){
-    if(wpPause>Date.now())await new Promise(w=>setTimeout(w,wpPause-Date.now()));
-    const r=await fetch(`https://${lang}.wikipedia.org/w/api.php?`+new URLSearchParams({action:'query',format:'json',formatversion:2,origin:'*',...params}),{signal:AbortSignal.timeout(8000)});
-    if(r.status!=429)return r.ok?(await r.json()).query:null;
-    wpPause=Date.now()+5000;
-  }
-}
-const wpText=async titles=>(await wpGet({titles:titles.join('|'),redirects:1,prop:'revisions',rvprop:'content',rvslots:'main'}))?.pages?.map(p=>({title:p.title,text:p.revisions?.[0]?.slots.main.content||''}))||[];
-// Felder einer Infobox, auch wenn sie mehrzeilig sind oder am Ende stehen
-const field=(box,name)=>(box.match(new RegExp('\\|[ \\t]*'+name+'[ \\t]*=([\\s\\S]*?)(?=\\n\\s*\\||\\n\\s*\\}\\}|$)','i'))||[])[1]||'';
-const yearIn=x=>+(x.replace(/<!--[\s\S]*?-->|<ref[^>]*\/>|<ref[\s\S]*?<\/ref>/g,'').match(/\b(19|20)\d\d\b/)||[])[0]||null;
-
-// deutsche Wikipedia: nur wenn der erste Satz ein Lied dieses Interpreten beschreibt
-async function wpYearDe(t){
-  const name=clean(t.name),title=norm(name),artist=norm(t.artists[0].name);
-  const found=(await wpGet({list:'search',srsearch:name+' '+t.artists[0].name+' Lied',srlimit:8},'de'))?.search||[];
-  const titles=[...new Set([name,...found.map(x=>x.title).filter(x=>norm(x).includes(title))])].slice(0,4);
-  const pages=(await wpGet({titles:titles.join('|'),redirects:1,prop:'extracts|revisions',exintro:1,explaintext:1,exlimit:'max',rvprop:'content',rvslots:'main'},'de'))?.pages||[];
-  const years=[];
-  for(const page of pages){
-    const sentences=(page.extract||'').split(/(?<=\D[.!?])\s+(?=[A-ZÄÖÜ])/),first=sentences[0];
-    if(!/\b(Lied|Song|Single|Popsong|Titel|Schlager)/i.test(first)||!norm(first).includes(artist)||!norm(page.title).includes(title))continue;
-    // Jahr aus Sätzen über die Veröffentlichung und aus dem Infokasten
-    for(const x of sentences)if(/erschien|veröffentlich|aus dem Jahr/i.test(x)){
-      const y=yearIn(x);
-      if(y)years.push(y);
-    }
-    const box=(page.revisions?.[0]?.slots.main.content||'').split(/\{\{\s*Infobox (?=Song|Lied|Single|Musiktitel|Musikalbum)/i)[1];
-    const y=box&&(yearIn(field(box,'Veröffentlichung'))||yearIn(field(box,'Erschienen'))||yearIn(field(box,'Jahr')));
-    if(y)years.push(y);
-  }
-  return years.length?Math.min(...years):null;
-}
-
-async function wpYear(t){
-  try{
-    const title=norm(clean(t.name)),artist=norm(t.artists[0].name),years=[],albums=[];
-    // erst passende Artikel suchen, dann deren Text laden
-    const found=(await wpGet({list:'search',srsearch:clean(t.name)+' '+t.artists[0].name+' song',srlimit:8}))?.search||[];
-    // den Artikel mit vollem Titel samt Klammer immer direkt mit abrufen
-    const full=t.name.replace(/\s+-\s.*$/,'').replace(/\s*[([](with|feat|from)\b[^)\]]*[)\]]/ig,'');
-    const titles=[...new Set([full,...found.map(x=>x.title).filter(x=>norm(x).includes(title))])].slice(0,4);
-    for(const page of await wpText(titles)){
-      for(const box of page.text.split(/\{\{\s*Infobox (?=song|single)/i).slice(1)){
-        if(!norm(field(box,'artist')).includes(artist))continue;
-        // ohne Veröffentlichungsdatum zählt die Aufnahme
-        const y=yearIn(field(box,'released'))||yearIn(field(box,'recorded'))||yearIn(field(box,'published'));
-        if(y)years.push(y);
-        const al=box.match(/\|\s*(?:from[ _](?:the[ _])?)?album\s*=[^\n]*?\[\[([^\]|#]+)/i);
-        if(al)albums.push(al[1]);
-      }
-    }
-    // Die Single kann nach dem Album erschienen sein
-    if(albums.length)for(const page of await wpText(albums.slice(0,3))){
-      const box=page.text.split(/\{\{\s*Infobox album/i)[1];
-      const y=box&&yearIn(field(box,'released'));
-      if(y)years.push(y);
-    }
-    // nichts Englisches gefunden: deutsche Wikipedia
-    return years.length?Math.min(...years):await wpYearDe(t);
-  }catch(e){return null}
-}
-
-async function dgYear(t,alive){
-  const token=localStorage.discogs;
-  if(!token)return 'kein Token';
-  try{
-   for(const type of ['master','release']){
-    let r;
-    for(let i=0;i<3;i++){
-      if(!await pace('dg',alive))return null;
-      r=await fetch('https://api.discogs.com/database/search?'+new URLSearchParams({type,artist:t.artists[0].name,track:clean(t.name),per_page:50,token}));
-      if(r.status!=429)break;
-      last.dg=Date.now()+20000;
-    }
-    if(!r.ok)return 'Fehler '+r.status;
-    const years=(await r.json()).results.map(x=>parseInt(x.year)).filter(y=>y>1900);
-    if(years.length)return Math.min(...years);
-   }
-   return null;
-  }catch(e){return 'Verbindungsfehler'}
-}
-
-async function mbYear(t,alive){
-  const q=x=>'"'+x.replace(/["\\]/g,' ')+'"',title=clean(t.name);
-  try{
-    if(!await pace('mb',alive))return null;
-    const r=await fetch('https://musicbrainz.org/ws/2/recording?fmt=json&limit=100&query='+encodeURIComponent(`recording:${q(title)} AND artist:${q(t.artists[0].name)}`));
-    if(!r.ok)return 'err';
-    const years=(await r.json()).recordings.filter(x=>x.score>=90&&norm(clean(x.title))==norm(title)).map(x=>parseInt(x['first-release-date'])).filter(y=>y>1900);
-    return years.length?Math.min(...years):null;
-  }catch(e){return 'err'}
-}
+// ---------- Jahresprüfung (Abfragen in jahr.js) ----------
 
 const nk=x=>norm(clean(x.replace(/(?<=[a-z])!(?=[a-z])/ig,'i').replace(/\$(?=[a-z])/ig,'s').replace(/&/g,'and')));
 
@@ -651,11 +520,8 @@ async function rehear(song){
   }catch(e){say(e.message)}
 }
 function hearable(c,song){
-  c.classList.add('hear');c.tabIndex=0;c.setAttribute('role','button');
-  c.setAttribute('aria-label',`${song.year}, ${song.artist}, ${song.title}: anhören`);
-  c.onclick=()=>rehear(song);
-  c.onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();rehear(song)}};
-  return c;
+  c.classList.add('hear');
+  return pressable(c,`${song.year}, ${song.artist}, ${song.title}: anhören`,()=>rehear(song));
 }
 
 // ---------- eigene Playlists ----------
@@ -804,6 +670,12 @@ async function next(){
 
 const fits=(cards,i,y)=>(i==0||cards[i-1].year<=y)&&(i==cards.length||y<=cards[i].year);
 
+// auch per Tastatur bedienbar
+function pressable(e,label,click){
+  e.tabIndex=0;e.setAttribute('role','button');e.setAttribute('aria-label',label);e.onclick=click;
+  e.onkeydown=k=>{if(k.key=='Enter'||k.key==' '){k.preventDefault();click()}};
+  return e;
+}
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 const short=t=>String(t).replace(/\s+[-–]\s+[^-–]*\b(remaster(ed)?|version|edit|mix|mono|stereo|live|soundtrack|from)\b.*$/i,'').replace(/\s*[([](feat|ft\.|with|from|remaster)[^)\]]*[)\]]/ig,'')||t;
 function card(s,cls){
@@ -836,12 +708,12 @@ function fitText(){
     }
   }
 }
-addEventListener('resize',fitText);
 // Kartenrückseite: ein gezeichnetes Fragezeichen in zwei feinen Ringen
-const QMARK='<svg class="qm" viewBox="0 0 100 100" aria-hidden="true" fill="none">'+
+const QMARK='<svg xmlns="http://www.w3.org/2000/svg" class="qm" viewBox="0 0 100 100" aria-hidden="true" fill="none">'+
   '<circle cx="50" cy="50" r="46" stroke="#d9a54c" stroke-opacity=".22" stroke-width="1.2"/><circle cx="50" cy="50" r="39" stroke="#d9a54c" stroke-opacity=".5" stroke-width="1.2"/>'+
   '<path d="M37.5 39.5C38 31.8 43.2 27.5 50.4 27.5C57.8 27.5 63 32 63 38.6C63 44 59.8 46.8 55.8 49.6C52 52.3 50.3 54.6 50.3 59.5V61" stroke="#d9a54c" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>'+
   '<circle cx="50.3" cy="72.5" r="4.2" fill="#d9a54c"/></svg>';
+$('stage').style.setProperty('--q',`url("data:image/svg+xml,${encodeURIComponent(QMARK)}")`);
 // Während der Song läuft, dreht sich auf der verdeckten Karte die Platte von der Startseite
 const DISC='<svg class="disc" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="49" fill="#111"/>'+
   [45,40,35,30,25].map(r=>`<circle cx="50" cy="50" r="${r}" fill="none" stroke="#3a3632" stroke-width="1.6"/>`).join('')+
@@ -1079,7 +951,6 @@ function centerStage(){
   const total=$('top').clientWidth,own=stage.offsetWidth,free=total-$('others').offsetWidth-own-(parseFloat(getComputedStyle($('top')).columnGap)||0);
   if(total)stage.style.marginLeft=Math.max(0,Math.min((total-own)/2,free))+'px';
 }
-addEventListener('resize',centerStage);
 // Kartenbreite der eigenen Zeitleiste: fest pro Zug. Nach dem Drehen neu ausrechnen,
 // sonst gilt noch die schmale Breite aus dem Hochformat
 function sizeLine(){
@@ -1088,7 +959,11 @@ function sizeLine(){
   const free=$('line').clientWidth-(n+2)*(slot+3)-3*n;
   if(free>0)$('line').style.setProperty('--cardw',Math.max(40,Math.min(170,Math.floor(free/(n+1))))+'px');
 }
-new ResizeObserver(()=>{sizeLine();fitText()}).observe($('line'));
+// beim Drehen und bei Größenänderungen höchstens einmal pro Bild neu ausrechnen
+let refitting=0;
+const refit=()=>refitting||=requestAnimationFrame(()=>{refitting=0;centerStage();sizeLine();fitText()});
+addEventListener('resize',refit);
+new ResizeObserver(refit).observe($('line'));
 function render(keepMsg){
   keepAwake();
   celebrate();
@@ -1108,7 +983,6 @@ function render(keepMsg){
   const before=$('others').offsetWidth,stageWas=$('stage').getBoundingClientRect().left,grew=shownCols&&cols>shownCols;
   shownCols=cols;
   $('others').style.setProperty('--cols',cols);
-  $('others').style.setProperty('--used',Math.min(5,cols));
   $('others').replaceChildren(...G.players.map((x,k)=>{
     const row=el('div',x==p?'row now':'row'),name=el('strong'),cells=el('div','cells');
     const info=el('span','',`${x.cards.length}/${GOAL} `),chips=el('span','chips-t');
@@ -1118,17 +992,12 @@ function render(keepMsg){
     const bet=G.bets.some(b=>b.p==k);
     if(G.phase=='guess'&&G.slot!=null&&k!=G.turn&&(bet||x.tokens>0)){
       row.classList.add(bet?'bet':G.picking==k?'picking':'can');
-      row.tabIndex=0;row.setAttribute('role','button');row.setAttribute('aria-label',bet?`Einspruch von ${x.name} zurücknehmen`:`${x.name} erhebt Einspruch`);
-      row.onclick=()=>challenge(k);
-      row.onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();challenge(k)}};
+      pressable(row,bet?`Einspruch von ${x.name} zurücknehmen`:`${x.name} erhebt Einspruch`,()=>challenge(k));
     }
     // nach dem Umdrehen: wer Titel und Interpret gewusst hat, wird hier angetippt
     if(G.phase=='shown'){
       row.classList.add(G.bonus===k?'bet':'can');
-      row.tabIndex=0;row.setAttribute('role','button');row.setAttribute('aria-pressed',G.bonus===k);
-      row.setAttribute('aria-label',`${x.name} hat Titel und Interpret gewusst`);
-      row.onclick=()=>award(k);
-      row.onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();award(k)}};
+      pressable(row,`${x.name} hat Titel und Interpret gewusst`,()=>award(k)).setAttribute('aria-pressed',G.bonus===k);
     }
     for(let i=0;i<cols;i++){
       const c=x.cards[i],m=el('span',c?'has':'');
@@ -1173,6 +1042,7 @@ function render(keepMsg){
     for(let i=0;i<=p.cards.length;i++){
       if(G.slot==i){
         const c=card(null);draggable(c);add(c);
+        // Antippen läuft über draggable, hier nur die Tastatur
         c.tabIndex=0;c.setAttribute('role','button');c.setAttribute('aria-label','Karte umdrehen');
         c.onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();flip(c)}};
       }
