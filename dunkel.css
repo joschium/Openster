@@ -1,0 +1,52 @@
+/* Openster im Dunkelmodus, gilt für alle Seiten und nur am Bildschirm (Drucken bleibt hell) */
+:root{color-scheme:dark;--d-bg:#161412;--d-fg:#f1ece3;--d-box:#221f1b;--d-card:#2e2a25;--d-line:#4a443c;--d-edge:#6b6358;--d-mut:#a59d90;--d-gold:#d9a54c}
+body[class*=p-]{background:var(--d-bg);color:var(--d-fg)}
+a.zurueck,.p-spiel .back{background:var(--d-card);color:var(--d-fg);border-color:var(--d-edge);box-shadow:none}
+
+/* Startseite */
+body.p-index{--bg:#161412;--fg:#f1ece3}
+.p-index button{background:var(--d-fg);color:var(--d-bg)}
+.p-index button.alt,.p-index #toggle{background:none;color:var(--d-fg);border-color:var(--d-fg)}
+.p-index input,.p-index textarea,.p-index select{background:var(--d-card);color:var(--d-fg);border:1px solid var(--d-line)}
+.p-index #target{background:none;border:0}
+.p-index #setup a{color:var(--d-gold)}
+.p-index #cardsLink{background:var(--d-card);border-color:var(--d-edge)}
+.p-index #gameLink{color:var(--d-bg)}
+.p-index #disc{box-shadow:0 0 0 1px var(--d-line),0 18px 40px rgba(0,0,0,.6)}
+.p-index #disc.on{box-shadow:0 0 0 6px var(--d-gold),0 18px 40px rgba(0,0,0,.6)}
+
+/* Mix erstellen */
+.p-mix button,.p-mix input{border-color:var(--d-edge)}
+.p-mix button[aria-pressed=true]{background:var(--d-fg);color:var(--d-bg);border-color:var(--d-fg)}
+.p-mix button.main{background:var(--d-gold);border-color:var(--d-gold);color:var(--d-bg)}
+.p-mix li button,.p-mix #reset{border:0}
+.p-mix small,.p-mix li button,.p-mix #reset{color:var(--d-mut)}
+
+/* Karten erstellen: die Kartenvorschau bleibt wie auf Papier */
+.p-karten #ui a{color:var(--d-gold)}
+.p-karten #ui a.zurueck{color:var(--d-fg)}
+.p-karten :is(#ui,#foot) button{background:var(--d-fg);color:var(--d-bg);border-color:var(--d-fg)}
+.p-karten #ui input{background:var(--d-card);color:var(--d-fg);border-color:var(--d-line)}
+.p-karten #dgbox,.p-karten #pickbox,.p-karten #setbox{background:var(--d-box);border-color:var(--d-line)}
+.p-karten #ui #lists button,.p-karten #ui .row button{background:var(--d-card);color:var(--d-fg);border:0}
+.p-karten #dgbox small,.p-karten #linkbox summary{color:var(--d-mut)}
+.p-karten #dgbox summary::after{color:var(--d-gold)}
+.p-karten #ui #mixlink{color:var(--d-bg)!important}
+.p-karten .page{background:#ece6da;color:#000}
+
+/* Digitales Spiel */
+.p-spiel button,.p-spiel input,.p-spiel select{border-color:var(--d-edge)}
+.p-spiel button[aria-pressed=true],.p-spiel button.main,.p-spiel #open{background:var(--d-fg);color:var(--d-bg);border-color:var(--d-fg)}
+.p-spiel button.link{border:0;color:var(--d-mut)}
+.p-spiel .hint,.p-spiel #fix{color:var(--d-mut)}
+.p-spiel #others{background:var(--d-box);border-color:var(--d-line)}
+.p-spiel .row.now{background:#3a2f1c}
+.p-spiel .cells span{border-color:var(--d-line)}
+.p-spiel .cells span.has{background:var(--d-card);border-color:var(--d-card);box-shadow:none}
+.p-spiel .cells em{color:#a49d92}
+.p-spiel .card:not(.hidden){background:var(--d-card);box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.p-spiel .card.hidden{box-shadow:0 0 0 1px var(--d-edge),0 4px 14px rgba(0,0,0,.5)}
+.p-spiel .card.good:not(.hidden){box-shadow:inset 0 0 0 5px #5fa36a}
+.p-spiel .card.bad:not(.hidden){box-shadow:inset 0 0 0 5px #c9604f}
+.p-spiel .face i{color:var(--d-mut)}
+.p-spiel .slot{border-color:var(--d-edge);color:var(--d-mut)}
