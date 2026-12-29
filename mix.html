@@ -116,7 +116,12 @@ $('gen').lastElementChild.id='own'; // eigene Playlists sind kein Genre und sehe
 }
 { // das eigene Feld klappt die Playlist-Auswahl auf
   const b=$('gen').lastChild,toggle=b.onclick;
-  b.onclick=()=>{toggle();$('shareBox').hidden=b.getAttribute('aria-pressed')!='true'};
+  b.onclick=()=>{
+    toggle();$('shareBox').hidden=b.getAttribute('aria-pressed')!='true';
+    // schon angemeldet: die Liste gleich laden. Sonst bleibt der Knopf, damit nicht ungefragt die Anmeldung aufgeht
+    const load=$('load');
+    if(!$('shareBox').hidden&&load&&!load.disabled&&localStorage.refresh&&(localStorage.scopes||'').includes('playlist-modify-private'))load.click();
+  };
 }
 chips('lvl',['Leicht','Mittel','Schwer'],['Mittel'],true);
 chips('num',['20','40','60','100','150','200','300','400','500'],['40'],true);
