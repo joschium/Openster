@@ -989,7 +989,7 @@ $('again').onclick=()=>$('quit').click();
 
 let shownCols=0,shownPhase,lineSig,lineGame;
 // quer: die verdeckte Karte bleibt mittig und rückt erst nach links, wenn die Liste den Platz braucht
-// Die Zeile über der eigenen Zeitleiste: wer dran ist oder wie es ausging. Ist etwas zu tun,
+// Die Zeile über der eigenen Zeitleiste: wessen Karten das sind oder wie es ausging. Ist etwas zu tun,
 // steht die Aufforderung in Gold dort, statt eines zweiten Textes
 let asked='';
 function status(){
@@ -998,7 +998,7 @@ function status(){
     G.phase!='guess'||G.slot==null?'':G.picking!=null?`${G.players[G.picking].name}: freie Stelle antippen`:
     openSlots()>0&&G.players.some((x,k)=>k!=G.turn&&x.tokens>0&&!G.bets.some(b=>b.p==k))?'Einspruch? Jetzt Namen antippen':'';
   const text=G.phase=='shown'?G.right?`Richtig, ${p.name}!`:thief?`Falsch. ${thief} bekommt die Karte!`:`Leider falsch, ${p.name}.`:
-    G.phase=='won'?`${G.players[G.winner??G.turn].name} gewinnt!`:ask?'':`${p.name} ist dran`;
+    G.phase=='won'?`${G.players[G.winner??G.turn].name} gewinnt!`:ask?'':`${p.name}${/[sßxz]$/i.test(p.name)?'’':'s'} Zeitleiste`;
   const parts=[];
   if(text)parts.push(el('span','',text));
   if(ask){const chip=el('span','ask',ask);if(ask!=asked)chip.classList.add('new');parts.push(chip)}
