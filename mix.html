@@ -285,6 +285,11 @@ $('create').onclick=async()=>{
     $('done').textContent=`✓ Playlist mit ${uris.length} Songs angelegt. `+(missing.length?`Nicht gefunden: ${missing.join(', ')}. `:'');
     const a=document.createElement('a');a.href='karten.html?playlist='+list.id;a.textContent='Jetzt Karten erstellen';a.className='main';
     $('done').append(a);
+    // auf dem iPad auch direkt digital spielen
+    if(/iPad/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1){
+      const g=document.createElement('a');g.href='spiel.html?playlist='+list.id;g.textContent='Digital spielen';g.className='main';
+      $('done').append(g);
+    }
     $('save').hidden=true;
   }catch(e){$('done').textContent=e.message.replace(/Load failed|Failed to fetch/,'Keine Verbindung. Versuch es nochmal.')}
   finally{$('create').disabled=$('go').disabled=false}

@@ -127,7 +127,7 @@ $('login').onclick=async()=>{
   sessionStorage.v=v;
   const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v));
   const c=btoa(String.fromCharCode(...new Uint8Array(h))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
-  location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:localStorage.cid,response_type:'code',redirect_uri:redirect,code_challenge_method:'S256',code_challenge:c,scope:'user-read-playback-state user-modify-playback-state playlist-read-private playlist-read-collaborative playlist-modify-private playlist-modify-public'});
+  location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:localStorage.cid,response_type:'code',redirect_uri:redirect,code_challenge_method:'S256',code_challenge:c,scope:'user-read-playback-state user-modify-playback-state playlist-read-private playlist-read-collaborative playlist-modify-private playlist-modify-public streaming user-read-email user-read-private'});
 };
 
 let pending;
@@ -318,7 +318,7 @@ document.addEventListener('visibilitychange',()=>restore().catch(()=>{}));
     await token({grant_type:'authorization_code',code,redirect_uri:redirect,code_verifier:sessionStorage.v});
   }
   const want=new URLSearchParams(location.search).get('login');
-  if(want){history.replaceState(null,'',redirect);sessionStorage.next=want=='mix'?'mix.html':'karten.html'}
+  if(want){history.replaceState(null,'',redirect);sessionStorage.next=want=='mix'?'mix.html':want=='spiel'?'spiel.html':'karten.html'}
   else if(!code)delete sessionStorage.next;
   if(want&&localStorage.cid)return $('login').onclick();
   if(code&&sessionStorage.next){const next=sessionStorage.next;delete sessionStorage.next;return location.replace(next)}

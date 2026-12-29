@@ -67,7 +67,8 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 <a id="mixlink" href="mix.html">Neuen Mix erstellen</a>
 <label><input type="checkbox" id="strict" checked> Nur Songs mit bestätigtem Jahr</label>
 <h2>Abspielen auf</h2>
-<select id="dev" aria-label="Abspielen auf"><option value="">Dieses iPad</option></select>
+<select id="dev" aria-label="Abspielen auf"><option value="">Dieses iPad</option><option value="app">Spotify-App auf dem iPad</option></select>
+<p class="hint" id="relogin" hidden>Damit die Seite selbst abspielen kann, <a href="./?login=spiel">melde dich einmal neu an</a>.</p>
 <button class="main" id="start">Spiel starten</button>
 <button class="link" id="resume" hidden>Letztes Spiel fortsetzen</button>
 </section>
@@ -283,16 +284,41 @@ async function loadDevices(){
   try{
     const list=(await api('me/player/devices')).devices.filter(d=>d.id&&!(isPad(d)&&(!localStorage.pad||d.name==localStorage.pad)));
     const sel=$('dev'),chosen=sel.value,name=sel.selectedOptions[0]?.text;
-    sel.replaceChildren(new Option('Dieses iPad',''),...list.map(d=>new Option(d.name,d.id)));
-    if(chosen&&!list.some(d=>d.id==chosen))sel.add(new Option(name,chosen));
+    sel.replaceChildren(new Option('Dieses iPad',''),new Option('Spotify-App auf dem iPad','app'),...list.filter(d=>d.id!=webId&&d.name!='Openster').map(d=>new Option(d.name,d.id)));
+    if(chosen&&chosen!='app'&&!list.some(d=>d.id==chosen))sel.add(new Option(name,chosen));
     sel.value=chosen;
   }catch(e){say(e.message)}
 }
 $('open').onclick=()=>location.href='spotify:';
 
 let playing=false,device='',waiting=false;
+
+// die Seite ist selbst das Abspielgerät (Web Playback SDK), die Spotify-App ist nur Ersatz
+let player,webId,webError='';
+function startPlayer(){
+  if(!(localStorage.scopes||'').includes('streaming'))return $('relogin').hidden=false;
+  window.onSpotifyWebPlaybackSDKReady=()=>{
+    player=new Spotify.Player({name:'Openster',volume:1,getOAuthToken:cb=>token().then(()=>cb(localStorage.access)).catch(e=>say(e.message))});
+    player.addListener('ready',e=>{webId=e.device_id;webError=''});
+    player.addListener('not_ready',()=>webId=null);
+    for(const type of ['initialization_error','authentication_error','account_error','playback_error'])
+      player.addListener(type,e=>{webError=e.message;say('Player in der Seite: '+e.message)});
+    player.addListener('autoplay_failed',()=>{playing=false;if(G)render();say('Tippe auf den runden Knopf, um den Song zu starten.')});
+    player.connect();
+  };
+  const script=document.createElement('script');script.src='https://sdk.scdn.co/spotify-player.js';
+  script.onerror=()=>webError='nicht geladen';
+  document.head.append(script);
+}
+// iOS erlaubt Ton nur nach einem Tippen, deshalb direkt beim Antippen freischalten
+document.addEventListener('click',()=>player?.activateElement?.(),true);
+async function webDevice(){
+  if((localStorage.scopes||'').includes('streaming'))for(let n=0;n<16&&!webId&&!webError;n++)await wait(500);
+  return webId;
+}
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden||!localStorage.refresh)return;
+  if(player&&!webId)player.connect();
   // nach „Spotify öffnen“ gleich weitermachen
   setTimeout(()=>{if(waiting){waiting=false;next()}else loadDevices()},1200);
 });
@@ -315,20 +341,32 @@ const HELP='Tippe auf „Spotify öffnen“, spiel dort kurz irgendeinen Song an
 function needSpotify(text){waiting=true;$('open').hidden=false;return text+' '+HELP}
 async function play(uri){
   const chosen=$('dev').value;
+  const web=chosen?null:await webDevice();
+  // nach einem neuen Verbinden ist nichts zum Fortsetzen da
+  if(!uri&&web&&device!=web)uri=G.song.uri;
   seen='';
-  const id=chosen||(uri?await ownDevice():device);
+  const id=web||(chosen&&chosen!='app'?chosen:uri?await ownDevice():device);
+  const send=()=>api('me/player/play?device_id='+id,'PUT',uri?{uris:[uri]}:undefined);
   try{
     if(!id)throw Object.assign(Error(),{status:404});
-    await api('me/player/play?device_id='+id,'PUT',uri?{uris:[uri]}:undefined);
+    // der Player in der Seite ist direkt nach dem Verbinden manchmal noch nicht bekannt
+    await send().catch(async e=>{if(!web||e.status!=404)throw e;await wait(1200);await send()});
   }catch(e){
     if(e.status!=404)throw e;
-    if(chosen)throw Error('Das gewählte Gerät ist nicht erreichbar. Wähle ein anderes.');
+    if(web)throw Error('Der Player in der Seite ist noch nicht bereit. Versuch es nochmal.');
+    if(chosen&&chosen!='app')throw Error('Das gewählte Gerät ist nicht erreichbar. Wähle ein anderes.');
     throw Error(needSpotify('Das iPad ist für Spotify gerade nicht erreichbar'+(seen?' (gemeldet: '+seen+').':'.')));
   }
   device=id;playing=true;waiting=false;$('open').hidden=true;say('');
-  // Spotify nimmt den Befehl manchmal an, ohne dass etwas läuft
   if(!uri)return;
+  // Spotify nimmt den Befehl manchmal an, ohne dass etwas läuft
   await wait(1500);
+  if(web){
+    const state=await player.getCurrentState();
+    if(state&&!state.paused)return;
+    playing=false;
+    return say('Tippe auf den runden Knopf, um den Song zu starten.');
+  }
   const now=await api('me/player').catch(()=>undefined);
   if(now===undefined||now?.is_playing&&now.device?.id==id)return;
   playing=false;
@@ -342,24 +380,33 @@ async function pause(){
 
 // ---------- eigene Playlists ----------
 const loaded=new Map(),picked=new Set();
+function add(l){
+  const b=document.createElement('button');
+  b.textContent=l.name;b.dataset.id=l.id;b.setAttribute('aria-pressed',false);
+  b.onclick=async()=>{
+    if(picked.delete(l.id))return b.setAttribute('aria-pressed',false);
+    b.disabled=true;
+    try{if(!loaded.has(l.id))loaded.set(l.id,await tracks(l.id));picked.add(l.id);b.setAttribute('aria-pressed',true);say('')}
+    catch(e){say(e.message)}
+    b.disabled=false;
+  };
+  $('pl').append(b);return b;
+}
 async function loadPlaylists(){
   try{
     const me=(await api('me')).id;
     for(let offset=0;;offset+=50){
       const d=await api(`me/playlists?limit=50&offset=${offset}`);
-      for(const l of d.items.filter(x=>x&&(x.owner.id==me||x.collaborative))){
-        const b=document.createElement('button');
-        b.textContent=l.name;b.setAttribute('aria-pressed',false);
-        b.onclick=async()=>{
-          if(picked.delete(l.id))return b.setAttribute('aria-pressed',false);
-          b.disabled=true;
-          try{if(!loaded.has(l.id))loaded.set(l.id,await tracks(l.id));picked.add(l.id);b.setAttribute('aria-pressed',true);say('')}
-          catch(e){say(e.message)}
-          b.disabled=false;
-        };
-        $('pl').append(b);
-      }
+      for(const l of d.items.filter(x=>x&&(x.owner.id==me||x.collaborative)))add(l);
       if(!d.next)break;
+    }
+    // direkt von „Mix erstellen“: die neue Playlist ist schon ausgewählt
+    const wanted=new URLSearchParams(location.search).get('playlist');
+    if(/^[A-Za-z0-9]+$/.test(wanted||'')){
+      history.replaceState(null,'',location.pathname);
+      let b=$('pl').querySelector(`[data-id="${wanted}"]`);
+      if(!b){const l=await api('playlists/'+wanted);b=add({id:wanted,name:l.name})}
+      b.click();
     }
   }catch(e){say(e.message)}
 }
@@ -575,7 +622,7 @@ function render(keepMsg){
 }
 
 $('resume').hidden=stored('game','null')?.v!=2;
-if(localStorage.refresh){loadDevices();loadPlaylists()}else say('Verbinde dich zuerst auf der Openster-Startseite mit Spotify.');
+if(localStorage.refresh){loadDevices();loadPlaylists();startPlayer()}else say('Verbinde dich zuerst auf der Openster-Startseite mit Spotify.');
 </script>
 </body>
 </html>
