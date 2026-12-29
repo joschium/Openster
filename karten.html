@@ -61,6 +61,8 @@ button{background:#1f1d1b;color:#fff;font-weight:700}
 .card .sug{flex-wrap:nowrap;margin-top:6px}
 .card .sug small.ok{font-size:11px;padding:3px 7px}
 .card small.ok a{margin:-3px -7px;padding:3px 7px}
+.card .yr{position:relative}
+.card .yr small.ok{position:absolute;left:100%;top:50%;transform:translateY(-50%);margin:0 0 0 5px;font-size:13px;padding:2px 7px}
 </style>
 </head>
 <body>
@@ -171,11 +173,25 @@ async function wpYear(t){
     const r=await fetch('https://en.wikipedia.org/w/api.php?'+new URLSearchParams({action:'query',generator:'search',gsrsearch:clean(t.name)+' '+t.artists[0].name+' song',gsrlimit:5,prop:'revisions',rvprop:'content',rvslots:'main',format:'json',formatversion:2,origin:'*'}),{signal:AbortSignal.timeout(8000)});
     if(r.status==429)wdPause=Date.now()+60000;
     if(!r.ok)return null;
-    const title=norm(clean(t.name)),artist=norm(t.artists[0].name),years=[];
+    const title=norm(clean(t.name)),artist=norm(t.artists[0].name),years=[],albums=[];
     for(const page of (await r.json()).query?.pages||[]){
       if(!norm(page.title).includes(title))continue;
       for(const box of page.revisions[0].slots.main.content.split(/\{\{\s*Infobox (?=song|single)/i).slice(1)){
         const by=box.match(/\|\s*artist\s*=([\s\S]*?)\n\s*\|/i),rel=box.match(/\|\s*released\s*=([\s\S]*?)\n\s*\|/i);
+        const y=rel&&rel[1].replace(/<ref[\s\S]*?(<\/ref>|\/>)/g,'').match(/\b(19|20)\d\d\b/);
+        if(by&&y&&norm(by[1]).includes(artist)){
+          years.push(+y[0]);
+          const al=box.match(/\|\s*(?:from[ _](?:the[ _])?)?album\s*=[^\n]*?\[\[([^\]|#]+)/i);
+          if(al)albums.push(al[1]);
+        }
+      }
+    }
+    // Die Single kann nach dem Album erschienen sein: Albumartikel mitprüfen
+    if(albums.length){
+      const a=await fetch('https://en.wikipedia.org/w/api.php?'+new URLSearchParams({action:'query',titles:albums.slice(0,3).join('|'),redirects:1,prop:'revisions',rvprop:'content',rvslots:'main',format:'json',formatversion:2,origin:'*'}),{signal:AbortSignal.timeout(8000)});
+      for(const page of a.ok?(await a.json()).query?.pages||[]:[]){
+        const box=(page.revisions?.[0].slots.main.content||'').split(/\{\{\s*Infobox album/i)[1];
+        const by=box?.match(/\|\s*artist\s*=([^\n]*)/i),rel=box?.match(/\|\s*released\s*=([\s\S]*?)\n\s*\|/i);
         const y=rel&&rel[1].replace(/<ref[\s\S]*?(<\/ref>|\/>)/g,'').match(/\b(19|20)\d\d\b/);
         if(by&&y&&norm(by[1]).includes(artist))years.push(+y[0]);
       }
@@ -238,7 +254,7 @@ function render(cards){
       const c=el(back,'div','card');
       c.dataset.id=d.id;
       c.dataset.first=d.first||d.artist.split(', ')[0];
-      const a=el(c,'span','',d.artist),year=el(c,'b','',d.year),name=el(c,'em','',d.title);
+      const a=el(c,'span','',d.artist),year=el(el(c,'div','yr'),'b','',d.year),name=el(c,'em','',d.title);
       for(const e of [a,year,name])e.contentEditable=true;
       out.push({c,year});
     }
@@ -346,10 +362,12 @@ async function check(){
     const ok=()=>{c.classList.remove('warn');c.querySelectorAll('small,.sug').forEach(x=>x.remove());c.dataset.edited=1};
     const row=el(c,'div','sug');
     if(best)el(row,'small','ok',best+' · '+src).onclick=()=>{year.textContent=best;ok()};
-    const link=el(el(row,'small','ok'),'a','',best?'?':'Googeln');
+    const link=el(el(row,'small','ok'),'a','','Googeln');
     link.href='https://www.google.com/search?q='+encodeURIComponent(t.artists[0].name+' '+clean(t.name)+' Erscheinungsjahr');
     link.target='_blank';link.rel='noopener';
-    el(row,'small','ok','✓').onclick=ok;
+    const tick=el(c.querySelector('.yr'),'small','ok','✓');
+    tick.setAttribute('aria-label','Jahr stimmt');
+    tick.onclick=ok;
   }));
 
   if(me!=run)return;
