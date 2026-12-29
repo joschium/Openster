@@ -281,10 +281,13 @@ label:has(#strict){display:flex;align-items:center;justify-content:center;gap:10
 #stage{cursor:pointer;-webkit-tap-highlight-color:transparent}
 #stage .card.hidden:active{filter:brightness(1.25)}
 #stage .card.nudge{animation:beckon 3s ease-in-out 5s infinite}
-#stage .card.nudge .qm{animation:bob 3s ease-in-out 5s infinite}
-@keyframes beckon{0%,45%,100%{box-shadow:0 0 0 0 rgba(217,165,76,0)}10%{box-shadow:0 0 0 0 rgba(217,165,76,.85)}40%{box-shadow:0 0 0 20px rgba(217,165,76,0)}}
-@keyframes bob{0%,45%,100%{transform:none}10%{transform:scale(1.14) rotate(-7deg)}20%{transform:scale(1.08) rotate(6deg)}30%{transform:none}}
-@media(prefers-reduced-motion:reduce){#toggle.nudge,#stage .card.nudge,#stage .card.nudge .qm{animation:none}}
+@keyframes beckon{0%,45%,100%{transform:none;box-shadow:0 0 0 0 rgba(217,165,76,0)}
+  10%{transform:scale(1.07) rotate(-4deg);box-shadow:0 0 0 0 rgba(217,165,76,.85)}
+  18%{transform:scale(1.05) rotate(3.5deg)}
+  25%{transform:scale(1.02) rotate(-1.5deg)}
+  32%{transform:none}
+  40%{box-shadow:0 0 0 20px rgba(217,165,76,0)}}
+@media(prefers-reduced-motion:reduce){#toggle.nudge,#stage .card.nudge{animation:none}}
 /* Siegerehrung */
 /* ruhig und in den Farben der App: Platte, Name und die Zeitleiste, mit der gewonnen wurde */
 #win{position:fixed;inset:0;z-index:20;overflow:auto;display:flex;background:#f4efe6;animation:fade .4s ease-out}
@@ -953,6 +956,8 @@ function draggable(c){
   c.onpointerdown=e=>{
     const x=e.clientX,y=e.clientY;let moved=false;
     c.setPointerCapture(e.pointerId);
+    // sonst überschreibt das Wackeln die Ziehbewegung
+    c.classList.remove('nudge');
     c.onpointermove=m=>{
       moved||=Math.hypot(m.clientX-x,m.clientY-y)>8;
       // nach einem Einspruch liegt die Karte fest
