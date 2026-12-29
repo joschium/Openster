@@ -76,9 +76,14 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 .card.hidden{display:flex;align-items:center;justify-content:center;background:#26231f}
 .card.hidden .face{font-size:45cqw}
 .card.hidden .face{padding:0}
-.card.hidden svg{display:block;width:88%;height:88%}
-.card.live svg{animation:spin 2.5s linear infinite}
-@media(prefers-reduced-motion:reduce){.card.live svg{animation:none}}
+.card.hidden .face{position:relative;width:100%}
+.card.hidden svg{position:absolute;left:6%;top:6%;width:88%;height:88%}
+/* weicher Wechsel vom Fragezeichen zur drehenden Platte */
+.card.live .qm{animation:vanish .6s var(--age,0ms) ease-in-out both}
+.card.live .disc{animation:spin 2.5s linear infinite,appear .9s ease-out both}
+@keyframes appear{from{opacity:0;scale:.8}}
+@keyframes vanish{to{opacity:0}}
+@media(prefers-reduced-motion:reduce){.card.live .disc{animation:none}.card.live .qm{display:none}}
 .card.drag{touch-action:none;cursor:grab;position:relative;z-index:5}
 .card.good{box-shadow:inset 0 0 0 5px #4d8b55}.card.bad{box-shadow:inset 0 0 0 5px #b4483a}
 .card.flip{animation:flip .55s ease-out}
@@ -91,6 +96,9 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 .slot::after{content:'';position:absolute;inset:-6px -7px}
 .info{margin:6px 0 0;font-size:19px;font-weight:600}
 #fix{margin-top:10px;font-size:13px;color:#8a847a}#fix summary{cursor:pointer;list-style:none;text-decoration:underline;padding:4px}#fix summary::-webkit-details-marker{display:none}#fix input{width:6em;padding:6px 8px;margin:0 6px}
+#speaker{position:fixed;left:14px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:6;display:flex;align-items:center;gap:6px;margin:0;padding:2px 4px 2px 10px;border:1px solid rgba(140,122,92,.4);border-radius:99px;font-size:13px;opacity:.75}
+#speaker svg{width:18px;height:18px;flex:none}
+#dev2{border:0;background:transparent;font-size:13px;padding:5px 4px;max-width:190px;text-overflow:ellipsis}
 #quit{position:fixed;right:54px;bottom:calc(10px + env(safe-area-inset-bottom));margin:0;padding:8px;font-size:12px;font-weight:400;opacity:.6}
 /* iPad hochkant: eigene Zeitleiste links untereinander, alles andere rechts */
 @media(orientation:portrait) and (min-width:700px){
@@ -98,7 +106,7 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
     grid-template-columns:minmax(0,1fr) clamp(330px,50%,520px);grid-template-rows:minmax(0,1fr) auto auto minmax(0,1fr) auto auto auto;column-gap:18px;grid-template-areas:'line .' 'line others' 'line stage' 'line .' 'line who' 'line controls' 'line foot'}
   #top,#me{display:contents}
   .playing #msg:empty{display:none}
-  #line{grid-area:line;flex-direction:column;justify-content:flex-start;height:auto;min-height:0;margin:0}
+  #line{grid-area:line;flex-direction:column;justify-content:flex-start;height:auto;min-height:0;margin:0;padding-bottom:40px}
   #others{grid-area:others;justify-self:end;width:max(150px,calc(var(--used) * 20%));overflow:hidden}
   .cells{grid-template-columns:repeat(var(--used),minmax(0,1fr))}
   #stage{grid-area:stage;--big:min(230px,19vh)}
@@ -248,6 +256,7 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 <div id="line"></div>
 <div id="controls"></div>
 <button class="link" id="quit">Spiel beenden</button>
+<label id="speaker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><select id="dev2" aria-label="Lautsprecher"></select></label>
 </div>
 </section>
 <div id="win" role="dialog" aria-modal="true" aria-labelledby="winName" hidden>
@@ -462,8 +471,26 @@ async function loadDevices(){
     sel.replaceChildren(new Option('Dieses iPad',''),new Option('Spotify-App auf dem iPad','app'),...list.filter(d=>d.id!=webId&&d.name!='Openster').map(d=>new Option(d.name,d.id)));
     if(chosen&&chosen!='app'&&!list.some(d=>d.id==chosen))sel.add(new Option(name,chosen));
     sel.value=chosen;
+    syncSpeaker();
   }catch(e){say(e.message)}
 }
+// dieselbe Auswahl auch während des Spiels
+function syncSpeaker(){
+  const from=$('dev'),to=$('dev2');
+  if(document.activeElement==to)return;
+  to.replaceChildren(...[...from.options].map(o=>new Option(o.text,o.value)));to.value=from.value;
+}
+$('dev2').onfocus=()=>loadDevices();
+$('dev2').onchange=async()=>{
+  const was=playing;
+  pause();device=null;
+  $('dev').value=$('dev2').value;$('dev2').blur();$('open').hidden=true;say('');
+  if(!G||G.phase!='guess')return;
+  try{if(was)await play(G.song.uri)}catch(e){say(e.message)}
+  render(true);
+};
+syncSpeaker();
+setInterval(()=>{if(!$('game').hidden&&!document.hidden&&localStorage.refresh)loadDevices()},15000);
 $('open').onclick=()=>location.href='spotify:';
 
 let playing=false,device='',waiting=false;
@@ -520,7 +547,7 @@ async function play(uri){
   const chosen=$('dev').value;
   const web=chosen?null:await webDevice();
   // nach einem neuen Verbinden ist nichts zum Fortsetzen da
-  if(!uri&&web&&device!=web)uri=G.song.uri;
+  if(!uri&&(!device||web&&device!=web))uri=G.song.uri;
   seen='';
   const id=web||(chosen&&chosen!='app'?chosen:uri?await ownDevice():device);
   const send=()=>api('me/player/play?device_id='+id,'PUT',uri?{uris:[uri]}:undefined);
@@ -709,7 +736,7 @@ function card(s,cls){
     const size=t=>t.length>40?'xlong':t.length>22?'long':'',title=short(s.title);
     f.append(el('span',size(s.artist),s.artist),el('b','',s.year),el('i',size(title),title));f.title=`${s.artist} – ${s.title}`;
   }
-  else{f.innerHTML=DISC;c.classList.add('hidden')}
+  else{f.innerHTML=QMARK;c.classList.add('hidden')}
   c.append(f);return c;
 }
 // Interpret und Titel so weit verkleinern, dass nichts abgeschnitten oder mitten im Wort getrennt wird
@@ -732,22 +759,34 @@ function fitText(){
   }
 }
 addEventListener('resize',fitText);
+// Kartenrückseite: ein gezeichnetes Fragezeichen in zwei feinen Ringen
+const QMARK='<svg class="qm" viewBox="0 0 100 100" aria-hidden="true" fill="none">'+
+  '<circle cx="50" cy="50" r="46" stroke="#d9a54c" stroke-opacity=".22" stroke-width="1.2"/><circle cx="50" cy="50" r="39" stroke="#d9a54c" stroke-opacity=".5" stroke-width="1.2"/>'+
+  '<path d="M37.5 39.5C38 31.8 43.2 27.5 50.4 27.5C57.8 27.5 63 32 63 38.6C63 44 59.8 46.8 55.8 49.6C52 52.3 50.3 54.6 50.3 59.5V61" stroke="#d9a54c" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>'+
+  '<circle cx="50.3" cy="72.5" r="4.2" fill="#d9a54c"/></svg>';
 // Während der Song läuft, dreht sich auf der verdeckten Karte die Platte von der Startseite
-const DISC='<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="49" fill="#111"/>'+
+const DISC='<svg class="disc" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="49" fill="#111"/>'+
   [45,40,35,30,25].map(r=>`<circle cx="50" cy="50" r="${r}" fill="none" stroke="#3a3632" stroke-width="1.6"/>`).join('')+
   '<path d="M50 4a46 46 0 0 1 46 46M50 96A46 46 0 0 1 4 50" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="7"/>'+
   '<circle cx="50" cy="50" r="19" fill="#d9a54c"/><g fill="#1f1d1b" transform="translate(32 32) scale(1.5)"><circle cx="12" cy="12" r="2.5"/><path d="M12 4a8 8 0 0 1 8 8M12 20a8 8 0 0 1-8-8" fill="none" stroke="#1f1d1b" stroke-width="2.4" stroke-linecap="round"/></g></svg>';
 // merkt sich die Drehung, damit die Platte nach dem Neuzeichnen und nach Pause dort weiterläuft
-let spun=0,spunAt=0,spinning=false,discSong;
+let spun=0,spunAt=0,spinning=false,discSong,discSince=0;
 function discs(){
   const now=performance.now();if(spinning)spun+=now-spunAt;spunAt=now;spinning=playing&&G.phase=='guess';
   if(G.phase!='guess')return;
     // jede neue Platte startet aus der Ruhelage, so springt beim Anlaufen nichts
-  if(discSong!=G.song){discSong=G.song;spun=0}
+  if(discSong!=G.song){discSong=G.song;spun=0;discSince=0}
+  // erst wenn der Song wirklich läuft, löst die Platte das Fragezeichen ab
+  if(playing&&!discSince)discSince=now;
+  if(!discSince)return;
+  const age=-Math.round(now-discSince)+'ms';
   for(const c of document.querySelectorAll('#stage .card.hidden,#line .card.hidden')){
-    const svg=c.querySelector('svg');
-    if(!c.classList.contains('live')){c.classList.add('live');svg.style.animationDelay=`-${Math.round(spun%2500)}ms`}
-    svg.style.animationPlayState=playing?'running':'paused';
+    if(!c.classList.contains('live')){
+      c.classList.add('live');c.querySelector('.face').insertAdjacentHTML('beforeend',DISC);
+      c.style.setProperty('--age',age);
+      c.querySelector('.disc').style.animationDelay=`-${Math.round(spun%2500)}ms,${age}`;
+    }
+    c.querySelector('.disc').style.animationPlayState=(playing?'running':'paused')+',running';
   }
 }
 function button(text,cls,click){const b=el('button',cls,text);b.onclick=click;$('controls').append(b);return b}
