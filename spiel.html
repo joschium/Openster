@@ -29,11 +29,21 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 #msg{min-height:1.5em;margin:10px 0}
 #open{align-self:center;flex-shrink:0}
 #game:not([hidden]){flex:1;display:flex;flex-direction:column}
-#others{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center;font-size:14px}
-.row{display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:center}
-.row strong{margin-right:6px;font-weight:600}
-.mini{padding:2px 7px;border-radius:7px;background:#fff;box-shadow:0 1px 4px rgba(31,29,27,.12);font-size:13px}
-#stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:calc(var(--big) + 30px);--big:min(270px,23vh,70vw)}
+#top{flex:1;display:flex;gap:14px;align-items:stretch}
+#others{flex:none;align-self:flex-start;box-sizing:border-box;width:318px;display:flex;flex-direction:column;gap:10px;padding:10px 12px 12px;border:1px solid #ddd4c4;border-radius:16px;background:#ebe4d7;text-align:left;font-size:13px}
+.row strong{display:flex;justify-content:space-between;font-weight:600;margin-bottom:3px}
+.cells{display:grid;grid-template-columns:repeat(10,1fr);gap:2px}
+.cells span{height:24px;border-radius:5px;border:1px dashed #c6bba7;display:flex;align-items:center;justify-content:center;font-size:10.5px;letter-spacing:-.2px}
+.cells span.has{border:1px solid #fff;background:#fff;box-shadow:0 1px 3px rgba(31,29,27,.14)}
+/* quer ist wenig Höhe: Name neben die Plätze */
+@media(orientation:landscape) and (min-width:900px){
+  #others{width:430px;gap:4px;padding:8px 10px}
+  .row{display:grid;grid-template-columns:104px 1fr;gap:8px;align-items:center}
+  .row strong{margin:0;gap:4px;overflow:hidden;white-space:nowrap}.row strong span:first-child{overflow:hidden;text-overflow:ellipsis}
+  .cells span{height:21px}
+}
+@media(max-width:699px){#top{flex-direction:column-reverse}#others{align-self:stretch;width:auto}}
+#stage{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;min-height:calc(var(--big) + 30px);--big:min(270px,23vh,70vw)}
 #stage .card{width:var(--big);height:var(--big)}
 #who{font-size:22px;margin:0}
 #line{display:flex;flex-wrap:nowrap;gap:3px;justify-content:center;align-items:stretch;height:clamp(150px,20vh,230px);margin:16px 0 4px}
@@ -57,6 +67,28 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 .info{margin:6px 0 0;font-size:19px;font-weight:600}
 #fix{margin-top:10px;font-size:13px;color:#8a847a}#fix summary{cursor:pointer;list-style:none;text-decoration:underline;padding:4px}#fix summary::-webkit-details-marker{display:none}#fix input{width:6em;padding:6px 8px;margin:0 6px}
 #quit{position:fixed;right:14px;bottom:calc(10px + env(safe-area-inset-bottom));margin:0;padding:8px;font-size:12px;font-weight:400;opacity:.6}
+/* iPad hochkant: eigene Zeitleiste links untereinander, alles andere rechts */
+@media(orientation:portrait) and (min-width:700px){
+  #game:not([hidden]){flex:none;display:grid;height:calc(100vh - 36px);height:calc(100dvh - 36px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    grid-template-columns:minmax(0,1fr) 330px;grid-template-rows:auto minmax(0,1fr) auto auto auto;column-gap:18px;grid-template-areas:'line others' 'line stage' 'line who' 'line controls' 'line foot'}
+  #top,#me{display:contents}
+  .playing #msg:empty{display:none}
+  #line{grid-area:line;flex-direction:column;justify-content:center;height:auto;min-height:0;margin:0}
+  #others{grid-area:others;width:auto;align-self:start}
+  #stage{grid-area:stage;min-height:0;--big:min(250px,22vh)}
+  #who{grid-area:who;font-size:21px}
+  #controls{grid-area:controls;padding-bottom:40px}
+  #line .card{flex:1 1 0;min-height:0;max-height:104px;width:100%;max-width:none;height:auto}
+  #line .face{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;align-content:center;column-gap:16px;padding:2px 16px;text-align:left}
+  #line .face b{grid-area:1/1/3/2;align-self:center;font-size:34px}
+  #line .face span,#line .face i{display:block;font-size:15px;max-height:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #line .face span{grid-area:1/2}#line .face i{grid-area:2/2}
+  #line .card.hidden .face{display:flex;justify-content:center;font-size:30px}
+  .slot,#line.full .slot{flex:0 1 40px;min-height:22px;width:100%;line-height:1}
+  #line.full .slot{flex:0 0 24px}
+  .slot::after{inset:-5px 0}
+  #playrow{gap:8px}#playrow button{padding-left:8px;padding-right:8px;font-size:15px}#playrow #toggle{padding:0}
+}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -80,8 +112,10 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 </section>
 
 <section id="game" hidden>
-<div id="others"></div>
+<div id="top">
 <div id="stage"></div>
+<aside id="others" aria-label="Zeitleisten der anderen"></aside>
+</div>
 <div id="me">
 <h2 id="who"></h2>
 <div id="line"></div>
@@ -573,6 +607,9 @@ function place(i,from){
   G.slot=i;save();render();
   fly(document.querySelector('#line .hidden'),from);
 }
+// liegt der Punkt hinter der Mitte der Karte? Hochkant zählt oben/unten, sonst links/rechts
+const vertical=()=>getComputedStyle($('line')).flexDirection=='column';
+const after=(card,e)=>{const r=card.getBoundingClientRect();return vertical()?e.clientY>r.top+r.height/2:e.clientX>r.left+r.width/2};
 // verdeckte Karte mit dem Finger in die Zeitleiste ziehen
 function draggable(c){
   c.classList.add('drag');
@@ -586,9 +623,10 @@ function draggable(c){
     c.onpointerup=c.onpointercancel=u=>{
       c.onpointermove=c.onpointerup=c.onpointercancel=null;
       const line=$('line').getBoundingClientRect(),from=c.getBoundingClientRect();
-      if(moved&&u.type=='pointerup'&&u.clientY>line.top-90&&u.clientY<line.bottom+90){
+      const near=vertical()?u.clientX>line.left-90&&u.clientX<line.right+90:u.clientY>line.top-90&&u.clientY<line.bottom+90;
+      if(moved&&u.type=='pointerup'&&near){
         const cards=[...$('line').querySelectorAll('.card:not(.hidden)')];
-        return place(cards.filter(k=>{const r=k.getBoundingClientRect();return r.left+r.width/2<u.clientX}).length,from);
+        return place(cards.filter(k=>after(k,u)).length,from);
       }
       c.style.transform='';
       if(moved)fly(c,from);
@@ -623,10 +661,12 @@ function render(keepMsg){
   const p=G.players[G.turn];
   // die anderen Zeitstrahlen klein oben, in Spielreihenfolge
   const others=G.players.slice(G.turn+1).concat(G.players.slice(0,G.turn));
+  // eine Zeile pro Person mit zehn Plätzen, so sieht man den Stand auf einen Blick
   $('others').replaceChildren(...others.map(x=>{
-    const row=el('div','row');
-    row.append(el('strong','',`${x.name} ${x.cards.length}/${GOAL}`),...x.cards.map(c=>el('span','mini',c.year)));
-    return row;
+    const row=el('div','row'),name=el('strong'),cells=el('div','cells');
+    name.append(el('span','',x.name),el('span','',`${x.cards.length}/${GOAL}`));
+    for(let i=0;i<GOAL;i++)cells.append(el('span',x.cards[i]?'has':'',x.cards[i]?.year??''));
+    row.append(name,cells);return row;
   }));
   $('controls').textContent='';$('line').textContent='';$('stage').textContent='';
   $('who').textContent={ready:`${p.name} ist dran`,guess:`${p.name}: Wo gehört der Song hin?`,shown:G.right?`Richtig, ${p.name}! Die Karte bleibt.`:`Leider falsch, ${p.name}.`,won:`${p.name} gewinnt! 🎉`}[G.phase];
@@ -649,8 +689,8 @@ function render(keepMsg){
         $('line').append(b);
       }
       if(items[i]){
-        // auch ein Tipp auf die linke oder rechte Kartenhälfte legt die Karte daneben
-        items[i].onclick=e=>{const r=e.currentTarget.getBoundingClientRect();place(i+(e.clientX>r.left+r.width/2))};
+        // auch ein Tipp auf eine Kartenhälfte legt die Karte daneben
+        items[i].onclick=e=>place(i+after(e.currentTarget,e));
         $('line').append(items[i]);
       }
     }
