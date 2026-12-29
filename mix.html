@@ -73,6 +73,8 @@ const all=[],genres=[];
 const GERMAN=['Deutsch Pop & Rock','Deutschrap','Deutsche Schlager'];
 const films=new Map((typeof FILMS=='string'?FILMS:'').trim().split('\n').filter(Boolean).map(l=>{const [a,t,f]=l.split('|');return [norm(a)+'|'+norm(t),f]}));
 const WEIGHT={1950:.4,1960:.7};
+// Anteile in Prozent, wenn keins oder alle Genres gewählt sind: deutsch, andere Sprachen, Filmmusik, Rest
+const SHARE={de:10,fs:3,fm:3,'':84};
 const DECADES={'50er':1950,'60er':1960,'70er':1970,'80er':1980,'90er':1990,'2000er':2000,'2010er':2010,'2020er':2020};
 
 function chips(box,names,on,single){
@@ -157,18 +159,22 @@ function setup(){
   level=['Leicht','Mittel','Schwer'].indexOf(chosen('lvl')[0]);
   max=+chosen('num')[0]>60?3:1; // Höchstzahl Songs pro Interpret
   const groups=new Map(),langs=chosen('lang');
+  // alle Genres angehakt wird genauso gemischt wie keins
+  const everything=gens.length==$('gen').children.length-1; // alle außer „Eigene Playlists“
+  const only=everything?[]:gens;
   for(const s of withOwn&&!gens.length?[]:all){ // nur das eigene Feld gewählt = nur Playlists
     const d=s.year-s.year%10;
     // die gewählten Sprachen zählen zusammen wie ein Genre
-    const genre=gens.length?gens.find(g=>g==OTHER?s.genres.some(x=>langs.includes(x)):s.genres.includes(g)):s.genres.some(g=>GERMAN.includes(g))?'de':'';
+    const genre=only.length?only.find(g=>g==OTHER?s.genres.some(x=>langs.includes(x)):s.genres.includes(g)):s.genres.some(g=>GERMAN.includes(g))?'de':s.genres.every(g=>LANGS.includes(g))?'fs':s.genres.every(g=>g=='Filmmusik')?'fm':'';
     if(!decs.includes(d)||genre===undefined||old.has(key(s)))continue;
+    if(everything&&genre=='fs'&&!s.genres.some(g=>langs.includes(g)))continue; // abgehakte Sprache
     const g=genre+d;
     if(!groups.has(g))groups.set(g,[]);
     groups.get(g).push(s);
   }
-  // ältere Jahrzehnte etwas seltener; ohne Genre-Auswahl nur etwa 10 % deutschsprachig
+  // ältere Jahrzehnte etwas seltener; ohne Auswahl (oder mit allen) feste Anteile je Gruppe
   cells=[...groups].map(([g,songs])=>{
-    const w=(WEIGHT[g.slice(-4)]||1)*(gens.length||g.startsWith('de')?1:9);
+    const w=(WEIGHT[g.slice(-4)]||1)*(only.length?1:SHARE[g.slice(0,-4)]);
     return {songs,w,c:Math.random()*w};
   });
   // Songs aus den ausgewählten eigenen Playlists
