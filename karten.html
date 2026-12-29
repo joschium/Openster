@@ -118,7 +118,7 @@ const clean=s=>s.replace(/\s+-\s.*$/,'').replace(/\s*[([][^)\]]*[)\]]/g,'')||s;
 
 // gemerkte Jahre je Song
 const years=()=>{try{return JSON.parse(localStorage.years||'{}')}catch(e){return {}}};
-const keep=(id,v)=>{try{localStorage.years=JSON.stringify({...years(),[id]:{...v,t:Date.now()}})}catch(e){}};
+const keep=(id,v)=>{try{localStorage.years=JSON.stringify({...years(),[id]:{...years()[id],...v,t:Date.now()}})}catch(e){}};
 // nur so lange warten, wie das Limit es verlangt
 const last={};
 async function pace(key){
@@ -241,7 +241,7 @@ async function showPlaylists(){
 }
 
 let run=0;
-async function check(){
+async function check(manual){
   let n=0,open=0;
   const me=++run,cards=[...document.querySelectorAll('.back .card')],total=cards.length;
   if(!total||!localStorage.discogs)return;
@@ -250,17 +250,20 @@ async function check(){
   for(const c of cards){
     if(stopped||me!=run)break;
     ++n;
-    if(c.dataset.edited)continue;
+    const id=c.dataset.id,hit=years()[id];
+    // Knopfdruck: alles, was zuletzt gelb war, wird neu abgefragt
+    const redo=manual&&(!hit||hit.w!==0);
+    if(c.dataset.edited&&!redo)continue;
     c.classList.remove('warn');
     c.querySelectorAll('small').forEach(x=>x.remove());
     const year=c.querySelector('b');
     const t={name:c.querySelector('em').textContent,artists:[{name:c.dataset.first||c.querySelector('span').textContent.split(', ')[0]}]};
-    const id=c.dataset.id,hit=years()[id];
-    if(hit&&hit.ok){year.textContent=hit.y;continue}
+    if(hit&&hit.ok&&!redo){year.textContent=hit.y;continue}
     say(`Prüfe Jahr ${n} von ${total} …`);
     const old=+year.textContent||9999;
+    const before=year.textContent;
     let found,source='Discogs';
-    if(hit&&(hit.y||Date.now()-hit.t<30*864e5)){found=hit.y;source=hit.s}
+    if(!redo&&hit&&(hit.y||hit.y===null&&Date.now()-hit.t<30*864e5)){found=hit.y;source=hit.s}
     else{
       found=await dgYear(t);
       let mb;
@@ -268,11 +271,14 @@ async function check(){
         mb=await mbYear(t);
         if(typeof mb=='number'){found=mb;source='MusicBrainz'}
       }
-      if(typeof found=='number')keep(id,{y:found,s:source});
-      else if(found===null&&mb===null)keep(id,{y:null});
+      if(!hit?.ok){
+        if(typeof found=='number')keep(id,{y:found,s:source});
+        else if(found===null&&mb===null)keep(id,{y:null});
+      }
+      keep(id,{w:typeof found!='number'||found<old?1:0});
     }
     if(me!=run)return;
-    if(c.dataset.edited)continue;
+    if(year.textContent!=before)continue;
     if(typeof found!='number'||found<old){
       c.classList.add('warn');open++;
       if(typeof found=='number'){
@@ -355,7 +361,7 @@ $('go').onclick=start;
 $('recheck').onclick=()=>{
   if(!localStorage.discogs)return say('Bitte zuerst den Token einfügen.');
   if(!document.querySelector('.back .card'))return say('Wähle zuerst eine Playlist oder gespeicherte Karten.');
-  check();
+  check(true);
 };
 $('pickbox').ontoggle=showPlaylists;
 $('save').onclick=()=>{store();footSay('Gespeichert. Änderungen werden ab jetzt mitgespeichert.')};
