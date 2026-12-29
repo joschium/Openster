@@ -18,7 +18,8 @@ button:disabled{opacity:.45}
 button[aria-pressed=true]{background:#1f1d1b;color:#f4efe6}
 button.main,#open{display:block;width:100%;max-width:420px;margin:18px auto 0;padding:15px;background:#1f1d1b;color:#f4efe6}
 #mixlink{display:block;max-width:420px;box-sizing:border-box;margin:14px auto 0;padding:12px;border-radius:14px;background:#d9a54c;color:#1f1d1b;font-weight:700;text-decoration:none}
-#playrow{display:flex;gap:18px;align-items:center;justify-content:center;margin-top:12px}
+#playrow{display:grid;grid-template-columns:1fr auto 1fr;gap:18px;align-items:center;margin-top:12px}
+#playrow>*{grid-column:auto}#playrow>:first-child{justify-self:end}#playrow>:last-child{justify-self:start}#playrow>#toggle{grid-column:2;justify-self:center}
 #toggle{width:84px;height:84px;padding:0;border-radius:50%}#toggle svg{width:42px;height:42px;vertical-align:middle}
 button.link{border:0;text-decoration:underline;color:#6d675e;font-size:14px;margin-top:18px}
 input,select{font:inherit;padding:11px;border:1.5px solid #1f1d1b;border-radius:12px;background:transparent;color:inherit}
@@ -684,7 +685,7 @@ function render(keepMsg){
     box.append(el('summary','',G.song.sure?'Jahr falsch?':'Jahr nicht bestätigt'),input,ok,' ',link);
     $('controls').append(box);
   }
-  if(G.phase=='shown')button('Weiter','main',()=>{
+  if(G.phase=='shown')button(`${G.players[(G.turn+1)%G.players.length].name} ist dran`,'main',()=>{
     pause();
     G.turn=(G.turn+1)%G.players.length;G.phase='ready';G.song=null;G.slot=null;save();render();
   });
