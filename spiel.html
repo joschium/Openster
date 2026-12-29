@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Openster Spiel</title>
+<style>
+body{margin:0 auto;max-width:900px;padding:calc(20px + env(safe-area-inset-top)) 20px 60px;background:#f4efe6;color:#1f1d1b;font:17px/1.45 -apple-system,system-ui,sans-serif;text-align:center}
+a{color:inherit}.back{float:left;font-size:15px}
+h1{clear:both;margin:8px 0;font-size:30px}h2{font-size:16px;margin:22px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+button{font:inherit;border:1.5px solid #1f1d1b;background:transparent;color:inherit;border-radius:99px;padding:8px 15px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button[aria-pressed=true]{background:#1f1d1b;color:#f4efe6}
+button.main{display:block;width:100%;max-width:420px;margin:22px auto 0;padding:14px;background:#d9a54c;border-color:#d9a54c;font-weight:600}
+button.link{border:0;text-decoration:underline;color:#6d675e;font-size:14px;margin-top:26px}
+input,select{font:inherit;padding:11px;border:1.5px solid #1f1d1b;border-radius:12px;background:transparent;color:inherit}
+input{display:block;box-sizing:border-box;width:100%;max-width:420px;margin:8px auto}
+#msg{min-height:1.5em;margin:12px 0}
+#scores{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;font-size:14px}
+#scores span{padding:4px 12px;border-radius:99px;border:1px solid #cfc6b6}
+#scores .now{background:#1f1d1b;color:#f4efe6;border-color:#1f1d1b}
+#line{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin:18px 0}
+.card{box-sizing:border-box;width:128px;height:128px;border-radius:14px;background:#fff;box-shadow:0 4px 14px rgba(31,29,27,.14);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px;font-size:12px;line-height:1.3;overflow:hidden;overflow-wrap:anywhere}
+.card b{font-size:30px;line-height:1.15}.card i{color:#6d675e}
+.card.hidden{background:repeating-radial-gradient(circle,#111 0 3px,#333 4px 5px);color:#d9a54c;font-size:44px}
+.card.good{box-shadow:0 0 0 4px #4d8b55}.card.bad{box-shadow:0 0 0 4px #b4483a;opacity:.85}
+.card.flip{animation:flip .55s ease-out}
+@keyframes flip{from{transform:rotateY(90deg)}to{transform:rotateY(0)}}
+@media(prefers-reduced-motion:reduce){.card.flip{animation:none}}
+.slot{width:44px;height:128px;border-radius:12px;border:2px dashed #b9ae9b;padding:0;font-size:24px;color:#8a7f6c}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<a class="back" href="./">‹ Zurück</a>
+<h1>Openster Spiel</h1>
+
+<section id="setup">
+<h2>Mitspielende</h2>
+<div id="names"><input placeholder="Name 1"><input placeholder="Name 2"></div>
+<button id="more">+ Person</button>
+<h2>Woher kommen die Songs?</h2>
+<div class="chips" id="src"></div>
+<div id="listBox">
+<h2>Zeitraum</h2><div class="chips" id="dec"></div>
+<h2>Genres (keins gewählt = alle)</h2><div class="chips" id="gen"></div>
+<h2>Schwierigkeit</h2><div class="chips" id="lvl"></div>
+</div>
+<div id="plBox" hidden><h2>Deine Playlists</h2><div class="chips" id="pl"></div></div>
+<h2>Abspielen auf</h2>
+<select id="dev" aria-label="Abspielen auf"><option value="">Dieses Gerät</option></select>
+<button class="main" id="start">Spiel starten</button>
+<button class="link" id="resume" hidden>Letztes Spiel fortsetzen</button>
+</section>
+
+<section id="game" hidden>
+<div id="scores"></div>
+<h2 id="who"></h2>
+<div id="line"></div>
+<div id="controls"></div>
+<button class="link" id="quit">Spiel beenden</button>
+</section>
+<div id="msg" role="status"></div>
+<button id="open" hidden>Spotify öffnen</button>
+
+<script src="songs.js?v=5"></script>
+<script>
+const $=id=>document.getElementById(id);
+const say=t=>$('msg').textContent=t.replace(/Load failed|Failed to fetch/,'Keine Verbindung. Versuch es nochmal.');
+const GOAL=10;
+const norm=s=>{
+  const plain=x=>x.toLowerCase().replace(/(?<=[a-z])!(?=[a-z])/g,'i').replace(/\$(?=[a-z])/g,'s').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,'and').replace(/[^a-z0-9]/g,'');
+  return plain(s.replace(/\s*[([].*?[)\]]/g,'').replace(/\s+-\s.*$/,''))||plain(s)||s;
+};
+const key=s=>norm(s.artist)+'|'+norm(s.title);
+const pickOne=a=>a[Math.random()*a.length|0];
+
+// eigene Songliste einlesen
+const all=[],genres=[],LANGS=['Französisch','Italienisch','Spanisch','Niederländisch'],OTHER='Andere Sprachen',GERMAN=['Deutsch Pop & Rock','Deutschrap','Deutsche Schlager'];
+{
+  const seen=new Map();let genre;
+  for(const line of SONGS.trim().split('\n')){
+    if(line[0]=='#'){genres.push(genre=line.slice(1));continue}
+    const [artist,...songs]=line.split('|');
+    for(const x of songs){
+      const yy=+x.slice(0,2),s={artist,title:x.slice(4),year:yy<30?2000+yy:1900+yy,level:x[2]-1,genres:[genre]};
+      const first=seen.get(key(s));
+      if(first)first.genres.push(genre);else{seen.set(key(s),s);all.push(s)}
+    }
+  }
+}
+
+function chip(box,name,on,click){
+  const b=document.createElement('button');
+  b.textContent=name;b.setAttribute('aria-pressed',on);b.onclick=()=>click(b);
+  $(box).append(b);return b;
+}
+const toggle=b=>b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!='true');
+const single=b=>{for(const x of b.parentNode.children)x.setAttribute('aria-pressed',x==b)};
+const chosen=box=>[...$(box).children].filter(b=>b.getAttribute('aria-pressed')=='true').map(b=>b.textContent);
+
+const DECADES={'50er':1950,'60er':1960,'70er':1970,'80er':1980,'90er':1990,'2000er':2000,'2010er':2010,'2020er':2020};
+for(const d in DECADES)chip('dec',d,true,toggle);
+for(const g of [...genres.filter(g=>!LANGS.includes(g)),OTHER])chip('gen',g,false,toggle);
+for(const l of ['Leicht','Mittel','Schwer'])chip('lvl',l,l=='Mittel',single);
+const SRC=['Openster-Songliste','Meine Playlists'];
+for(const x of SRC)chip('src',x,x==SRC[0],b=>{
+  single(b);$('listBox').hidden=x!=SRC[0];$('plBox').hidden=x!=SRC[1];
+  if(x==SRC[1])loadPlaylists();
+});
+$('more').onclick=()=>{
+  const n=$('names').children.length;if(n>=8)return;
+  const i=document.createElement('input');i.placeholder='Name '+(n+1);$('names').append(i);
+};
+
+// ---------- Spotify ----------
+async function token(){
+  if(!localStorage.refresh)throw Error('Verbinde dich zuerst auf der Openster-Startseite mit Spotify.');
+  if(Date.now()<+localStorage.until)return;
+  const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',body:new URLSearchParams({client_id:localStorage.cid,grant_type:'refresh_token',refresh_token:localStorage.refresh})});
+  if(!r.ok)throw Error('Anmeldung abgelaufen. Öffne die Startseite und melde dich neu an.');
+  const d=await r.json();
+  localStorage.access=d.access_token;
+  localStorage.until=Date.now()+(d.expires_in-60)*1000;
+  if(d.refresh_token)localStorage.refresh=d.refresh_token;
+}
+async function api(path,method='GET',body){
+  await token();
+  const r=await fetch('https://api.spotify.com/v1/'+path,{method,headers:{Authorization:'Bearer '+localStorage.access},body:body&&JSON.stringify(body)});
+  if(r.status==429)throw Object.assign(Error('Spotify bremst gerade. Versuch es später nochmal.'),{status:429});
+  if(!r.ok)throw Object.assign(Error('Spotify-Fehler '+r.status),{status:r.status});
+  return method=='GET'&&r.status!=204?r.json():null;
+}
+
+async function loadDevices(){
+  try{
+    const list=(await api('me/player/devices')).devices.filter(d=>d.id);
+    const sel=$('dev'),want=localStorage.gameDevice;
+    const best=list.find(d=>d.id==want)||list.find(d=>d.type=='Tablet')||list.find(d=>d.is_active)||list[0];
+    sel.replaceChildren(...(list.length?list.map(d=>new Option(d.name,d.id)):[new Option('Kein Gerät gefunden','')]));
+    if(best)sel.value=best.id;
+    $('open').hidden=!!list.length;
+  }catch(e){say(e.message)}
+}
+$('dev').onchange=()=>localStorage.gameDevice=$('dev').value;
+$('open').onclick=()=>location.href='spotify:';
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&localStorage.refresh)setTimeout(loadDevices,800)});
+
+let playing=false;
+async function play(uri){
+  if(!$('dev').value)await loadDevices();
+  const id=$('dev').value;
+  try{
+    if(!id)throw Object.assign(Error(),{status:404});
+    await api('me/player/play?device_id='+id,'PUT',uri?{uris:[uri]}:undefined);
+    playing=true;$('open').hidden=true;say('');
+  }catch(e){
+    if(e.status!=404)throw e;
+    $('open').hidden=false;
+    throw Error('Spotify ist nicht bereit. Tippe auf „Spotify öffnen“, komm zurück und versuch es nochmal.');
+  }
+}
+async function pause(){
+  if(!playing)return;
+  playing=false;
+  await api('me/player/pause?device_id='+$('dev').value,'PUT').catch(()=>{});
+}
+
+// passende Originalversion eines Listensongs suchen
+const BAD=/\b(live|remix|karaoke|instrumental|acoustic|akustik|sped up|tribute|cover)\b/i;
+async function find(s){
+  const q=x=>x.replace(/["?:]/g,' ').trim(),artist=norm(s.artist.split(/ & | \+ /)[0]),title=norm(s.title);
+  for(const query of [`track:${q(s.title)} artist:${q(s.artist)}`,`${q(s.artist)} ${q(s.title)}`]){
+    const d=await api('search?type=track&limit=10&q='+encodeURIComponent(query));
+    const hits=(d.tracks?.items||[]).filter(t=>t&&
+      t.artists.some(a=>norm(a.name).includes(artist)||artist.includes(norm(a.name)))&&
+      (norm(t.name).startsWith(title)||title.startsWith(norm(t.name)))&&
+      !BAD.test(t.name.toLowerCase().replace(s.title.toLowerCase(),'')));
+    const hit=hits.find(t=>norm(t.name)==title)||hits[0];
+    if(hit)return hit.uri;
+  }
+}
+
+// ---------- eigene Playlists ----------
+const loaded=new Map(),picked=new Set();let listed=false;
+async function loadPlaylists(){
+  if(listed)return;listed=true;
+  try{
+    const me=(await api('me')).id;
+    for(let offset=0;;offset+=50){
+      const d=await api(`me/playlists?limit=50&offset=${offset}`);
+      for(const l of d.items.filter(x=>x&&(x.owner.id==me||x.collaborative)))chip('pl',l.name,false,async b=>{
+        if(picked.delete(l.id))return toggle(b);
+        b.disabled=true;
+        try{if(!loaded.has(l.id))loaded.set(l.id,await tracks(l.id));picked.add(l.id);toggle(b);say('')}
+        catch(e){say(e.message)}
+        b.disabled=false;
+      });
+      if(!d.next)break;
+    }
+  }catch(e){listed=false;say(e.message)}
+}
+async function tracks(id){
+  const songs=[],mine=JSON.parse(localStorage.mixyears||'{}');
+  for(let offset=0;;offset+=50){
+    const d=await api(`playlists/${id}/items?limit=50&offset=${offset}`);
+    for(const x of d.items||[]){
+      const t=x.item||x.track;
+      if(!t||t.type!='track'||x.is_local||!t.uri)continue;
+      // frühestes bekanntes Jahr: Spotify, Mix-Liste oder eigene Songliste
+      const known=all.find(s=>key(s)==norm(t.artists[0].name)+'|'+norm(t.name));
+      const year=Math.min(parseInt(t.album?.release_date)||9999,mine[t.id]||9999,known?.year||9999);
+      if(year<9999)songs.push({artist:t.artists.map(a=>a.name).join(', '),title:t.name.replace(/\s+-\s.*(remaster|version|edit|mix|mono|stereo).*$/i,''),year,uri:t.uri});
+    }
+    if(!d.next)return songs;
+  }
+}
+
+// ---------- Spiel ----------
+let G;
+const save=()=>localStorage.game=JSON.stringify(G);
+const MIX=[[.8,.2,0],[.3,.5,.2],[0,.2,.8]],WEIGHT={1950:.4,1960:.7};
+
+// nächsten Song ziehen (jeder kommt pro Spiel nur einmal)
+function draw(){
+  const used=new Set(G.used);
+  let pool=(G.deck||all).filter(s=>!used.has(key(s)));
+  if(!G.deck){
+    const {decs,gens,level,langs}=G.filter;
+    pool=pool.filter(s=>decs.includes(s.year-s.year%10)&&MIX[level][s.level]&&(gens.length
+      ?gens.some(g=>g==OTHER?s.genres.some(x=>langs.includes(x)):s.genres.includes(g)):true));
+    if(!gens.length&&Math.random()>=.1){const rest=pool.filter(s=>!s.genres.some(g=>GERMAN.includes(g)));if(rest.length)pool=rest}
+    // erst Jahrzehnt, dann Schwierigkeit auslosen
+    const roll=(items,weight)=>{let r=Math.random()*items.reduce((n,x)=>n+weight(x),0);return items.find(x=>(r-=weight(x))<0)??items[0]};
+    if(pool.length){
+      const d=roll([...new Set(pool.map(s=>s.year-s.year%10))],d=>WEIGHT[d]||1);
+      pool=pool.filter(s=>s.year-s.year%10==d);
+      const l=roll([...new Set(pool.map(s=>s.level))],l=>MIX[level][l]);
+      pool=pool.filter(s=>s.level==l);
+    }
+  }
+  const s=pickOne(pool);
+  if(s)G.used.push(key(s));
+  return s;
+}
+
+$('start').onclick=()=>{
+  const names=[...$('names').children].map((i,n)=>i.value.trim()||'Person '+(n+1));
+  const own=chosen('src')[0]==SRC[1];
+  const filter={decs:chosen('dec').map(d=>DECADES[d]),gens:chosen('gen'),level:['Leicht','Mittel','Schwer'].indexOf(chosen('lvl')[0]),langs:LANGS};
+  if(!localStorage.refresh)return say('Verbinde dich zuerst auf der Openster-Startseite mit Spotify.');
+  if(own&&!picked.size)return say('Wähle mindestens eine Playlist.');
+  if(!own&&!filter.decs.length)return say('Wähle mindestens ein Jahrzehnt.');
+  let deck;
+  if(own)deck=[...new Map([...picked].flatMap(id=>loaded.get(id)).map(s=>[key(s),s])).values()];
+  G={players:names.map(name=>({name,cards:[]})),turn:0,phase:'ready',used:[],filter,deck,song:null,slot:null};
+  // jede Person bekommt eine offene Startkarte
+  for(const p of G.players){const s=draw();if(!s)return say('Nicht genug Songs. Wähle mehr aus.');p.cards.push(s)}
+  say('');save();render();
+};
+$('resume').onclick=()=>{G=JSON.parse(localStorage.game);render()};
+$('quit').onclick=async()=>{
+  if(G.phase!='won'&&!confirm('Spiel beenden?'))return;
+  await pause();delete localStorage.game;G=null;
+  $('game').hidden=true;$('setup').hidden=false;$('resume').hidden=true;say('');
+};
+
+let busy=false;
+// Song ziehen und abspielen; nicht gefundene werden übersprungen
+async function next(){
+  if(busy)return;busy=true;say('Song wird geladen …');
+  try{
+    for(let tries=0;tries<8;tries++){
+      const s=G.song||draw();
+      if(!s){say('Keine Songs mehr übrig.');break}
+      G.song=s;
+      if(!s.uri)s.uri=await find(s);
+      if(!s.uri){G.song=null;continue}
+      await play(s.uri);
+      G.phase='guess';break;
+    }
+  }catch(e){
+    if(G.song&&!G.song.uri){G.used.pop();G.song=null}
+    say(e.status==429&&!G.deck?'Spotify bremst die Suche. Nimm stattdessen „Meine Playlists“ als Quelle oder warte.':e.message);
+  }
+  busy=false;save();render(true);
+}
+
+const fits=(cards,i,y)=>(i==0||cards[i-1].year<=y)&&(i==cards.length||y<=cards[i].year);
+
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function card(s,cls){
+  const c=el('div','card '+(cls||''));
+  c.append(el('span','',s.artist),el('b','',s.year),el('i','',s.title));
+  return c;
+}
+function button(text,cls,click){const b=el('button',cls,text);b.onclick=click;$('controls').append(b);return b}
+
+function render(keepMsg){
+  if(!keepMsg)say('');
+  $('setup').hidden=true;$('game').hidden=false;
+  const p=G.players[G.turn];
+  $('scores').replaceChildren(...G.players.map((x,i)=>el('span',i==G.turn?'now':'',`${x.name} ${x.cards.length}/${GOAL}`)));
+  $('controls').textContent='';$('line').textContent='';
+  $('who').textContent={ready:`${p.name} ist dran`,guess:`${p.name}: Wo gehört der Song hin?`,shown:G.right?'Richtig! Die Karte bleibt.':'Leider falsch.',won:`${p.name} gewinnt! 🎉`}[G.phase];
+
+  const items=p.cards.map(s=>card(s));
+  if(G.phase=='guess'){
+    for(let i=0;i<=p.cards.length;i++){
+      if(G.slot==i)$('line').append(el('div','card hidden','?'));
+      else{
+        const b=el('button','slot','+');
+        b.setAttribute('aria-label',i==0?'Ganz an den Anfang':'Nach '+p.cards[i-1].year);
+        b.onclick=()=>{G.slot=i;save();render()};
+        $('line').append(b);
+      }
+      if(items[i])$('line').append(items[i]);
+    }
+  }else{
+    // nach dem Umdrehen liegt eine falsche Karte sichtbar an der gewählten Stelle
+    if(G.phase=='shown'){
+      if(G.right)items[G.slot].classList.add('good','flip');
+      else items.splice(G.slot,0,card(G.song,'bad flip'));
+    }
+    $('line').append(...items);
+  }
+
+  if(G.phase=='ready')button('Song abspielen','main',next);
+  if(G.phase=='guess'){
+    const b=button('Umdrehen','main',()=>{
+      const y=G.song.year;
+      G.right=fits(p.cards,G.slot,y);
+      if(G.right)p.cards.splice(G.slot,0,G.song);
+      G.phase=G.right&&p.cards.length>=GOAL?'won':'shown';
+      if(G.phase=='won')pause();
+      save();render();
+    });
+    b.disabled=G.slot==null;b.style.opacity=b.disabled?.45:1;
+    const row=el('div','chips');row.style.marginTop='14px';$('controls').append(row);
+    const small=(text,click)=>{const x=el('button','',text);x.onclick=click;row.append(x)};
+    small(playing?'Pause':'Weiterspielen',async()=>{try{playing?await pause():await play();render()}catch(e){say(e.message)}});
+    small('Von vorn',()=>play(G.song.uri).then(()=>render()).catch(e=>say(e.message)));
+    small('Anderer Song',()=>{G.song=null;G.slot=null;next()});
+  }
+  if(G.phase=='shown')button('Weiter','main',async()=>{
+    await pause();
+    G.turn=(G.turn+1)%G.players.length;G.phase='ready';G.song=null;G.slot=null;save();render();
+  });
+  $('quit').textContent=G.phase=='won'?'Neues Spiel':'Spiel beenden';
+}
+
+$('resume').hidden=!localStorage.game;
+if(localStorage.refresh)loadDevices();else say('Verbinde dich zuerst auf der Openster-Startseite mit Spotify.');
+</script>
+</body>
+</html>

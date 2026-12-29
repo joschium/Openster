@@ -39,6 +39,7 @@ main{box-sizing:border-box;padding-top:calc(72px + env(safe-area-inset-top))!imp
 #reader{opacity:0;transition:opacity .25s}
 #reader.ready{opacity:1}
 #cardsLink{position:fixed;right:12px;top:calc(28px + env(safe-area-inset-top));color:var(--fg);opacity:.75;font-size:14px;text-decoration:none}
+#gameLink{position:fixed;left:12px;top:calc(28px + env(safe-area-inset-top));color:var(--fg);opacity:.75;font-size:14px;text-decoration:none}
 #setup{text-align:left}
 #setup a{color:var(--hot)}
 button{background:#1f1d1b;color:#f4efe6;border-radius:14px;font-weight:600}
@@ -57,6 +58,7 @@ input{border:1px solid #cfc6b6;background:#fff;color:#1f1d1b;border-radius:12px}
 <body>
 <main>
 <a id="cardsLink" href="karten.html">Karten erstellen</a>
+<a id="gameLink" href="spiel.html" hidden>Digital spielen</a>
 <p id="msg" role="status"></p>
 
 <section id="setup" hidden>
@@ -270,6 +272,8 @@ $('disc').onclick=async()=>{
 
 $('toggle').onclick=()=>api((playing?'/pause':'/play')+'?device_id='+device,'PUT').then(()=>setPlaying(!playing)).catch(e=>say(e.message));
 
+// digitales Spiel nur auf dem iPad anbieten
+$('gameLink').hidden=!(/iPad/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 $('home').hidden=!(/iPhone|iPad|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1&&!navigator.standalone);
 
 let idle;
