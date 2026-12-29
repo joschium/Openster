@@ -7,8 +7,8 @@
 <style>
 body{box-sizing:border-box;margin:0 auto;max-width:1100px;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:calc(16px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));background:#f4efe6;color:#1f1d1b;font:17px/1.45 -apple-system,system-ui,sans-serif;text-align:center}
 a{color:inherit}.back{align-self:flex-start;font-size:15px}
-h1{margin:8px 0;font-size:30px}h2{font-size:16px;margin:22px 0 8px}
-.playing h1,.playing .back{display:none}
+h2{font-size:16px;margin:22px 0 8px}
+.playing .back{display:none}
 .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 button{font:inherit;border:1.5px solid #1f1d1b;background:transparent;color:inherit;border-radius:99px;padding:8px 15px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 button[aria-pressed=true]{background:#1f1d1b;color:#f4efe6}
@@ -42,7 +42,6 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 </head>
 <body>
 <a class="back" href="./">‹ Zurück</a>
-<h1>Openster Spiel</h1>
 
 <section id="setup">
 <h2>Mitspielende</h2>
@@ -260,7 +259,7 @@ async function api(path,method='GET',body){
 // Auswahlliste: „Dieses iPad“ ist Standard, dazu die anderen Geräte
 async function loadDevices(){
   try{
-    const list=(await api('me/player/devices')).devices.filter(d=>d.id&&!(d.type=='Tablet'&&(!localStorage.pad||d.name==localStorage.pad)));
+    const list=(await api('me/player/devices')).devices.filter(d=>d.id&&!(isPad(d)&&(!localStorage.pad||d.name==localStorage.pad)));
     const sel=$('dev'),chosen=sel.value,name=sel.selectedOptions[0]?.text;
     sel.replaceChildren(new Option('Dieses iPad',''),...list.map(d=>new Option(d.name,d.id)));
     if(chosen&&!list.some(d=>d.id==chosen))sel.add(new Option(name,chosen));
@@ -276,25 +275,42 @@ document.addEventListener('visibilitychange',()=>{
   setTimeout(()=>{if(waiting){waiting=false;next()}else loadDevices()},1200);
 });
 
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const isPad=d=>d.type=='Tablet'||/ipad/i.test(d.name);
+let seen='';
+// das iPad taucht nach dem Öffnen von Spotify oft erst nach ein paar Sekunden auf
 async function ownDevice(){
-  const tablets=(await api('me/player/devices')).devices.filter(d=>d.id&&d.type=='Tablet');
-  const d=tablets.find(x=>x.name==localStorage.pad)||tablets.find(x=>x.is_active)||tablets[0];
-  if(!d)return localStorage.padId;
-  localStorage.pad=d.name;
-  return localStorage.padId=d.id;
+  for(let n=0;n<3;n++){
+    if(n)await wait(1500);
+    const list=(await api('me/player/devices')).devices.filter(d=>d.id);
+    seen=list.map(d=>`${d.name} (${d.type})`).join(', ')||'keine Geräte';
+    const tablets=list.filter(isPad),d=tablets.find(x=>x.name==localStorage.pad)||tablets.find(x=>x.is_active)||tablets[0];
+    if(d){localStorage.pad=d.name;return localStorage.padId=d.id}
+  }
+  return localStorage.padId;
 }
+const HELP='Tippe auf „Spotify öffnen“, spiel dort kurz irgendeinen Song an und komm zurück.';
+function needSpotify(text){waiting=true;$('open').hidden=false;return text+' '+HELP}
 async function play(uri){
-  const chosen=$('dev').value,id=chosen||(uri?await ownDevice():device);
+  const chosen=$('dev').value;
+  seen='';
+  const id=chosen||(uri?await ownDevice():device);
   try{
     if(!id)throw Object.assign(Error(),{status:404});
     await api('me/player/play?device_id='+id,'PUT',uri?{uris:[uri]}:undefined);
-    device=id;playing=true;waiting=false;$('open').hidden=true;say('');
   }catch(e){
     if(e.status!=404)throw e;
     if(chosen)throw Error('Das gewählte Gerät ist nicht erreichbar. Wähle ein anderes.');
-    waiting=true;$('open').hidden=false;
-    throw Error('Spotify auf dem iPad ist nicht bereit. Tippe auf „Spotify öffnen“ und komm dann zurück.');
+    throw Error(needSpotify('Das iPad ist für Spotify gerade nicht erreichbar'+(seen?' (gemeldet: '+seen+').':'.')));
   }
+  device=id;playing=true;waiting=false;$('open').hidden=true;say('');
+  // Spotify nimmt den Befehl manchmal an, ohne dass etwas läuft
+  if(!uri)return;
+  await wait(1500);
+  const now=await api('me/player').catch(()=>undefined);
+  if(now===undefined||now?.is_playing&&now.device?.id==id)return;
+  playing=false;
+  say(needSpotify('Spotify hat den Song nicht gestartet.'));
 }
 async function pause(){
   if(!playing)return;
@@ -398,7 +414,7 @@ async function next(){
       game.song=s;
     }
     if(!game.song)say('Keine Songs mehr übrig.');
-    else{await play(game.song.uri);game.phase='guess';prepare()}
+    else{game.phase=game.phase=='ready'?'guess':game.phase;try{await play(game.song.uri);prepare()}catch(e){game.phase='ready';throw e}}
   }catch(e){say(e.message)}
   busy=false;
   if(G==game){save();render(true)}
