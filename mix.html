@@ -31,6 +31,7 @@ a.zurueck+h1{margin-top:28px}
   #left{grid-column:1}#right{grid-column:2}
 }
 </style>
+<style>#gen #own{background:#e1e5e2;border-color:#9aa8a1;color:#33453e}#gen #own[aria-pressed=true]{background:#56695f;border-color:#56695f;color:#f4efe6}</style>
 <link rel="stylesheet" href="dunkel.css" media="screen and (prefers-color-scheme:dark)">
 <script src="dunkel.js"></script>
 </head>
@@ -108,6 +109,7 @@ chips('dec',Object.keys(DECADES),[]);
 const OWN='Eigene Playlists',OTHER='Andere Sprachen',LANGS=['Französisch','Italienisch','Spanisch','Niederländisch'];
 chips('gen',[...genres.filter(g=>!LANGS.includes(g)),OTHER,OWN],[]);
 chips('lang',LANGS,LANGS);
+$('gen').lastElementChild.id='own'; // eigene Playlists sind kein Genre und sehen etwas anders aus
 { // „Andere Sprachen“ klappt die Sprachauswahl auf
   const b=[...$('gen').children].find(b=>b.textContent==OTHER),toggle=b.onclick;
   b.onclick=()=>{toggle();$('langBox').hidden=b.getAttribute('aria-pressed')!='true'};
