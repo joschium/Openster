@@ -57,6 +57,7 @@ button{background:#1f1d1b;color:#fff;font-weight:700}
 .card.warn b{font-size:20pt}
 .card .sug{flex-wrap:wrap;justify-content:center;gap:3px;max-width:100%}
 .card .sug small.ok{font-size:11px;padding:3px 5px}
+#dgbox p,#dgbox li{font-size:15px}
 </style>
 </head>
 <body>
@@ -72,14 +73,21 @@ button{background:#1f1d1b;color:#fff;font-weight:700}
 </details>
 <details id="setbox" hidden><summary>Gespeicherte Karten</summary><div id="sets"></div></details>
 <details id="dgbox">
-<summary><span>Jahreszahlen prüfen (empfohlen)<small id="dgstate"></small></span></summary>
-<p>Spotify zeigt bei Best-ofs oder Remasters oft ein zu spätes Jahr. <b>Ohne Token</b> prüft die App nur mit Wikidata, das viele Songs nicht kennt. <b>Mit Token</b> fragt sie zusätzlich die Musikdatenbank Discogs (und ersatzweise MusicBrainz).</p>
-<p>Der Token ist eine Art Passwort, nicht weitergeben:</p>
-<ol><li>Konto auf discogs.com anlegen</li><li><a href="https://www.discogs.com/settings/developers" target="_blank">Einstellungen</a> öffnen, „Generate new token“ antippen</li><li>Token hier einfügen</li></ol>
+<summary><span>Jahreszahlen prüfen<small id="dgstate"></small></span></summary>
+<p>Spotify nennt manchmal ein zu spätes Jahr, z. B. bei Best-of-Alben. Zum Nachprüfen gibt es zwei Wege:</p>
+<p><b>Wikidata</b><br>Geht sofort, findet aber nur manche Songs.</p>
+<p><b>Zusätzlich Discogs</b><br>Findet deutlich mehr. Dafür einmal einrichten:</p>
+<ol><li>Auf discogs.com kostenlos registrieren</li><li><a href="https://www.discogs.com/settings/developers" target="_blank">Diese Seite</a> öffnen und „Generate new token“ antippen</li><li>Die angezeigte Zeichenfolge (den „Token“) unten einfügen</li></ol>
+<p>Der Token ist wie ein Passwort: nicht weitergeben.</p>
 <input id="dg" placeholder="Discogs-Token (leer = nur Wikidata)" aria-label="Discogs-Token">
 <button id="recheck">Jahreszahlen jetzt prüfen</button>
 </details>
 <p id="msg" role="status"></p>
+<div id="choice" hidden>
+<p><b>Jahreszahlen prüfen?</b></p>
+<button id="onlywd">Nur mit Wikidata</button>
+<button id="withdg">Mit Wikidata und Discogs</button>
+</div>
 <button id="stop" hidden>Prüfung abbrechen</button>
 <p id="hint" hidden><b>Vorschau der Rückseiten.</b> Die QR-Codes kommen im PDF auf die andere Seite jeder Karte. Interpret, Titel und Jahr kannst du antippen und ändern.</p>
 </div>
@@ -194,6 +202,7 @@ let saved=null,listName='';
 const sets=()=>{try{return JSON.parse(localStorage.sets||'[]')}catch(e){return []}};
 
 function render(cards){
+  $('choice').hidden=true;
   footSay('');
   run++;
   $('stop').hidden=true;
@@ -271,6 +280,7 @@ async function check(){
   const me=++run,cards=[...document.querySelectorAll('.back .card')].filter(c=>!c.dataset.edited),total=cards.length;
   if(!total)return;
   stopped=false;
+  $('choice').hidden=true;
   $('stop').hidden=false;
   const alive=()=>!stopped&&me==run;
   let done=0,open=0,wdDone=0,next=0;
@@ -366,7 +376,8 @@ async function build(id,isAlbum){
       .replace(/\s+(-\s+)?(feat\.|ft\.|featuring)\s.*$/i,'')
   }))).map((x,i)=>({...x,t:songs[i]}));
   say(`${songs.length} Karten fertig.`);
-  await check();
+  if(localStorage.discogs||localStorage.wd)await check();
+  else $('choice').hidden=false;
 }
 
 async function start(){
@@ -386,6 +397,14 @@ async function start(){
 }
 
 $('go').onclick=start;
+$('onlywd').onclick=()=>{localStorage.wd=1;dgState();check()};
+$('withdg').onclick=()=>{
+  if(localStorage.discogs)return check();
+  $('dgbox').open=true;
+  $('dg').focus({preventScroll:true});
+  $('dgbox').scrollIntoView({behavior:'smooth'});
+  say('Füge zuerst deinen Token ein und tippe dann auf „Jahreszahlen jetzt prüfen“.');
+};
 $('recheck').onclick=()=>{
   if(!document.querySelector('.back .card'))return say('Wähle zuerst eine Playlist oder gespeicherte Karten.');
   check();
@@ -483,7 +502,7 @@ let used=false,stopped=false;
 $('stop').onclick=()=>{stopped=true;$('stop').hidden=true;say('Wird abgebrochen …')};
 $('link').onfocus=()=>{if(used){$('link').value='';used=false;say('')}};
 $('dg').value=localStorage.discogs||'';
-const dgState=()=>$('dgstate').textContent=localStorage.discogs?'Mit Discogs ✓':'Nur Wikidata · antippen für mehr Treffer';
+const dgState=()=>$('dgstate').textContent=localStorage.discogs?'Discogs eingerichtet ✓':localStorage.wd?'Wikidata eingerichtet ✓ · antippen für Discogs':'Antippen für Infos und Discogs-Einrichtung';
 dgState();
 $('dg').oninput=()=>{localStorage.discogs=$('dg').value.trim();dgState()};
 </script>
