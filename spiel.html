@@ -5,29 +5,38 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Openster Spiel</title>
 <style>
-body{margin:0 auto;max-width:900px;padding:calc(20px + env(safe-area-inset-top)) 20px 60px;background:#f4efe6;color:#1f1d1b;font:17px/1.45 -apple-system,system-ui,sans-serif;text-align:center}
-a{color:inherit}.back{float:left;font-size:15px}
-h1{clear:both;margin:8px 0;font-size:30px}h2{font-size:16px;margin:22px 0 8px}
+body{box-sizing:border-box;margin:0 auto;max-width:1100px;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:calc(16px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));background:#f4efe6;color:#1f1d1b;font:17px/1.45 -apple-system,system-ui,sans-serif;text-align:center}
+a{color:inherit}.back{align-self:flex-start;font-size:15px}
+h1{margin:8px 0;font-size:30px}h2{font-size:16px;margin:22px 0 8px}
+.playing h1,.playing .back{display:none}
 .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 button{font:inherit;border:1.5px solid #1f1d1b;background:transparent;color:inherit;border-radius:99px;padding:8px 15px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 button[aria-pressed=true]{background:#1f1d1b;color:#f4efe6}
-button.main{display:block;width:100%;max-width:420px;margin:22px auto 0;padding:14px;background:#d9a54c;border-color:#d9a54c;font-weight:600}
-button.link{border:0;text-decoration:underline;color:#6d675e;font-size:14px;margin-top:26px}
+button.main{display:block;width:100%;max-width:420px;margin:18px auto 0;padding:14px;background:#d9a54c;border-color:#d9a54c;font-weight:600}
+button.link{border:0;text-decoration:underline;color:#6d675e;font-size:14px;margin-top:18px}
 input,select{font:inherit;padding:11px;border:1.5px solid #1f1d1b;border-radius:12px;background:transparent;color:inherit}
-input{display:block;box-sizing:border-box;width:100%;max-width:420px;margin:8px auto}
-#msg{min-height:1.5em;margin:12px 0}
-#scores{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;font-size:14px}
-#scores span{padding:4px 12px;border-radius:99px;border:1px solid #cfc6b6}
-#scores .now{background:#1f1d1b;color:#f4efe6;border-color:#1f1d1b}
-#line{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin:18px 0}
-.card{box-sizing:border-box;width:128px;height:128px;border-radius:14px;background:#fff;box-shadow:0 4px 14px rgba(31,29,27,.14);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px;font-size:12px;line-height:1.3;overflow:hidden;overflow-wrap:anywhere}
-.card b{font-size:30px;line-height:1.15}.card i{color:#6d675e}
-.card.hidden{background:repeating-radial-gradient(circle,#111 0 3px,#333 4px 5px);color:#d9a54c;font-size:44px}
-.card.good{box-shadow:0 0 0 4px #4d8b55}.card.bad{box-shadow:0 0 0 4px #b4483a;opacity:.85}
+#names input{display:block;box-sizing:border-box;width:100%;max-width:420px;margin:8px auto}
+.hint{color:#6d675e;font-size:14px;margin:10px 0}
+label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height:18px;vertical-align:-3px}
+#msg{min-height:1.5em;margin:10px 0}
+#open{align-self:center}
+#game:not([hidden]){flex:1;display:flex;flex-direction:column}
+#others{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:center}
+.row strong{margin-right:6px;font-weight:600}
+.mini{padding:2px 7px;border-radius:7px;background:#fff;box-shadow:0 1px 4px rgba(31,29,27,.12);font-size:13px}
+#me{margin-top:auto;padding-top:24px}
+#who{font-size:22px;margin:0}
+#line{--s:190px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin:18px 0 6px}
+.card{box-sizing:border-box;width:var(--s);height:var(--s);border-radius:18px;background:#fff;box-shadow:0 4px 14px rgba(31,29,27,.14);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;font-size:calc(var(--s)*.09);line-height:1.3;overflow:hidden;overflow-wrap:anywhere}
+.card b{font-size:calc(var(--s)*.24);line-height:1.2}.card i{color:#6d675e}
+.card.hidden{background:repeating-radial-gradient(circle,#111 0 3px,#333 4px 5px);color:#d9a54c;font-size:calc(var(--s)*.34)}
+.card.good{box-shadow:0 0 0 5px #4d8b55}.card.bad{box-shadow:0 0 0 5px #b4483a;opacity:.85}
 .card.flip{animation:flip .55s ease-out}
 @keyframes flip{from{transform:rotateY(90deg)}to{transform:rotateY(0)}}
 @media(prefers-reduced-motion:reduce){.card.flip{animation:none}}
-.slot{width:44px;height:128px;border-radius:12px;border:2px dashed #b9ae9b;padding:0;font-size:24px;color:#8a7f6c}
+.slot{width:56px;height:var(--s);border-radius:14px;border:2px dashed #b9ae9b;padding:0;font-size:30px;color:#8a7f6c}
+#fix{margin-top:14px;font-size:14px;color:#6d675e}#fix input{width:6em;padding:6px 8px;margin:0 6px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -39,75 +48,191 @@ input{display:block;box-sizing:border-box;width:100%;max-width:420px;margin:8px 
 <h2>Mitspielende</h2>
 <div id="names"><input placeholder="Name 1"><input placeholder="Name 2"></div>
 <button id="more">+ Person</button>
-<h2>Woher kommen die Songs?</h2>
-<div class="chips" id="src"></div>
-<div id="listBox">
-<h2>Zeitraum</h2><div class="chips" id="dec"></div>
-<h2>Genres (keins gewählt = alle)</h2><div class="chips" id="gen"></div>
-<h2>Schwierigkeit</h2><div class="chips" id="lvl"></div>
-</div>
-<div id="plBox" hidden><h2>Deine Playlists</h2><div class="chips" id="pl"></div></div>
+<h2>Playlists für dieses Spiel</h2>
+<div class="chips" id="pl"></div>
+<p class="hint">Noch keine passende Playlist? <a href="mix.html">Erstell dir in der App einen Mix</a> mit Jahrzehnten, Genres und Schwierigkeit.</p>
+<label><input type="checkbox" id="strict" checked> Nur Songs mit bestätigtem Jahr</label>
 <h2>Abspielen auf</h2>
-<select id="dev" aria-label="Abspielen auf"><option value="">Dieses Gerät</option></select>
+<select id="dev" aria-label="Abspielen auf"><option value="">Dieses iPad</option></select>
 <button class="main" id="start">Spiel starten</button>
 <button class="link" id="resume" hidden>Letztes Spiel fortsetzen</button>
 </section>
 
 <section id="game" hidden>
-<div id="scores"></div>
+<div id="others"></div>
+<div id="me">
 <h2 id="who"></h2>
 <div id="line"></div>
 <div id="controls"></div>
 <button class="link" id="quit">Spiel beenden</button>
+</div>
 </section>
 <div id="msg" role="status"></div>
 <button id="open" hidden>Spotify öffnen</button>
 
-<script src="songs.js?v=5"></script>
 <script>
 const $=id=>document.getElementById(id);
 const say=t=>$('msg').textContent=t.replace(/Load failed|Failed to fetch/,'Keine Verbindung. Versuch es nochmal.');
 const GOAL=10;
-const norm=s=>{
-  const plain=x=>x.toLowerCase().replace(/(?<=[a-z])!(?=[a-z])/g,'i').replace(/\$(?=[a-z])/g,'s').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,'and').replace(/[^a-z0-9]/g,'');
-  return plain(s.replace(/\s*[([].*?[)\]]/g,'').replace(/\s+-\s.*$/,''))||plain(s)||s;
-};
-const key=s=>norm(s.artist)+'|'+norm(s.title);
 const pickOne=a=>a[Math.random()*a.length|0];
+const stored=(k,d)=>{try{return JSON.parse(localStorage[k]||d)}catch(e){return JSON.parse(d)}};
 
-// eigene Songliste einlesen
-const all=[],genres=[],LANGS=['Französisch','Italienisch','Spanisch','Niederländisch'],OTHER='Andere Sprachen',GERMAN=['Deutsch Pop & Rock','Deutschrap','Deutsche Schlager'];
-{
-  const seen=new Map();let genre;
-  for(const line of SONGS.trim().split('\n')){
-    if(line[0]=='#'){genres.push(genre=line.slice(1));continue}
-    const [artist,...songs]=line.split('|');
-    for(const x of songs){
-      const yy=+x.slice(0,2),s={artist,title:x.slice(4),year:yy<30?2000+yy:1900+yy,level:x[2]-1,genres:[genre]};
-      const first=seen.get(key(s));
-      if(first)first.genres.push(genre);else{seen.set(key(s),s);all.push(s)}
-    }
+// ---------- Jahresprüfung (wie auf der Kartenseite) ----------
+const norm=s=>s.normalize('NFD').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+const clean=s=>s.replace(/\s+-\s.*$/,'').replace(/\s*[([][^)\]]*[)\]]/g,'')||s;
+
+// nur so lange warten, wie das Limit es verlangt
+const last={};
+const gate={};
+function pace(key,alive){
+  return gate[key]=(gate[key]||Promise.resolve()).then(async()=>{
+    for(let w;alive()&&(w=(last[key]||0)-Date.now())>0;)await new Promise(r=>setTimeout(r,Math.min(w,500)));
+    if(!alive())return false;
+    last[key]=Date.now()+1050;
+    return true;
+  });
+}
+
+let wdPause=0;
+async function wdYear(t){
+  if(Date.now()<wdPause)return null;
+  const q=x=>'"'+x.replace(/["\\\n]/g,' ')+'"';
+  const query=`SELECT (MIN(YEAR(?d)) AS ?y) WHERE {
+    SERVICE wikibase:mwapi { bd:serviceParam wikibase:endpoint "www.wikidata.org"; wikibase:api "EntitySearch"; mwapi:search ${q(clean(t.name))}; mwapi:language "en"; mwapi:limit "50". ?item wikibase:apiOutputItem mwapi:item. }
+    ?item wdt:P175 ?artist; (wdt:P361|wdt:P1433|^wdt:P658)?/wdt:P577 ?d.
+    ?artist rdfs:label|skos:altLabel ?name.
+    FILTER(LANG(?name) IN ("en","mul") && LCASE(STR(?name))=LCASE(${q(t.artists[0].name)}))
+  }`;
+  try{
+    const r=await fetch('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(query),{signal:AbortSignal.timeout(8000)});
+    if(r.status==429)wdPause=Date.now()+60000;
+    if(!r.ok)return null;
+    const y=parseInt((await r.json()).results.bindings[0]?.y?.value);
+    return y>1900?y:null;
+  }catch(e){return null}
+}
+
+// Wikipedia: Jahr aus der Infobox des Songs, nur wenn Titel und Interpret passen
+let wpPause=0;
+async function wpGet(params,lang='en'){
+  for(let n=0;n<2;n++){
+    if(wpPause>Date.now())await new Promise(w=>setTimeout(w,wpPause-Date.now()));
+    const r=await fetch(`https://${lang}.wikipedia.org/w/api.php?`+new URLSearchParams({action:'query',format:'json',formatversion:2,origin:'*',...params}),{signal:AbortSignal.timeout(8000)});
+    if(r.status!=429)return r.ok?(await r.json()).query:null;
+    wpPause=Date.now()+5000;
   }
 }
+const wpText=async titles=>(await wpGet({titles:titles.join('|'),redirects:1,prop:'revisions',rvprop:'content',rvslots:'main'}))?.pages?.map(p=>({title:p.title,text:p.revisions?.[0]?.slots.main.content||''}))||[];
+// Felder einer Infobox, auch wenn sie mehrzeilig sind oder am Ende stehen
+const field=(box,name)=>(box.match(new RegExp('\\|[ \\t]*'+name+'[ \\t]*=([\\s\\S]*?)(?=\\n\\s*\\||\\n\\s*\\}\\}|$)','i'))||[])[1]||'';
+const yearIn=x=>+(x.replace(/<!--[\s\S]*?-->|<ref[^>]*\/>|<ref[\s\S]*?<\/ref>/g,'').match(/\b(19|20)\d\d\b/)||[])[0]||null;
 
-function chip(box,name,on,click){
-  const b=document.createElement('button');
-  b.textContent=name;b.setAttribute('aria-pressed',on);b.onclick=()=>click(b);
-  $(box).append(b);return b;
+// deutsche Wikipedia: nur wenn der erste Satz ein Lied dieses Interpreten beschreibt
+async function wpYearDe(t){
+  const name=clean(t.name),title=norm(name),artist=norm(t.artists[0].name);
+  const found=(await wpGet({list:'search',srsearch:name+' '+t.artists[0].name+' Lied',srlimit:8},'de'))?.search||[];
+  const titles=[...new Set([name,...found.map(x=>x.title).filter(x=>norm(x).includes(title))])].slice(0,4);
+  const pages=(await wpGet({titles:titles.join('|'),redirects:1,prop:'extracts|revisions',exintro:1,explaintext:1,exlimit:'max',rvprop:'content',rvslots:'main'},'de'))?.pages||[];
+  const years=[];
+  for(const page of pages){
+    const sentences=(page.extract||'').split(/(?<=\D[.!?])\s+(?=[A-ZÄÖÜ])/),first=sentences[0];
+    if(!/\b(Lied|Song|Single|Popsong|Titel|Schlager)/i.test(first)||!norm(first).includes(artist)||!norm(page.title).includes(title))continue;
+    // Jahr aus Sätzen über die Veröffentlichung und aus dem Infokasten
+    for(const x of sentences)if(/erschien|veröffentlich|aus dem Jahr/i.test(x)){
+      const y=yearIn(x);
+      if(y)years.push(y);
+    }
+    const box=(page.revisions?.[0]?.slots.main.content||'').split(/\{\{\s*Infobox (?=Song|Lied|Single|Musiktitel|Musikalbum)/i)[1];
+    const y=box&&(yearIn(field(box,'Veröffentlichung'))||yearIn(field(box,'Erschienen'))||yearIn(field(box,'Jahr')));
+    if(y)years.push(y);
+  }
+  return years.length?Math.min(...years):null;
 }
-const toggle=b=>b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!='true');
-const single=b=>{for(const x of b.parentNode.children)x.setAttribute('aria-pressed',x==b)};
-const chosen=box=>[...$(box).children].filter(b=>b.getAttribute('aria-pressed')=='true').map(b=>b.textContent);
 
-const DECADES={'50er':1950,'60er':1960,'70er':1970,'80er':1980,'90er':1990,'2000er':2000,'2010er':2010,'2020er':2020};
-for(const d in DECADES)chip('dec',d,true,toggle);
-for(const g of [...genres.filter(g=>!LANGS.includes(g)),OTHER])chip('gen',g,false,toggle);
-for(const l of ['Leicht','Mittel','Schwer'])chip('lvl',l,l=='Mittel',single);
-const SRC=['Openster-Songliste','Meine Playlists'];
-for(const x of SRC)chip('src',x,x==SRC[0],b=>{
-  single(b);$('listBox').hidden=x!=SRC[0];$('plBox').hidden=x!=SRC[1];
-  if(x==SRC[1])loadPlaylists();
-});
+async function wpYear(t){
+  try{
+    const title=norm(clean(t.name)),artist=norm(t.artists[0].name),years=[],albums=[];
+    // erst passende Artikel suchen, dann deren Text laden
+    const found=(await wpGet({list:'search',srsearch:clean(t.name)+' '+t.artists[0].name+' song',srlimit:8}))?.search||[];
+    // den Artikel mit vollem Titel samt Klammer immer direkt mit abrufen
+    const full=t.name.replace(/\s+-\s.*$/,'').replace(/\s*[([](with|feat|from)\b[^)\]]*[)\]]/ig,'');
+    const titles=[...new Set([full,...found.map(x=>x.title).filter(x=>norm(x).includes(title))])].slice(0,4);
+    for(const page of await wpText(titles)){
+      for(const box of page.text.split(/\{\{\s*Infobox (?=song|single)/i).slice(1)){
+        if(!norm(field(box,'artist')).includes(artist))continue;
+        // ohne Veröffentlichungsdatum zählt die Aufnahme
+        const y=yearIn(field(box,'released'))||yearIn(field(box,'recorded'))||yearIn(field(box,'published'));
+        if(y)years.push(y);
+        const al=box.match(/\|\s*(?:from[ _](?:the[ _])?)?album\s*=[^\n]*?\[\[([^\]|#]+)/i);
+        if(al)albums.push(al[1]);
+      }
+    }
+    // Die Single kann nach dem Album erschienen sein
+    if(albums.length)for(const page of await wpText(albums.slice(0,3))){
+      const box=page.text.split(/\{\{\s*Infobox album/i)[1];
+      const y=box&&yearIn(field(box,'released'));
+      if(y)years.push(y);
+    }
+    // nichts Englisches gefunden: deutsche Wikipedia
+    return years.length?Math.min(...years):await wpYearDe(t);
+  }catch(e){return null}
+}
+
+async function dgYear(t,alive){
+  const token=localStorage.discogs;
+  if(!token)return 'kein Token';
+  try{
+   for(const type of ['master','release']){
+    let r;
+    for(let i=0;i<3;i++){
+      if(!await pace('dg',alive))return null;
+      r=await fetch('https://api.discogs.com/database/search?'+new URLSearchParams({type,artist:t.artists[0].name,track:clean(t.name),per_page:50,token}));
+      if(r.status!=429)break;
+      last.dg=Date.now()+20000;
+    }
+    if(!r.ok)return 'Fehler '+r.status;
+    const years=(await r.json()).results.map(x=>parseInt(x.year)).filter(y=>y>1900);
+    if(years.length)return Math.min(...years);
+   }
+   return null;
+  }catch(e){return 'Verbindungsfehler'}
+}
+
+async function mbYear(t,alive){
+  const q=x=>'"'+x.replace(/["\\]/g,' ')+'"',title=clean(t.name);
+  try{
+    if(!await pace('mb',alive))return null;
+    const r=await fetch('https://musicbrainz.org/ws/2/recording?fmt=json&limit=100&query='+encodeURIComponent(`recording:${q(title)} AND artist:${q(t.artists[0].name)}`));
+    if(!r.ok)return 'err';
+    const years=(await r.json()).recordings.filter(x=>x.score>=90&&norm(clean(x.title))==norm(title)).map(x=>parseInt(x['first-release-date'])).filter(y=>y>1900);
+    return years.length?Math.min(...years):null;
+  }catch(e){return 'err'}
+}
+
+const nk=x=>norm(clean(x.replace(/(?<=[a-z])!(?=[a-z])/ig,'i').replace(/\$(?=[a-z])/ig,'s').replace(/&/g,'and')));
+
+// liefert das Jahr und ob es bestätigt ist
+async function checkYear(s){
+  const id=s.uri.split(':')[2],fixed=stored('okyears','{}')[id];
+  if(fixed)return {year:fixed,sure:true};
+  // auf der Kartenseite gespeichert und geändert
+  for(const set of stored('sets','[]'))for(const c of set.cards)
+    if(c.id==id&&!c.mark&&+c.year&&+c.year!=s.spotify)return {year:+c.year,sure:true};
+  // ein früheres Jahr aus dem Mix gilt als Ausgangswert, aber nicht als Bestätigung
+  const year=Math.min(s.spotify,stored('mixyears','{}')[id]||9999);
+  const t={name:s.title,artists:[{name:s.first}]},alive=()=>true;
+  const [wd,wp]=await Promise.all([wdYear(t),wpYear(t)]);
+  let best=wp,dg=null;
+  if(localStorage.discogs&&wp!==year){
+    dg=await dgYear(t,alive);
+    if(typeof dg!='number'){dg=await mbYear(t,alive);if(typeof dg!='number')dg=null}
+    if(dg&&(!wp||wp>dg+5))best=dg;
+  }
+  if(!best&&wd&&wd<=year)best=wd;
+  if(best&&best<year)return {year:best,sure:true};
+  return {year,sure:[wp,wd,dg,best].includes(year)};
+}
+
 $('more').onclick=()=>{
   const n=$('names').children.length;if(n>=8)return;
   const i=document.createElement('input');i.placeholder='Name '+(n+1);$('names').append(i);
@@ -132,158 +257,151 @@ async function api(path,method='GET',body){
   return method=='GET'&&r.status!=204?r.json():null;
 }
 
+// Auswahlliste: „Dieses iPad“ ist Standard, dazu die anderen Geräte
 async function loadDevices(){
   try{
-    const list=(await api('me/player/devices')).devices.filter(d=>d.id);
-    const sel=$('dev'),want=localStorage.gameDevice;
-    const best=list.find(d=>d.id==want)||list.find(d=>d.type=='Tablet')||list.find(d=>d.is_active)||list[0];
-    sel.replaceChildren(...(list.length?list.map(d=>new Option(d.name,d.id)):[new Option('Kein Gerät gefunden','')]));
-    if(best)sel.value=best.id;
-    $('open').hidden=!!list.length;
+    const list=(await api('me/player/devices')).devices.filter(d=>d.id&&!(d.type=='Tablet'&&(!localStorage.pad||d.name==localStorage.pad)));
+    const sel=$('dev'),chosen=sel.value,name=sel.selectedOptions[0]?.text;
+    sel.replaceChildren(new Option('Dieses iPad',''),...list.map(d=>new Option(d.name,d.id)));
+    if(chosen&&!list.some(d=>d.id==chosen))sel.add(new Option(name,chosen));
+    sel.value=chosen;
   }catch(e){say(e.message)}
 }
-$('dev').onchange=()=>localStorage.gameDevice=$('dev').value;
 $('open').onclick=()=>location.href='spotify:';
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&localStorage.refresh)setTimeout(loadDevices,800)});
 
-let playing=false;
+let playing=false,device='',waiting=false;
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden||!localStorage.refresh)return;
+  // nach „Spotify öffnen“ gleich weitermachen
+  setTimeout(()=>{if(waiting){waiting=false;next()}else loadDevices()},1200);
+});
+
+async function ownDevice(){
+  const tablets=(await api('me/player/devices')).devices.filter(d=>d.id&&d.type=='Tablet');
+  const d=tablets.find(x=>x.name==localStorage.pad)||tablets.find(x=>x.is_active)||tablets[0];
+  if(!d)return localStorage.padId;
+  localStorage.pad=d.name;
+  return localStorage.padId=d.id;
+}
 async function play(uri){
-  if(!$('dev').value)await loadDevices();
-  const id=$('dev').value;
+  const chosen=$('dev').value,id=chosen||(uri?await ownDevice():device);
   try{
     if(!id)throw Object.assign(Error(),{status:404});
     await api('me/player/play?device_id='+id,'PUT',uri?{uris:[uri]}:undefined);
-    playing=true;$('open').hidden=true;say('');
+    device=id;playing=true;waiting=false;$('open').hidden=true;say('');
   }catch(e){
     if(e.status!=404)throw e;
-    $('open').hidden=false;
-    throw Error('Spotify ist nicht bereit. Tippe auf „Spotify öffnen“, komm zurück und versuch es nochmal.');
+    if(chosen)throw Error('Das gewählte Gerät ist nicht erreichbar. Wähle ein anderes.');
+    waiting=true;$('open').hidden=false;
+    throw Error('Spotify auf dem iPad ist nicht bereit. Tippe auf „Spotify öffnen“ und komm dann zurück.');
   }
 }
 async function pause(){
   if(!playing)return;
   playing=false;
-  await api('me/player/pause?device_id='+$('dev').value,'PUT').catch(()=>{});
-}
-
-// passende Originalversion eines Listensongs suchen
-const BAD=/\b(live|remix|karaoke|instrumental|acoustic|akustik|sped up|tribute|cover)\b/i;
-async function find(s){
-  const q=x=>x.replace(/["?:]/g,' ').trim(),artist=norm(s.artist.split(/ & | \+ /)[0]),title=norm(s.title);
-  for(const query of [`track:${q(s.title)} artist:${q(s.artist)}`,`${q(s.artist)} ${q(s.title)}`]){
-    const d=await api('search?type=track&limit=10&q='+encodeURIComponent(query));
-    const hits=(d.tracks?.items||[]).filter(t=>t&&
-      t.artists.some(a=>norm(a.name).includes(artist)||artist.includes(norm(a.name)))&&
-      (norm(t.name).startsWith(title)||title.startsWith(norm(t.name)))&&
-      !BAD.test(t.name.toLowerCase().replace(s.title.toLowerCase(),'')));
-    const hit=hits.find(t=>norm(t.name)==title)||hits[0];
-    if(hit)return hit.uri;
-  }
+  await api('me/player/pause?device_id='+device,'PUT').catch(()=>{});
 }
 
 // ---------- eigene Playlists ----------
-const loaded=new Map(),picked=new Set();let listed=false;
+const loaded=new Map(),picked=new Set();
 async function loadPlaylists(){
-  if(listed)return;listed=true;
   try{
     const me=(await api('me')).id;
     for(let offset=0;;offset+=50){
       const d=await api(`me/playlists?limit=50&offset=${offset}`);
-      for(const l of d.items.filter(x=>x&&(x.owner.id==me||x.collaborative)))chip('pl',l.name,false,async b=>{
-        if(picked.delete(l.id))return toggle(b);
-        b.disabled=true;
-        try{if(!loaded.has(l.id))loaded.set(l.id,await tracks(l.id));picked.add(l.id);toggle(b);say('')}
-        catch(e){say(e.message)}
-        b.disabled=false;
-      });
+      for(const l of d.items.filter(x=>x&&(x.owner.id==me||x.collaborative))){
+        const b=document.createElement('button');
+        b.textContent=l.name;b.setAttribute('aria-pressed',false);
+        b.onclick=async()=>{
+          if(picked.delete(l.id))return b.setAttribute('aria-pressed',false);
+          b.disabled=true;
+          try{if(!loaded.has(l.id))loaded.set(l.id,await tracks(l.id));picked.add(l.id);b.setAttribute('aria-pressed',true);say('')}
+          catch(e){say(e.message)}
+          b.disabled=false;
+        };
+        $('pl').append(b);
+      }
       if(!d.next)break;
     }
-  }catch(e){listed=false;say(e.message)}
+  }catch(e){say(e.message)}
 }
 async function tracks(id){
-  const songs=[],mine=JSON.parse(localStorage.mixyears||'{}');
+  const songs=[];
   for(let offset=0;;offset+=50){
     const d=await api(`playlists/${id}/items?limit=50&offset=${offset}`);
     for(const x of d.items||[]){
       const t=x.item||x.track;
       if(!t||t.type!='track'||x.is_local||!t.uri)continue;
-      // frühestes bekanntes Jahr: Spotify, Mix-Liste oder eigene Songliste
-      const known=all.find(s=>key(s)==norm(t.artists[0].name)+'|'+norm(t.name));
-      const year=Math.min(parseInt(t.album?.release_date)||9999,mine[t.id]||9999,known?.year||9999);
-      if(year<9999)songs.push({artist:t.artists.map(a=>a.name).join(', '),title:t.name.replace(/\s+-\s.*(remaster|version|edit|mix|mono|stereo).*$/i,''),year,uri:t.uri});
+      const spotify=parseInt(t.album?.release_date);
+      if(spotify)songs.push({artist:t.artists.map(a=>a.name).join(', '),first:t.artists[0].name,title:clean(t.name),spotify,uri:t.uri});
     }
     if(!d.next)return songs;
   }
 }
 
 // ---------- Spiel ----------
-let G;
+let G,ahead=null;
 const save=()=>localStorage.game=JSON.stringify(G);
-const MIX=[[.8,.2,0],[.3,.5,.2],[0,.2,.8]],WEIGHT={1950:.4,1960:.7};
+const key=s=>nk(s.first)+'|'+nk(s.title);
 
-// nächsten Song ziehen (jeder kommt pro Spiel nur einmal)
-function draw(){
-  const used=new Set(G.used);
-  let pool=(G.deck||all).filter(s=>!used.has(key(s)));
-  if(!G.deck){
-    const {decs,gens,level,langs}=G.filter;
-    pool=pool.filter(s=>decs.includes(s.year-s.year%10)&&MIX[level][s.level]&&(gens.length
-      ?gens.some(g=>g==OTHER?s.genres.some(x=>langs.includes(x)):s.genres.includes(g)):true));
-    if(!gens.length&&Math.random()>=.1){const rest=pool.filter(s=>!s.genres.some(g=>GERMAN.includes(g)));if(rest.length)pool=rest}
-    // erst Jahrzehnt, dann Schwierigkeit auslosen
-    const roll=(items,weight)=>{let r=Math.random()*items.reduce((n,x)=>n+weight(x),0);return items.find(x=>(r-=weight(x))<0)??items[0]};
-    if(pool.length){
-      const d=roll([...new Set(pool.map(s=>s.year-s.year%10))],d=>WEIGHT[d]||1);
-      pool=pool.filter(s=>s.year-s.year%10==d);
-      const l=roll([...new Set(pool.map(s=>s.level))],l=>MIX[level][l]);
-      pool=pool.filter(s=>s.level==l);
-    }
+// geprüften Song ziehen; unsichere werden auf Wunsch übersprungen
+async function draw(game){
+  let unsure;
+  for(let n=0;n<8;n++){
+    const used=new Set(game.used),s=pickOne(game.deck.filter(x=>!used.has(key(x))));
+    if(!s)break;
+    game.used.push(key(s));
+    const card={...s,...await checkYear(s)};
+    if(card.sure||!game.strict)return card;
+    unsure=card;
   }
-  const s=pickOne(pool);
-  if(s)G.used.push(key(s));
-  return s;
+  return unsure;
+}
+// der nächste Song wird schon im Hintergrund geprüft
+const prepare=()=>ahead||=draw(G);
+async function take(){
+  const p=prepare();ahead=null;
+  return p;
 }
 
-$('start').onclick=()=>{
-  const names=[...$('names').children].map((i,n)=>i.value.trim()||'Person '+(n+1));
-  const own=chosen('src')[0]==SRC[1];
-  const filter={decs:chosen('dec').map(d=>DECADES[d]),gens:chosen('gen'),level:['Leicht','Mittel','Schwer'].indexOf(chosen('lvl')[0]),langs:LANGS};
+$('start').onclick=async()=>{
   if(!localStorage.refresh)return say('Verbinde dich zuerst auf der Openster-Startseite mit Spotify.');
-  if(own&&!picked.size)return say('Wähle mindestens eine Playlist.');
-  if(!own&&!filter.decs.length)return say('Wähle mindestens ein Jahrzehnt.');
-  let deck;
-  if(own)deck=[...new Map([...picked].flatMap(id=>loaded.get(id)).map(s=>[key(s),s])).values()];
-  G={players:names.map(name=>({name,cards:[]})),turn:0,phase:'ready',used:[],filter,deck,song:null,slot:null};
+  if(!picked.size)return say('Wähle mindestens eine Playlist.');
+  const names=[...$('names').children].map((i,n)=>i.value.trim()||'Person '+(n+1));
+  const deck=[...new Map([...picked].flatMap(id=>loaded.get(id)).map(s=>[key(s),s])).values()];
+  if(deck.length<names.length+10)return say('Zu wenige Songs. Wähle mehr Playlists aus.');
+  $('start').disabled=true;say('Startkarten werden geprüft …');
+  G={v:2,players:names.map(name=>({name,cards:[]})),turn:0,phase:'ready',used:[],deck,strict:$('strict').checked,song:null,slot:null};
+  ahead=null;
   // jede Person bekommt eine offene Startkarte
-  for(const p of G.players){const s=draw();if(!s)return say('Nicht genug Songs. Wähle mehr aus.');p.cards.push(s)}
-  say('');save();render();
+  const first=await Promise.all(G.players.map(()=>draw(G)));
+  G.players.forEach((p,i)=>p.cards.push(first[i]));
+  $('start').disabled=false;
+  say('');save();prepare();render();
 };
-$('resume').onclick=()=>{G=JSON.parse(localStorage.game);render()};
+$('resume').onclick=()=>{G=stored('game','null');ahead=null;render();if(G.phase!='won')prepare()};
 $('quit').onclick=async()=>{
   if(G.phase!='won'&&!confirm('Spiel beenden?'))return;
-  await pause();delete localStorage.game;G=null;
-  $('game').hidden=true;$('setup').hidden=false;$('resume').hidden=true;say('');
+  await pause();delete localStorage.game;G=null;ahead=null;waiting=false;
+  document.body.classList.remove('playing');
+  $('game').hidden=true;$('setup').hidden=false;$('resume').hidden=true;$('open').hidden=true;say('');
 };
 
 let busy=false;
-// Song ziehen und abspielen; nicht gefundene werden übersprungen
 async function next(){
-  if(busy)return;busy=true;say('Song wird geladen …');
+  if(busy||!G)return;busy=true;say('Song wird geladen …');
+  const game=G;
   try{
-    for(let tries=0;tries<8;tries++){
-      const s=G.song||draw();
-      if(!s){say('Keine Songs mehr übrig.');break}
-      G.song=s;
-      if(!s.uri)s.uri=await find(s);
-      if(!s.uri){G.song=null;continue}
-      await play(s.uri);
-      G.phase='guess';break;
+    if(!game.song){
+      const s=await take();
+      if(G!=game){busy=false;return}
+      game.song=s;
     }
-  }catch(e){
-    if(G.song&&!G.song.uri){G.used.pop();G.song=null}
-    say(e.status==429&&!G.deck?'Spotify bremst die Suche. Nimm stattdessen „Meine Playlists“ als Quelle oder warte.':e.message);
-  }
-  busy=false;save();render(true);
+    if(!game.song)say('Keine Songs mehr übrig.');
+    else{await play(game.song.uri);game.phase='guess';prepare()}
+  }catch(e){say(e.message)}
+  busy=false;
+  if(G==game){save();render(true)}
 }
 
 const fits=(cards,i,y)=>(i==0||cards[i-1].year<=y)&&(i==cards.length||y<=cards[i].year);
@@ -296,13 +414,35 @@ function card(s,cls){
 }
 function button(text,cls,click){const b=el('button',cls,text);b.onclick=click;$('controls').append(b);return b}
 
+function correct(year){
+  if(!(year>1900&&year<2100))return;
+  const p=G.players[G.turn],song=G.song,all=stored('okyears','{}');
+  all[song.uri.split(':')[2]]=year;localStorage.okyears=JSON.stringify(all);
+  if(G.right)p.cards.splice(G.slot,1);
+  song.year=year;song.sure=true;
+  G.right=fits(p.cards,G.slot,year);
+  if(G.right)p.cards.splice(G.slot,0,song);
+  G.phase=G.right&&p.cards.length>=GOAL?'won':'shown';
+  save();render();
+}
+
 function render(keepMsg){
   if(!keepMsg)say('');
+  document.body.classList.add('playing');
   $('setup').hidden=true;$('game').hidden=false;
   const p=G.players[G.turn];
-  $('scores').replaceChildren(...G.players.map((x,i)=>el('span',i==G.turn?'now':'',`${x.name} ${x.cards.length}/${GOAL}`)));
+  // die anderen Zeitstrahlen klein oben, in Spielreihenfolge
+  const others=G.players.slice(G.turn+1).concat(G.players.slice(0,G.turn));
+  $('others').replaceChildren(...others.map(x=>{
+    const row=el('div','row');
+    row.append(el('strong','',`${x.name} ${x.cards.length}/${GOAL}`),...x.cards.map(c=>el('span','mini',c.year)));
+    return row;
+  }));
   $('controls').textContent='';$('line').textContent='';
-  $('who').textContent={ready:`${p.name} ist dran`,guess:`${p.name}: Wo gehört der Song hin?`,shown:G.right?'Richtig! Die Karte bleibt.':'Leider falsch.',won:`${p.name} gewinnt! 🎉`}[G.phase];
+  // Karten so groß wie möglich, bei vielen etwas kleiner
+  $('line').style.setProperty('--s',(p.cards.length<4?190:p.cards.length<7?160:140)+'px');
+  const count=`${p.cards.length}/${GOAL}`;
+  $('who').textContent={ready:`${p.name} ist dran (${count})`,guess:`${p.name} (${count}): Wo gehört der Song hin?`,shown:G.right?`Richtig, ${p.name}! Die Karte bleibt.`:`Leider falsch, ${p.name}.`,won:`${p.name} gewinnt! 🎉`}[G.phase];
 
   const items=p.cards.map(s=>card(s));
   if(G.phase=='guess'){
@@ -342,6 +482,15 @@ function render(keepMsg){
     small('Von vorn',()=>play(G.song.uri).then(()=>render()).catch(e=>say(e.message)));
     small('Anderer Song',()=>{G.song=null;G.slot=null;next()});
   }
+  if(G.phase=='shown'||G.phase=='won'){
+    const box=el('div');box.id='fix';
+    const input=el('input');input.type='number';input.value=G.song.year;input.setAttribute('aria-label','Richtiges Jahr');
+    const ok=el('button','','Jahr ändern');ok.onclick=()=>correct(+input.value);
+    const link=el('a','','Googeln');link.target='_blank';link.rel='noopener';
+    link.href='https://www.google.com/search?q='+encodeURIComponent(G.song.first+' '+G.song.title+' Erscheinungsjahr');
+    box.append(el('div','',G.song.sure?'Jahr stimmt nicht?':'Dieses Jahr ließ sich nicht bestätigen.'),input,ok,' ',link);
+    $('controls').append(box);
+  }
   if(G.phase=='shown')button('Weiter','main',async()=>{
     await pause();
     G.turn=(G.turn+1)%G.players.length;G.phase='ready';G.song=null;G.slot=null;save();render();
@@ -349,8 +498,8 @@ function render(keepMsg){
   $('quit').textContent=G.phase=='won'?'Neues Spiel':'Spiel beenden';
 }
 
-$('resume').hidden=!localStorage.game;
-if(localStorage.refresh)loadDevices();else say('Verbinde dich zuerst auf der Openster-Startseite mit Spotify.');
+$('resume').hidden=stored('game','null')?.v!=2;
+if(localStorage.refresh){loadDevices();loadPlaylists()}else say('Verbinde dich zuerst auf der Openster-Startseite mit Spotify.');
 </script>
 </body>
 </html>
