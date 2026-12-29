@@ -211,6 +211,7 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 .playing #after button{margin:0;width:auto;flex:none}
 .playing #after button.main{min-width:220px}
 #after button:not(.main){font-size:15px}
+#playrow button:disabled:not(#toggle){opacity:.4}
 /* Siegerehrung */
 /* ruhig und in den Farben der App: Platte, Name und die Zeitleiste, mit der gewonnen wurde */
 #win{position:fixed;inset:0;z-index:20;overflow:auto;display:flex;background:#f4efe6;animation:fade .4s ease-out}
@@ -1120,7 +1121,13 @@ function render(keepMsg){
         render(true);
       }catch(e){t.disabled=false;say(e.message)}
     });
-    small('Anderer Song',()=>{G.song=null;G.slot=null;G.bets=[];G.picking=null;next()});
+    // ein neuer Song kostet die Person am Zug einen Token
+    const other=small('Anderer Song',()=>{
+      if(other.disabled||p.tokens<1)return;
+      other.disabled=true;p.tokens--;G.song=null;G.slot=null;G.bets=[];G.picking=null;save();next();
+    });
+    const chip=el('span','chips-t');chip.append(el('u'));other.append(' ',chip);
+    other.disabled=p.tokens<1;other.setAttribute('aria-label',p.tokens<1?'Anderer Song: kein Token übrig':'Anderer Song, kostet 1 Token');
     if(G.slot!=null)$('controls').append(el('p','hint',G.picking!=null?'Tippe auf eine freie Stelle.':
       G.players.some((x,k)=>k!=G.turn&&x.tokens>0)?'Einspruch? Person antippen. Sonst Karte antippen zum Umdrehen.':'Tippe zum Umdrehen auf die verdeckte Karte.'));
   }
