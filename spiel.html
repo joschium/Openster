@@ -188,6 +188,8 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
   #rotate{display:block;position:absolute;right:12px;top:calc(62px + env(safe-area-inset-top));margin:0;padding:6px 12px;border:1px solid rgba(140,122,92,.4);border-radius:99px;font-size:13px;opacity:.75}
   .playing #rotate{position:fixed;top:auto;right:165px;bottom:calc(14px + env(safe-area-inset-bottom));padding:4px 10px;font-size:12px}
 }
+.dir{position:fixed;z-index:9;pointer-events:none;padding:8px 14px;border-radius:99px;background:#1f1d1b;color:#f4efe6;border:1.5px solid #d9a54c;box-shadow:0 6px 18px rgba(0,0,0,.25);font-size:16px;font-weight:700;white-space:nowrap;animation:peek 2.6s ease both}
+@keyframes peek{0%{opacity:0;scale:.9}12%,75%{opacity:1;scale:1}100%{opacity:0}}
 /* Siegerehrung */
 /* ruhig und in den Farben der App: Platte, Name und die Zeitleiste, mit der gewonnen wurde */
 #win{position:fixed;inset:0;z-index:20;overflow:auto;display:flex;background:#f4efe6;animation:fade .4s ease-out}
@@ -791,6 +793,29 @@ function discs(){
     c.querySelector('.disc').style.animationPlayState=(playing?'running':'paused')+',running';
   }
 }
+// bei jedem neuen Song kurz zeigen, an welchem Ende „früher“ und „später“ ist
+let hintSong,hintTimer;
+function direction(){
+  if(G.phase!='guess'){clearTimeout(hintTimer);hintSong=null;return document.querySelectorAll('.dir').forEach(x=>x.remove())}
+  if(hintSong==G.song)return;
+  hintSong=G.song;clearTimeout(hintTimer);
+  // erst wenn die Karten an ihrem Platz sind
+  hintTimer=setTimeout(()=>{
+    document.querySelectorAll('.dir').forEach(x=>x.remove());
+    const items=$('line').children;if(!G||G.phase!='guess'||!items.length)return;
+    const a=items[0].getBoundingClientRect(),b=items[items.length-1].getBoundingClientRect(),down=vertical();
+    for(const [text,r,end] of [[down?'↑ früher':'← früher',a,false],[down?'später ↓':'später →',b,true]]){
+      const tag=el('div','dir',text);document.body.append(tag);
+      const w=tag.offsetWidth,h=tag.offsetHeight;
+      const x=down?r.left+r.width/2-w/2:end?r.right-w:r.left;
+      // so, dass die Jahreszahlen lesbar bleiben: quer an der Unterkante, hochkant auf den äußersten Lücken
+      const y=down?r.top+r.height/2-h/2:r.bottom-h/2;
+      tag.style.left=Math.max(8,Math.min(x,innerWidth-w-8))+'px';
+      tag.style.top=Math.max(8,Math.min(y,innerHeight-h-8))+'px';
+      tag.onanimationend=()=>tag.remove();
+    }
+  },450);
+}
 function button(text,cls,click){const b=el('button',cls,text);b.onclick=click;$('controls').append(b);return b}
 function playButton(row,pausing,label,click){
   const b=el('button');b.id='toggle';b.setAttribute('aria-label',label);b.onclick=click;
@@ -1000,6 +1025,7 @@ function render(keepMsg){
     if(dx||dy)c.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:420,easing:'cubic-bezier(.3,.7,.2,1)'});
   }
   discs();
+  direction();
   if(G.phase=='ready'){const row=el('div');row.id='playrow';$('controls').append(row);playButton(row,false,'Song abspielen',next)}
   if(G.phase=='guess'){
     const row=el('div');row.id='playrow';$('controls').append(row);
