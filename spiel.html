@@ -117,8 +117,8 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
    links die eigene Zeitleiste, rechts Karte und Knöpfe, beide in der Höhe zentriert */
 @media(orientation:portrait) and (min-width:700px){
   #game:not([hidden]){flex:none;display:grid;height:calc(100vh - 36px);height:calc(100dvh - 36px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-    grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto auto minmax(0,1fr) 40px;column-gap:20px;
-    grid-template-areas:'others others' 'line .' 'line stage' 'line who' 'line controls' 'line .' 'foot foot'}
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto auto minmax(0,1fr) 40px;column-gap:20px;
+    grid-template-areas:'others others' 'ask ask' 'line .' 'line stage' 'line who' 'line controls' 'line .' 'foot foot'}
   #top,#me{display:contents}
   .playing #msg:empty{display:none}
   #line{grid-area:line;flex-direction:column;justify-content:center;height:auto;min-height:0;margin:0;padding:8px 0 0}
@@ -126,12 +126,13 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
   [data-size=many] .cells{--mini:31px}
   [data-size=many] .row{padding:0 4px}
   /* die Fläche bleibt auch leer gleich hoch, damit nichts springt */
+  #askRow{grid-area:ask;display:flex;align-items:center;justify-content:center;min-height:52px;margin:0}
   /* Kasten oben: etwas vom Rand weg */
   #others{margin-top:2.5vh}
   [data-size=few] .cells{--mini:68px}[data-size=mid] .cells{--mini:52px}
   [data-size=few] .cells b{font-size:19px}[data-size=few] .cells i,[data-size=few] .cells em{font-size:12px}
   #stage{grid-area:stage;height:var(--big);min-height:0;--big:min(260px,34vw,24vh)}
-  #who{grid-area:who;font-size:21px;min-height:4.8em;margin-top:10px;align-content:flex-end}
+  #who{grid-area:who;font-size:21px;min-height:2.9em;margin-top:10px;align-content:flex-end}
   #controls{grid-area:controls}
   #line .card{flex:0 1 74px;min-height:0;width:100%;max-width:none;height:auto}
   #line .face{display:grid;justify-items:start;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;align-content:center;column-gap:16px;padding:2px 16px;text-align:left}
@@ -237,10 +238,10 @@ label:has(#strict){display:flex;align-items:center;justify-content:center;gap:10
 }
 @media(min-width:700px) and (orientation:portrait){#setup{padding-bottom:60px}}
 #who{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center;min-height:40px}
-#who .ask{padding:7px 18px;border-radius:99px;background:#d9a54c;color:#1f1d1b;font-size:17px;line-height:1.4;box-shadow:0 3px 10px rgba(31,29,27,.16)}
-#who .ask.new{animation:ask .5s ease-out}
+#game .ask{padding:7px 18px;border-radius:99px;background:#d9a54c;color:#1f1d1b;font-size:17px;font-weight:700;line-height:1.4;box-shadow:0 3px 10px rgba(31,29,27,.16)}
+#game .ask.new{animation:ask .5s ease-out}
 @keyframes ask{0%{transform:scale(.9);opacity:0}60%{transform:scale(1.04);opacity:1}100%{transform:none}}
-@media(prefers-reduced-motion:reduce){#who .ask.new{animation:none}}
+@media(prefers-reduced-motion:reduce){#game .ask.new{animation:none}}
 @media(orientation:landscape) and (min-width:900px){.playing #line{margin-top:8px}}
 #line{position:relative}
 #fix summary{display:inline-block;padding:4px 12px;border:1px solid #c6bba7;border-radius:99px;background:#fff;color:#6d675e;text-decoration:none;white-space:nowrap}
@@ -255,6 +256,8 @@ label:has(#strict){display:flex;align-items:center;justify-content:center;gap:10
 [data-size=many] .row strong{justify-content:flex-start}
 [data-size=many] .row strong .chips-t{order:1}
 [data-size=many] .row strong span:nth-child(2){order:2;margin-left:auto}
+#askRow{display:none}
+@media(orientation:portrait) and (min-width:700px){#askRow{display:flex}}
 /* Siegerehrung */
 /* ruhig und in den Farben der App: Platte, Name und die Zeitleiste, mit der gewonnen wurde */
 #win{position:fixed;inset:0;z-index:20;overflow:auto;display:flex;background:#f4efe6;animation:fade .4s ease-out}
@@ -322,6 +325,7 @@ label:has(#strict){display:flex;align-items:center;justify-content:center;gap:10
 <aside id="others" aria-label="Alle Zeitleisten"></aside>
 </div>
 <div id="me">
+<p id="askRow"></p>
 <h2 id="who"></h2>
 <div id="line"></div>
 <div id="controls"></div>
@@ -977,7 +981,7 @@ function celebrate(){
     // die Karten werden nacheinander ausgelegt
     $('winCards').replaceChildren(...p.cards.map((c,i)=>{const k=card(c);k.style.animationDelay=.15+i*.07+'s';return k}));
     $('ranking').replaceChildren(...G.players.filter(x=>x!=p).sort((a,b)=>b.cards.length-a.cards.length).map(x=>{
-      const item=el('span');item.append(el('b','',x.name),`${x.cards.length} Karten`);return item;
+      const item=el('span');item.append(el('b','',x.name),x.cards.length==1?'1 Karte':`${x.cards.length} Karten`);return item;
     }));
     $('win').hidden=false;
     fitText();
@@ -991,18 +995,23 @@ let shownCols=0,shownPhase,lineSig,lineGame;
 // quer: die verdeckte Karte bleibt mittig und rückt erst nach links, wenn die Liste den Platz braucht
 // Die Zeile über der eigenen Zeitleiste: wessen Karten das sind oder wie es ausging. Ist etwas zu tun,
 // steht die Aufforderung in Gold dort, statt eines zweiten Textes
-let asked='';
+let asked='',wasUpright;
+const upright=()=>matchMedia('(orientation:portrait) and (min-width:700px)').matches;
 function status(){
+  const below=upright();wasUpright=below;
   const p=G.players[G.turn],thief=G.thief!=null&&G.players[G.thief].name,got=typeof G.bonus=='number'&&G.players[G.bonus].name;
   const ask=G.phase=='shown'?got?`✓ +1 Token für ${got}`:'Wer kannte Titel & Interpret? Namen antippen':
     G.phase!='guess'||G.slot==null?'':G.picking!=null?`${G.players[G.picking].name}: freie Stelle antippen`:
     openSlots()>0&&G.players.some((x,k)=>k!=G.turn&&x.tokens>0&&!G.bets.some(b=>b.p==k))?'Einspruch? Jetzt Namen antippen':'';
   const text=G.phase=='shown'?G.right?`Richtig, ${p.name}!`:thief?`Falsch. ${thief} bekommt die Karte!`:`Leider falsch, ${p.name}.`:
-    G.phase=='won'?`${G.players[G.winner??G.turn].name} gewinnt!`:ask?'':`${p.name}${/[sßxz]$/i.test(p.name)?'’':'s'} Zeitleiste`;
+    G.phase=='won'?`${G.players[G.winner??G.turn].name} gewinnt!`:ask&&!below?'':/\d$/.test(p.name)?`Zeitleiste von ${p.name}`:`${p.name}${/[sßxz]$/i.test(p.name)?'’':'s'} Zeitleiste`;
   const parts=[];
   if(text)parts.push(el('span','',text));
-  if(ask){const chip=el('span','ask',ask);if(ask!=asked)chip.classList.add('new');parts.push(chip)}
-  asked=ask;$('who').replaceChildren(...parts);
+  const chip=ask&&el('span','ask',ask);
+  if(chip&&ask!=asked)chip.classList.add('new');
+  // quer neben dem Text, hochkant direkt unter dem Gegnerkasten
+  if(chip&&!below)parts.push(chip);
+  asked=ask;$('who').replaceChildren(...parts);$('askRow').replaceChildren(...chip&&below?[chip]:[]);
 }
 // die Namensspalte richtet sich nach dem längsten Namen, damit keiner abgeschnitten wird
 function nameWidth(){
@@ -1040,7 +1049,7 @@ function sizeLine(){
 }
 // beim Drehen und bei Größenänderungen höchstens einmal pro Bild neu ausrechnen
 let refitting=0;
-const refit=()=>refitting||=requestAnimationFrame(()=>{refitting=0;nameWidth();centerStage();sizeLine();placeFix();fitText()});
+const refit=()=>refitting||=requestAnimationFrame(()=>{refitting=0;if(G&&!$('game').hidden&&upright()!=wasUpright)status();nameWidth();centerStage();sizeLine();placeFix();fitText()});
 addEventListener('resize',refit);
 new ResizeObserver(refit).observe($('line'));
 function render(keepMsg){

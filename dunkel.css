@@ -68,5 +68,5 @@ body.p-index{--bg:#161412;--fg:#d6cfc3;--hot:#c79a50}
 .p-spiel #strict{border-color:var(--d-edge)}
 .p-spiel #strict:checked{background:var(--d-gold);border-color:var(--d-gold)}
 .p-spiel #strict::after{border-color:var(--d-ink)}
-.p-spiel #who .ask{background:var(--d-gold);color:var(--d-ink)}
+.p-spiel #game .ask{background:var(--d-gold);color:var(--d-ink)}
 .p-spiel #fix summary{background:var(--d-card);border-color:var(--d-edge);color:var(--d-mut)}
