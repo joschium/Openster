@@ -50,14 +50,12 @@ body.p-index{--bg:#161412;--fg:#d6cfc3;--hot:#c79a50}
 .p-spiel .cells span.has{background:var(--d-card);border-color:var(--d-card);box-shadow:none}
 .p-spiel .cells em{color:#a49d92}
 .p-spiel .card:not(.hidden){background:var(--d-card);box-shadow:0 4px 14px rgba(0,0,0,.5)}
-.p-spiel .card.hidden{background:var(--d-vinyl);box-shadow:0 0 0 2px #7d7366,0 4px 14px rgba(0,0,0,.5)}
+.p-spiel .card.hidden{background:#35302a;box-shadow:0 0 0 2px #7d7366,0 4px 14px rgba(0,0,0,.5)}
 .p-spiel .card.good:not(.hidden){box-shadow:inset 0 0 0 5px #5fa36a}
 .p-spiel .card.bad:not(.hidden){box-shadow:inset 0 0 0 5px #c9604f}
 .p-spiel .face i{color:var(--d-mut)}
 .p-spiel .slot{border-color:var(--d-edge);color:var(--d-mut)}
 
-.p-spiel .card.hidden.live{background:#35302a}
 .p-spiel #win{background:var(--d-bg)}
 .p-spiel #winSpan,.p-spiel #ranking{color:var(--d-mut)}
 .p-spiel #ranking b{color:var(--d-fg)}
-.p-spiel .card.live::before{background:var(--d-vinyl)}

@@ -73,18 +73,12 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 .card.hidden .face{display:flex}
 /* schmale Karten zeigen nur noch das Jahr */
 @container (max-width:72px){.face span,.face i{display:none}.face b{font-size:35cqw}}
-.card.hidden{display:flex;align-items:center;justify-content:center;background:repeating-radial-gradient(circle,#111 0 3px,#333 4px 5px);color:#d9a54c}
+.card.hidden{display:flex;align-items:center;justify-content:center;background:#26231f}
 .card.hidden .face{font-size:45cqw}
-.card.hidden.live{background:#26231f}
-.card.live{position:relative}
-/* Rillen und Fragezeichen blenden aus, während die Platte einblendet */
-.card.live::before{content:'';position:absolute;inset:0;background:repeating-radial-gradient(circle,#111 0 3px,#333 4px 5px);animation:vanish 1.1s var(--age,0ms) ease-in-out both}
-.card.hidden.live .face{position:relative;padding:0}
-.card.live .q{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-style:normal;animation:vanish .7s var(--age,0ms) ease-in-out both}
-.card.live svg{position:relative;display:block;width:90%;height:90%;animation:spin 2.5s linear infinite,appear 1.1s cubic-bezier(.25,.7,.3,1) both}
-@keyframes appear{from{opacity:0;scale:.72}}
-@keyframes vanish{to{opacity:0}}
-@media(prefers-reduced-motion:reduce){.card.live svg{animation:none}.card.live::before,.card.live .q{display:none}}
+.card.hidden .face{padding:0}
+.card.hidden svg{display:block;width:88%;height:88%}
+.card.live svg{animation:spin 2.5s linear infinite}
+@media(prefers-reduced-motion:reduce){.card.live svg{animation:none}}
 .card.drag{touch-action:none;cursor:grab;position:relative;z-index:5}
 .card.good{box-shadow:inset 0 0 0 5px #4d8b55}.card.bad{box-shadow:inset 0 0 0 5px #b4483a}
 .card.flip{animation:flip .55s ease-out}
@@ -715,7 +709,7 @@ function card(s,cls){
     const size=t=>t.length>40?'xlong':t.length>22?'long':'',title=short(s.title);
     f.append(el('span',size(s.artist),s.artist),el('b','',s.year),el('i',size(title),title));f.title=`${s.artist} – ${s.title}`;
   }
-  else{f.textContent='?';c.classList.add('hidden')}
+  else{f.innerHTML=DISC;c.classList.add('hidden')}
   c.append(f);return c;
 }
 // Interpret und Titel so weit verkleinern, dass nichts abgeschnitten oder mitten im Wort getrennt wird
@@ -744,20 +738,16 @@ const DISC='<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50
   '<path d="M50 4a46 46 0 0 1 46 46M50 96A46 46 0 0 1 4 50" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="7"/>'+
   '<circle cx="50" cy="50" r="19" fill="#d9a54c"/><g fill="#1f1d1b" transform="translate(32 32) scale(1.5)"><circle cx="12" cy="12" r="2.5"/><path d="M12 4a8 8 0 0 1 8 8M12 20a8 8 0 0 1-8-8" fill="none" stroke="#1f1d1b" stroke-width="2.4" stroke-linecap="round"/></g></svg>';
 // merkt sich die Drehung, damit die Platte nach dem Neuzeichnen und nach Pause dort weiterläuft
-let spun=0,spunAt=0,spinning=false,discSong,discSince=0;
+let spun=0,spunAt=0,spinning=false,discSong;
 function discs(){
   const now=performance.now();if(spinning)spun+=now-spunAt;spunAt=now;spinning=playing&&G.phase=='guess';
   if(G.phase!='guess')return;
-  // bei einem neuen Song blendet die Platte weich ein; nach dem Neuzeichnen geht es an derselben Stelle weiter
-  if(discSong!=G.song){discSong=G.song;discSince=now}
-  const age=-Math.round(now-discSince)+'ms';
+    // jede neue Platte startet aus der Ruhelage, so springt beim Anlaufen nichts
+  if(discSong!=G.song){discSong=G.song;spun=0}
   for(const c of document.querySelectorAll('#stage .card.hidden,#line .card.hidden')){
-    if(c.classList.contains('live')){c.querySelector('svg').style.animationPlayState=(playing?'running':'paused')+',running';continue}
-    c.classList.add('live');
-    c.style.setProperty('--age',age);
-    const f=c.querySelector('.face');f.innerHTML='<em class="q">?</em>'+DISC;
-    f.lastChild.style.animationDelay=`-${Math.round(spun%2500)}ms,${age}`;
-    f.lastChild.style.animationPlayState=(playing?'running':'paused')+',running';
+    const svg=c.querySelector('svg');
+    if(!c.classList.contains('live')){c.classList.add('live');svg.style.animationDelay=`-${Math.round(spun%2500)}ms`}
+    svg.style.animationPlayState=playing?'running':'paused';
   }
 }
 function button(text,cls,click){const b=el('button',cls,text);b.onclick=click;$('controls').append(b);return b}
