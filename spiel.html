@@ -2,6 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<script>if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.documentElement.classList.add('webapp')</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Openster Spiel</title>
 <style>
@@ -261,16 +262,13 @@ label:has(#strict){display:flex;align-items:center;justify-content:center;gap:10
 [data-size=many] .row strong span:nth-child(2){order:2;margin-left:auto}
 #askRow{display:none}
 @media(orientation:portrait) and (min-width:700px){#askRow{display:flex}}
-/* Als Web-App liegt der obere Rand unter der Statusleiste und verschwimmt: alles Oberste tiefer setzen */
-@media(display-mode:standalone){
-  #back{top:calc(30px + env(safe-area-inset-top))}
-  .playing #msg{top:calc(30px + env(safe-area-inset-top))}
-  .playing #open{top:calc(78px + env(safe-area-inset-top))}
-}
-@media(display-mode:standalone) and (orientation:portrait) and (min-width:700px){
-  #rotate{top:calc(70px + env(safe-area-inset-top))}
-  #others{margin-top:calc(2.5vh + 36px)}
-  .playing #msg{top:calc(30px + env(safe-area-inset-top))}
+/* Als Web-App liegt der obere Rand unter Statusleiste und Weichzeichner: alles Oberste deutlich tiefer setzen */
+.webapp #back{top:calc(56px + env(safe-area-inset-top));opacity:1}
+.webapp .playing #msg{top:calc(56px + env(safe-area-inset-top))}
+.webapp .playing #open{top:calc(104px + env(safe-area-inset-top))}
+@media(orientation:portrait) and (min-width:700px){
+  .webapp body:not(.playing) #rotate{top:calc(62px + env(safe-area-inset-top))}
+  .webapp #others{margin-top:calc(2.5vh + 62px)}
 }
 /* passiert eine Weile nichts, erinnert der Play-Knopf an sich: kurz wachsen, goldener Ring */
 #toggle.nudge{animation:nudge 3s ease-in-out 5s infinite}
