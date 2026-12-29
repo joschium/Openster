@@ -267,6 +267,7 @@ function render(cards){
       c.dataset.first=d.first||d.artist.split(', ')[0];
       const a=el(c,'span','',d.artist),year=el(el(c,'div','yr'),'b','',d.year),name=el(c,'em','',d.title);
       for(const e of [a,year,name])e.contentEditable=true;
+      if(d.mark)mark(c,d.mark);
       out.push({c,year});
     }
   }
@@ -275,7 +276,7 @@ function render(cards){
 }
 
 function store(){
-  const cards=[...document.querySelectorAll('.back .card')].map(c=>({id:c.dataset.id,first:c.dataset.first,artist:c.querySelector('span').textContent,year:c.querySelector('b').textContent,title:c.querySelector('em').textContent}));
+  const cards=[...document.querySelectorAll('.back .card')].map(c=>({id:c.dataset.id,first:c.dataset.first,artist:c.querySelector('span').textContent,year:c.querySelector('b').textContent,title:c.querySelector('em').textContent,mark:c.dataset.mark?JSON.parse(c.dataset.mark):undefined}));
   if(!cards.length)return;
   const all=sets().filter(x=>x.key!=saved);
   saved=saved||Date.now();
@@ -326,6 +327,28 @@ async function showPlaylists(){
 }
 
 let run=0;
+function unmark(c){
+  delete c.dataset.mark;
+  c.classList.remove('warn');
+  c.querySelectorAll('small,.sug').forEach(x=>x.remove());
+}
+
+function mark(c,{best,src}){
+  unmark(c);
+  c.dataset.mark=JSON.stringify({best,src});
+  c.classList.add('warn');
+  const year=c.querySelector('b');
+  const ok=()=>{unmark(c);c.dataset.edited=1};
+  const row=el(c,'div','sug');
+  if(best)el(row,'small','ok',best+' · '+src).onclick=()=>{year.textContent=best;ok()};
+  const link=el(el(row,'small','ok'),'a','','Googeln');
+  link.href='https://www.google.com/search?q='+encodeURIComponent((c.dataset.first||'')+' '+clean(c.querySelector('em').textContent)+' Erscheinungsjahr');
+  link.target='_blank';link.rel='noopener';
+  const tick=el(c.querySelector('.yr'),'small','ok','✓');
+  tick.setAttribute('aria-label','Jahr stimmt');
+  tick.onclick=ok;
+}
+
 async function check(){
   const me=++run,cards=[...document.querySelectorAll('.back .card')].filter(c=>!c.dataset.edited),total=cards.length;
   if(!total)return;
@@ -360,28 +383,20 @@ async function check(){
     if(!alive())return;
     say(`${++done} von ${total} geprüft …`);
     if(c.dataset.edited)return;
-    c.classList.remove('warn');
-    c.querySelectorAll('small,.sug').forEach(x=>x.remove());
+    unmark(c);
     // Ein Jahr auswählen: Wikipedia vor Discogs, Wikidata nur als Notlösung
     const num=typeof other=='number';
     let best=wp,src='Wiki';
     if(num&&(!wp||wp>other+5)){best=other;src=source}
     if(!best&&wd&&wd<=old){best=wd;src='Wikidata'}
     if(best&&best>=old)return;
-    c.classList.add('warn');open++;
-    const ok=()=>{c.classList.remove('warn');c.querySelectorAll('small,.sug').forEach(x=>x.remove());c.dataset.edited=1};
-    const row=el(c,'div','sug');
-    if(best)el(row,'small','ok',best+' · '+src).onclick=()=>{year.textContent=best;ok()};
-    const link=el(el(row,'small','ok'),'a','','Googeln');
-    link.href='https://www.google.com/search?q='+encodeURIComponent(t.artists[0].name+' '+clean(t.name)+' Erscheinungsjahr');
-    link.target='_blank';link.rel='noopener';
-    const tick=el(c.querySelector('.yr'),'small','ok','✓');
-    tick.setAttribute('aria-label','Jahr stimmt');
-    tick.onclick=ok;
+    open++;
+    mark(c,{best,src});
   }));
 
   if(me!=run)return;
   $('stop').hidden=true;
+  if(saved)store();
   say(stopped?`${total} Karten fertig. Prüfung abgebrochen.`:`${total} Karten geprüft. ${open} gelb markierte bitte ansehen.`);
 }
 
@@ -464,8 +479,7 @@ let pdf;
 $('out').addEventListener('input',e=>{
   pdf=null;
   const c=e.target.closest('.card');
-  c.classList.remove('warn');
-  c.querySelectorAll('small').forEach(x=>x.remove());
+  unmark(c);
   c.dataset.edited=1;
 });
 $('out').addEventListener('click',()=>{pdf=null});
