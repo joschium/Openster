@@ -64,6 +64,8 @@ button{background:#1f1d1b;color:#fff;font-weight:700}
 .card .yr{position:relative}
 .card .yr small.ok{position:absolute;left:100%;top:50%;transform:translateY(-50%);margin:0 0 0 5px;font-size:13px;padding:2px 7px}
 .card .sug{flex-direction:column;align-items:center;gap:3px}
+#choice{margin-bottom:14px}
+#choice button{margin-bottom:5px}
 </style>
 </head>
 <body>
@@ -85,15 +87,15 @@ button{background:#1f1d1b;color:#fff;font-weight:700}
 <p><b>Zusätzlich Discogs</b><br>Eine große Musikdatenbank, die mehr Songs kennt. Dafür einmal einrichten:</p>
 <ol><li>Auf discogs.com kostenlos registrieren</li><li><a href="https://www.discogs.com/settings/developers" target="_blank">Diese Seite</a> öffnen und „Generate new token“ antippen</li><li>Die angezeigte Zeichenfolge (den „Token“) unten einfügen</li></ol>
 <p>Der Token ist wie ein Passwort: nicht weitergeben.</p>
+<p><b>Achtung:</b> Auch Wikipedia und Discogs können falsch liegen. Selbst weiße Karten sind nicht garantiert richtig.</p>
 <input id="dg" placeholder="Discogs-Token (leer = nur Wikipedia)" aria-label="Discogs-Token">
-<button id="recheck">Jahreszahlen jetzt prüfen</button>
-</details>
-<p id="msg" role="status"></p>
 <div id="choice" hidden>
-<p><b>Jahreszahlen prüfen?</b></p>
 <button id="onlywd">Nur mit Wikipedia</button>
 <button id="withdg">Mit Wikipedia und Discogs</button>
 </div>
+<button id="recheck">Jahreszahlen jetzt prüfen</button>
+</details>
+<p id="msg" role="status"></p>
 <button id="stop" hidden>Prüfung abbrechen</button>
 <p id="hint" hidden><b>Vorschau der Rückseiten.</b> Die QR-Codes kommen im PDF auf die andere Seite jeder Karte. Interpret, Titel und Jahr kannst du antippen und ändern.</p>
 </div>
@@ -187,8 +189,9 @@ async function wpYear(t){
     const title=norm(clean(t.name)),artist=norm(t.artists[0].name),years=[],albums=[];
     // erst passende Artikel suchen, dann deren Text laden
     const found=(await wpGet({list:'search',srsearch:clean(t.name)+' '+t.artists[0].name+' song',srlimit:8}))?.search||[];
-    const titles=found.map(x=>x.title).filter(x=>norm(x).includes(title)).slice(0,3);
-    if(!titles.length)return null;
+    // den Artikel mit vollem Titel samt Klammer immer direkt mit abrufen
+    const full=t.name.replace(/\s+-\s.*$/,'').replace(/\s*[([](with|feat|from)\b[^)\]]*[)\]]/ig,'');
+    const titles=[...new Set([full,...found.map(x=>x.title).filter(x=>norm(x).includes(title))])].slice(0,4);
     for(const page of await wpText(titles)){
       for(const box of page.text.split(/\{\{\s*Infobox (?=song|single)/i).slice(1)){
         if(!norm(field(box,'artist')).includes(artist))continue;
@@ -250,7 +253,6 @@ let saved=null,listName='';
 const sets=()=>{try{return JSON.parse(localStorage.sets||'[]')}catch(e){return []}};
 
 function render(cards){
-  $('choice').hidden=true;
   footSay('');
   run++;
   $('stop').hidden=true;
@@ -328,7 +330,6 @@ async function check(){
   const me=++run,cards=[...document.querySelectorAll('.back .card')].filter(c=>!c.dataset.edited),total=cards.length;
   if(!total)return;
   stopped=false;
-  $('choice').hidden=true;
   $('stop').hidden=false;
   const alive=()=>!stopped&&me==run;
   let done=0,open=0,wdDone=0,next=0;
@@ -381,7 +382,7 @@ async function check(){
 
   if(me!=run)return;
   $('stop').hidden=true;
-  say(stopped?`${total} Karten fertig. Prüfung abgebrochen.`:`${total} Karten geprüft, ${wdDone} davon ohne Discogs. ${open} gelb markierte bitte ansehen.`);
+  say(stopped?`${total} Karten fertig. Prüfung abgebrochen.`:`${total} Karten geprüft. ${open} gelb markierte bitte ansehen.`);
 }
 
 async function build(id,isAlbum){
@@ -422,7 +423,7 @@ async function build(id,isAlbum){
   }))).map((x,i)=>({...x,t:songs[i]}));
   say(`${songs.length} Karten fertig.`);
   if(localStorage.discogs||localStorage.wd)await check();
-  else $('choice').hidden=false;
+
 }
 
 async function start(){
@@ -547,7 +548,7 @@ let used=false,stopped=false;
 $('stop').onclick=()=>{stopped=true;$('stop').hidden=true;say('Wird abgebrochen …')};
 $('link').onfocus=()=>{if(used){$('link').value='';used=false;say('')}};
 $('dg').value=localStorage.discogs||'';
-const dgState=()=>$('dgstate').textContent=localStorage.discogs?'Discogs eingerichtet ✓':localStorage.wd?'Wikipedia eingerichtet ✓ · antippen für Discogs':'Antippen für Infos und Discogs-Einrichtung';
+const dgState=()=>($('choice').hidden=!!(localStorage.discogs||localStorage.wd),$('recheck').hidden=!$('choice').hidden,$('dgstate').textContent=localStorage.discogs?'Discogs eingerichtet ✓':localStorage.wd?'Wikipedia eingerichtet ✓ · antippen für Discogs':'Antippen zum Einrichten');
 dgState();
 $('dg').oninput=()=>{localStorage.discogs=$('dg').value.trim();dgState()};
 </script>
