@@ -199,9 +199,24 @@ $('go').onclick=()=>{
   shuffle(mix);show();
   $('msg').textContent=mix.length<want?`Nur ${mix.length} passende Songs. Wähle mehr Jahrzehnte oder Genres.`:`${mix.length} Songs. Mit × ersetzt du einen Song.`;
   $('done').textContent='';$('go').textContent='Neu mischen';
-  $('name').value=`Openster ${gens()} ${new Date().toLocaleDateString('de-DE')}`;
+  $('name').value=title();
 };
-const gens=()=>chosen('gen').slice(0,2).join(', ')||'Mix';
+// Name der Playlist aus der Auswahl, z. B. „Openster 80er & 90er · Rock · Schwer“
+function title(){
+  const list=x=>x.length==2?x.join(' & '):x.join(', ');
+  const all=Object.keys(DECADES),decs=chosen('dec').map(d=>all.indexOf(d));
+  const gens=chosen('gen'),parts=[];
+  if(decs.length<all.length){
+    const inRow=decs.length>2&&decs.at(-1)-decs[0]==decs.length-1;
+    parts.push(inRow?`${all[decs[0]]}–${all[decs.at(-1)]}`:list(decs.map(i=>all[i])));
+  }
+  const everything=gens.filter(g=>g!=OWN).length==$('gen').children.length-1;
+  if(gens.length&&!everything)parts.push(gens.length>2?'Genre-Mix':list(gens));
+  if(!parts.length)parts.push('Alles gemischt');
+  const lvl=chosen('lvl')[0];
+  if(lvl!='Mittel')parts.push(lvl);
+  return 'Openster '+parts.join(' · ');
+}
 
 // Spotify
 let access;
@@ -245,7 +260,7 @@ $('create').onclick=async()=>{
   const songs=[...mix];
   $('create').disabled=$('go').disabled=true;
   try{
-    sessionStorage.mix=JSON.stringify(mix);
+    sessionStorage.mix=JSON.stringify(mix);sessionStorage.name=$('name').value;
     if(!await connect())return;
     const uris=[],found=[],missing=[];
     for(const [i,s] of songs.entries()){
@@ -255,7 +270,7 @@ $('create').onclick=async()=>{
       await sleep(150);
     }
     if(!uris.length)throw Error('Kein Song gefunden.');
-    const list=await api('me/playlists',{name:$('name').value.trim()||'Openster Mix',public:false});
+    const list=await api('me/playlists',{name:$('name').value.trim()||title(),public:false});
     for(let i=0;i<uris.length;i+=100)await api(`playlists/${list.id}/items`,{uris:uris.slice(i,i+100)});
     // Filmtitel für die Kartenrückseite merken
     const known=JSON.parse(localStorage.films||'{}');
@@ -327,7 +342,7 @@ showReset();
 try{
   mix=sessionStorage.back?JSON.parse(sessionStorage.mix||'[]'):[];
   delete sessionStorage.back;
-  if(mix.length){setup();taken=new Set(mix.map(key));show();$('name').value=`Openster Mix ${new Date().toLocaleDateString('de-DE')}`}
+  if(mix.length){setup();taken=new Set(mix.map(key));show();$('name').value=sessionStorage.name||'Openster Mix'}
 }catch(e){}
 </script>
 </body>
