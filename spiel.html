@@ -861,7 +861,6 @@ function settle(){
   const got=G.right?G.turn:G.thief;
   G.winner=got!=null&&G.players[got].cards.length>=GOAL?got:null;
   G.phase=G.winner!=null?'won':'shown';
-  if(G.phase=='won')pause();
 }
 // Einspruch: Token einer anderen Person an die Stelle legen, die sie für richtig hält
 function placeBet(i){
