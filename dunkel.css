@@ -55,3 +55,5 @@ body.p-index{--bg:#161412;--fg:#d6cfc3;--hot:#c79a50}
 .p-spiel .card.bad:not(.hidden){box-shadow:inset 0 0 0 5px #c9604f}
 .p-spiel .face i{color:var(--d-mut)}
 .p-spiel .slot{border-color:var(--d-edge);color:var(--d-mut)}
+
+.p-spiel .card.hidden.live{background:#35302a}

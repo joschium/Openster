@@ -61,7 +61,8 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 #who{font-size:22px;margin:0}
 #line{display:flex;flex-wrap:nowrap;gap:3px;justify-content:center;align-items:stretch;height:clamp(150px,20vh,230px);margin:16px 0 4px}
 .card{box-sizing:border-box;container-type:inline-size;border-radius:14px;background:#fff;box-shadow:0 4px 14px rgba(31,29,27,.14);overflow:hidden}
-#line .card{flex:1 1 0;min-width:0;max-width:170px;height:100%}
+#line .card{flex:0 1 var(--cardw,170px);min-width:0;height:100%}
+#line.opening .slot{animation:fade .35s .12s both}
 .face{height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px;overflow-wrap:anywhere;line-height:1.3}
 .face span,.face i{font-size:clamp(10px,9cqw,22px);max-width:100%;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow-wrap:normal;hyphens:manual;text-wrap:balance}
 .face .long{font-size:clamp(10px,8cqw,19px)}.face .xlong{font-size:clamp(9.5px,7cqw,16px);line-height:1.2;-webkit-line-clamp:4}
@@ -74,6 +75,10 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 @container (max-width:72px){.face span,.face i{display:none}.face b{font-size:35cqw}}
 .card.hidden{display:flex;align-items:center;justify-content:center;background:repeating-radial-gradient(circle,#111 0 3px,#333 4px 5px);color:#d9a54c}
 .card.hidden .face{font-size:45cqw}
+.card.hidden.live{background:#26231f}
+.card.hidden.live .face{padding:0}
+.card.live svg{display:block;width:90%;height:90%;animation:spin 2.5s linear infinite}
+@media(prefers-reduced-motion:reduce){.card.live svg{animation:none}}
 .card.drag{touch-action:none;cursor:grab;position:relative;z-index:5}
 .card.good{box-shadow:inset 0 0 0 5px #4d8b55}.card.bad{box-shadow:inset 0 0 0 5px #b4483a}
 .card.flip{animation:flip .55s ease-out}
@@ -732,6 +737,23 @@ function fitText(){
   }
 }
 addEventListener('resize',fitText);
+// Während der Song läuft, dreht sich auf der verdeckten Karte die Platte von der Startseite
+const DISC='<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="49" fill="#111"/>'+
+  [45,40,35,30,25].map(r=>`<circle cx="50" cy="50" r="${r}" fill="none" stroke="#3a3632" stroke-width="1.6"/>`).join('')+
+  '<path d="M50 4a46 46 0 0 1 46 46M50 96A46 46 0 0 1 4 50" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="7"/>'+
+  '<circle cx="50" cy="50" r="19" fill="#d9a54c"/><g fill="#1f1d1b" transform="translate(32 32) scale(1.5)"><circle cx="12" cy="12" r="2.5"/><path d="M12 4a8 8 0 0 1 8 8M12 20a8 8 0 0 1-8-8" fill="none" stroke="#1f1d1b" stroke-width="2.4" stroke-linecap="round"/></g></svg>';
+// merkt sich die Drehung, damit die Platte nach dem Neuzeichnen und nach Pause dort weiterläuft
+let spun=0,spunAt=0,spinning=false;
+function discs(){
+  const now=performance.now();if(spinning)spun+=now-spunAt;spunAt=now;spinning=playing&&G.phase=='guess';
+  if(G.phase!='guess')return;
+  for(const c of document.querySelectorAll('#stage .card.hidden,#line .card.hidden')){
+    c.classList.add('live');
+    const f=c.querySelector('.face');f.innerHTML=DISC;
+    f.firstChild.style.animationDelay=-(spun%2500)+'ms';
+    f.firstChild.style.animationPlayState=playing?'running':'paused';
+  }
+}
 function button(text,cls,click){const b=el('button',cls,text);b.onclick=click;$('controls').append(b);return b}
 function playButton(row,pausing,label,click){
   const b=el('button');b.id='toggle';b.setAttribute('aria-label',label);b.onclick=click;
@@ -833,7 +855,7 @@ function celebrate(){
 $('look').onclick=()=>{G.seen=true;save();$('win').hidden=true};
 $('again').onclick=()=>$('quit').click();
 
-let shownCols=0;
+let shownCols=0,shownPhase;
 // quer: die verdeckte Karte bleibt mittig und rückt erst nach links, wenn die Liste den Platz braucht
 function centerStage(){
   const stage=$('stage');
@@ -881,6 +903,14 @@ function render(keepMsg){
   $('who').textContent={ready:`${p.name} ist dran`,guess:`${p.name}: Wo gehört der Song hin?`,shown:G.right?`Richtig, ${p.name}! Die Karte bleibt.`:`Leider falsch, ${p.name}.`,won:`${p.name} gewinnt!`}[G.phase];
 
   $('line').classList.toggle('full',p.cards.length-(G.right&&(G.phase=='shown'||G.phase=='won')?1:0)>4);
+  {
+    const n=p.cards.length-(G.right&&(G.phase=='shown'||G.phase=='won')?1:0),slot=n>4?22:46;
+    const free=$('line').clientWidth-(n+2)*(slot+3)-3*n;
+    $('line').style.setProperty('--cardw',Math.max(40,Math.min(170,Math.floor(free/(n+1))))+'px');
+  }
+  // die Lücken blenden nur ein, wenn sie neu dazukommen
+  $('line').classList.toggle('opening',G.phase=='guess'&&shownPhase!='guess');
+  shownPhase=G.phase;
   const items=p.cards.map(s=>card(s));
   if(G.phase=='ready')$('stage').append(card(null));
   if(G.phase=='guess'){
@@ -919,9 +949,9 @@ function render(keepMsg){
   if(!matchMedia('(prefers-reduced-motion:reduce)').matches)for(const c of $('line').querySelectorAll('.card[data-key]:not(.flip)')){
     const from=old.get(c.dataset.key);if(!from)continue;
     const to=c.getBoundingClientRect(),dx=from.left-to.left,dy=from.top-to.top;
-    if(dx||dy)c.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:350,easing:'ease-out'});
+    if(dx||dy)c.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:420,easing:'cubic-bezier(.3,.7,.2,1)'});
   }
-  fitText();
+  discs();
   if(G.phase=='ready'){const row=el('div');row.id='playrow';$('controls').append(row);playButton(row,false,'Song abspielen',next)}
   if(G.phase=='guess'){
     const row=el('div');row.id='playrow';$('controls').append(row);
