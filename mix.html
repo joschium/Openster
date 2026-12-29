@@ -3,38 +3,66 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Openster Mix (Test)</title>
+<title>Openster Mix</title>
 <style>
-body{margin:0;background:#f4efe6;color:#1f1d1b;font:16px/1.45 -apple-system,system-ui,sans-serif;padding:24px 18px 60px;max-width:520px;margin:auto}
+body{margin:0 auto;background:#f4efe6;color:#1f1d1b;font:16px/1.45 -apple-system,system-ui,sans-serif;padding:24px 18px 60px;max-width:520px}
 h1{margin:0 0 6px;font-size:26px}h2{font-size:15px;margin:22px 0 8px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 button{font:inherit;border:1.5px solid #1f1d1b;background:transparent;color:inherit;border-radius:99px;padding:8px 14px;cursor:pointer}
 button[aria-pressed=true]{background:#1f1d1b;color:#f4efe6}
-#go{display:block;width:100%;margin-top:26px;background:#d9a54c;border-color:#d9a54c;color:#1f1d1b;font-weight:600;padding:13px}
-#msg{margin:16px 0}
-ol{padding-left:28px}li{margin:6px 0}small{color:#6d675e}
+button.main{display:block;width:100%;margin-top:22px;background:#d9a54c;border-color:#d9a54c;font-weight:600;padding:13px}
+button:disabled{opacity:.5}
+input{box-sizing:border-box;width:100%;font:inherit;padding:11px;border:1.5px solid #1f1d1b;border-radius:12px;background:transparent;color:inherit}
+#msg,#done{margin:14px 0}
+ol{padding-left:28px}li{margin:4px 0}small{color:#6d675e}
+li button{border:0;padding:2px 10px;font-size:18px;color:#6d675e}
 a{color:inherit}
+#reset{margin-top:30px;border:0;padding:0;text-decoration:underline;color:#6d675e;font-size:14px}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
 <a href="karten.html">← Karten erstellen</a>
-<h1>Mix (Test)</h1>
-<small>Stellt eine Songliste aus Singles bei Discogs zusammen. Es wird noch nichts in Spotify angelegt.</small>
+<h1>Mix erstellen</h1>
+<small>Stelle eine Playlist zum Raten zusammen.</small>
 <h2>Zeitraum (mehrere möglich)</h2><div class="chips" id="dec"></div>
 <h2>Genres (keins gewählt = alle)</h2><div class="chips" id="gen"></div>
 <h2>Schwierigkeit</h2><div class="chips" id="lvl"></div>
 <h2>Anzahl</h2><div class="chips" id="num"></div>
-<div id="tok" hidden><h2>Discogs-Token</h2><input id="dg" aria-label="Discogs-Token" placeholder="Token einfügen" style="box-sizing:border-box;width:100%;font:inherit;padding:10px;border:1.5px solid #1f1d1b;border-radius:12px;background:transparent"></div>
-<button id="go">Mix zusammenstellen</button>
+<button class="main" id="go">Mix zusammenstellen</button>
 <div id="msg" role="status"></div>
 <ol id="list"></ol>
+<div id="save" hidden>
+<input id="name" aria-label="Name der Playlist">
+<button class="main" id="create">Playlist in Spotify anlegen</button>
+</div>
+<div id="done" role="status"></div>
+<button id="reset" hidden></button>
+<script src="songs.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-const DECADES={'60er':1960,'70er':1970,'80er':1980,'90er':1990,'2000er':2000,'2010er':2010,'2020er':2020};
-// Name in der App → Suchfilter bei Discogs
-const GENRES={'Pop':'genre=Pop','Rock':'genre=Rock','Metal':'style=Heavy Metal','Punk':'style=Punk','Indie':'style=Indie Rock','Hip-Hop':'genre=Hip Hop','R&B':'style=Contemporary R%26B','Soul':'style=Soul','Funk':'style=Funk','Disco':'style=Disco','Dance':'genre=Electronic','Techno':'style=Techno','Deutsche Schlager':'style=Schlager','Reggae':'genre=Reggae','Country':'style=Country','Latin':'genre=Latin'};
-const ALL=['Pop','Rock','Dance','Hip-Hop','Soul'];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const norm=s=>{
+  const plain=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,'and').replace(/[^a-z0-9]/g,'');
+  return plain(s.replace(/\s*[([].*?[)\]]/g,'').replace(/\s+-\s.*$/,''))||plain(s)||s;
+};
+const key=s=>norm(s.artist)+'|'+norm(s.title);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+
+// Liste einlesen
+const all=[],genres=[];
+{
+  const seen=new Set();let genre;
+  for(const line of SONGS.trim().split('\n')){
+    if(line[0]=='#'){genres.push(genre=line.slice(1));continue}
+    const [artist,...songs]=line.split('|');
+    for(const x of songs){
+      const yy=+x.slice(0,2),s={artist,title:x.slice(4),year:yy<50?2000+yy:1900+yy,level:x[2]-1,genre};
+      if(!seen.has(key(s))){seen.add(key(s));all.push(s)}
+    }
+  }
+}
+const DECADES={'60er':1960,'70er':1970,'80er':1980,'90er':1990,'2000er':2000,'2010er':2010,'2020er':2020};
 
 function chips(box,names,on,single){
   for(const n of names){
@@ -49,154 +77,149 @@ function chips(box,names,on,single){
 }
 const chosen=box=>[...$(box).children].filter(b=>b.getAttribute('aria-pressed')=='true').map(b=>b.textContent);
 chips('dec',Object.keys(DECADES),['80er','90er','2000er']);
-chips('gen',Object.keys(GENRES),[]);
+chips('gen',genres,[]);
 chips('lvl',['Leicht','Mittel','Schwer'],['Mittel'],true);
-chips('num',['20','40','60','100','150','200'],['20'],true);
-$('tok').hidden=!!localStorage.discogs;
-$('dg').oninput=()=>{localStorage.discogs=$('dg').value.trim()};
+chips('num',['20','40','60','100','150','200'],['40'],true);
 
-// Speicher auf dem Gerät für bereits geholte Abfragen
-const db=new Promise(ok=>{
-  try{
-    const r=indexedDB.open('openster-mix',1);
-    r.onupgradeneeded=()=>r.result.createObjectStore('q');
-    r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null);
-  }catch(e){ok(null)}
-});
-async function cache(key,val){
-  const d=await db;if(!d)return;
-  return new Promise(ok=>{
-    const st=d.transaction('q',val?'readwrite':'readonly').objectStore('q');
-    const r=val?st.put(val,key):st.get(key);
-    r.onsuccess=()=>ok(r.result);r.onerror=()=>ok();
-  });
-}
-
-async function cachedKeys(){
-  const d=await db;if(!d)return new Set();
-  return new Promise(ok=>{
-    const r=d.transaction('q').objectStore('q').getAllKeys();
-    r.onsuccess=()=>ok(new Set(r.result));r.onerror=()=>ok(new Set());
-  });
-}
-
-// alle Singles eines Jahres und Genres, sortiert nach Zahl der Sammler
-let last=0;
-async function songsOf(genre,year){
-  const key=genre+'|'+year,saved=await cache(key);
-  if(saved)return saved;
-  const url=`https://api.discogs.com/database/search?type=master&format=Single&sort=have&sort_order=desc&per_page=100&year=${year}&${GENRES[genre].replace(/ /g,'+')}&token=${encodeURIComponent(localStorage.discogs)}`;
-  for(let tries=0;tries<3;tries++){
-    await sleep(Math.max(0,last+1100-Date.now()));last=Date.now();
-    let r;
-    try{r=await fetch(url)}catch(e){await sleep(10000);continue} // meist zu viele Anfragen
-    if(r.status==401){localStorage.discogs='';$('tok').hidden=false;throw new Error('Discogs lehnt den Token ab. Bitte neu einfügen.')}
-    if(!r.ok){await sleep(10000);continue}
-    const songs=[];
-    for(const x of (await r.json()).results||[]){
-      const i=x.title.indexOf(' - ');if(i<0)continue;
-      const artist=x.title.slice(0,i).replace(/\s*\(\d+\)|\*/g,''),title=x.title.slice(i+3).split(' / ')[0];
-      if(/^various/i.test(artist)||/karaoke|instrumental|megamix|medley/i.test(x.title))continue;
-      songs.push([artist,title,(x.community||{}).have||0]);
-    }
-    songs.sort((a,b)=>b[2]-a[2]);
-    await cache(key,songs);
-    return songs;
-  }
-  throw new Error('Discogs antwortet gerade nicht. Versuch es in einer Minute nochmal.');
-}
-
-// Deutsche Schlager: deutsch klingender Titel oder Interpret aus DE, AT oder CH (laut MusicBrainz)
-const GERMAN=/[äöüß]|(^|[^a-z])(ich|du|dich|dir|mein|meine|dein|deine|der|das|und|nicht|ist|wir|uns|ein|eine|einen|mit|für|wenn|liebe|herz|nacht|kein|keine|dann|noch|schön|leben|sommer|heute)([^a-z]|$)/i;
-let mbLast=0;
-async function germanOnly(songs){
-  const country=new Map(),ask=[];
-  for(const [artist,title] of songs){
-    const a=norm(artist);
-    if(GERMAN.test(title)||country.has(a))continue;
-    const c=await cache('c|'+a);
-    country.set(a,c?c.c:null);
-    if(!c)ask.push(artist);
-  }
-  // 20 Interpreten je Anfrage
-  for(let i=0;i<ask.length&&!stop;i+=20){
-    const part=ask.slice(i,i+20),q=part.map(x=>'artist:"'+x.replace(/["\\]/g,' ')+'"').join(' OR ');
-    await sleep(Math.max(0,mbLast+1100-Date.now()));mbLast=Date.now();
-    try{
-      const r=await fetch('https://musicbrainz.org/ws/2/artist/?fmt=json&limit=100&query='+encodeURIComponent(q));
-      if(!r.ok)continue;
-      const found=(await r.json()).artists||[];
-      for(const name of part){
-        const a=norm(name),hit=found.find(x=>norm(x.name)==a),c=(hit&&hit.country)||'';
-        country.set(a,c);await cache('c|'+a,{c});
-      }
-    }catch(e){}
-  }
-  return songs.filter(([artist,title])=>GERMAN.test(title)||/^(DE|AT|CH)$/.test(country.get(norm(artist))||''));
-}
+// Songs, die schon in einer Playlist gelandet sind
+const used=()=>{try{return new Set(JSON.parse(localStorage.used||'[]'))}catch(e){return new Set()}};
+const showReset=()=>{const n=used().size;$('reset').hidden=!n;$('reset').textContent=`${n} schon verwendete Songs wieder zulassen`};
+$('reset').onclick=()=>{if(confirm('Bereits verwendete Songs dürfen dann wieder vorkommen. Fortfahren?')){localStorage.removeItem('used');showReset()}};
 
 // Anteile leicht / mittel / schwer je nach gewählter Stufe
 const MIX=[[.8,.2,0],[.3,.5,.2],[.15,.35,.5]];
-const left=p=>p.bands.some((b,i)=>b.length&&MIX[p.level][i]);
-function take(p){
-  const open=[0,1,2].filter(i=>p.bands[i].length&&MIX[p.level][i]);
-  let r=Math.random()*open.reduce((sum,i)=>sum+MIX[p.level][i],0);
-  const i=open.find(i=>(r-=MIX[p.level][i])<0)??open[0];
-  return p.bands[i].pop();
+let mix=[],cells=[],level=1,max=1,turn=0,taken=new Set();
+
+function draw(){
+  const count={};
+  for(const s of mix){const a=norm(s.artist);count[a]=(count[a]||0)+1}
+  // reihum aus jedem Jahrzehnt (und Genre)
+  for(let i=0;i<cells.length;i++){
+    const cell=cells[turn++%cells.length];
+    const free=cell.filter(s=>MIX[level][s.level]&&!taken.has(key(s))&&(count[norm(s.artist)]||0)<max);
+    if(!free.length)continue;
+    const open=[0,1,2].filter(l=>free.some(s=>s.level==l));
+    let r=Math.random()*open.reduce((sum,l)=>sum+MIX[level][l],0);
+    const l=open.find(l=>(r-=MIX[level][l])<0)??open[0];
+    const pick=shuffle(free.filter(s=>s.level==l))[0];
+    taken.add(key(pick));
+    return pick;
+  }
 }
 
-const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-const norm=s=>s.toLowerCase().replace(/\s*[([].*?[)\]]/g,'').trim();
+function show(){
+  $('list').textContent='';
+  mix.forEach((s,i)=>{
+    const li=document.createElement('li'),sm=document.createElement('small'),x=document.createElement('button');
+    li.textContent=`${s.artist} – ${s.title} `;sm.textContent=s.year;
+    x.textContent='×';x.setAttribute('aria-label',s.title+' ersetzen');
+    x.onclick=()=>{
+      const next=draw();
+      next?mix.splice(i,1,next):mix.splice(i,1);
+      show();
+    };
+    li.append(sm,x);$('list').append(li);
+  });
+  $('save').hidden=!mix.length;
+  sessionStorage.mix=JSON.stringify(mix);
+}
 
-let running=false,stop=false;
-$('go').onclick=async()=>{
-  if(running){stop=true;$('msg').textContent='Breche ab …';return}
-  const decs=chosen('dec'),gens=chosen('gen'),want=+chosen('num')[0],level=['Leicht','Mittel','Schwer'].indexOf(chosen('lvl')[0]);
-  if(!decs.length)return $('msg').textContent='Wähle mindestens ein Jahrzehnt.';
-  if(!localStorage.discogs){$('tok').hidden=false;return $('msg').textContent='Füge zuerst deinen Discogs-Token ein.'}
-  running=true;stop=false;$('go').textContent='Abbrechen';$('list').textContent='';
-  const now=new Date().getFullYear();
-  const combos=shuffle(decs.flatMap(d=>Array.from({length:10},(_,i)=>DECADES[d]+i).filter(y=>y<=now).flatMap(y=>(gens.length?gens:ALL).map(g=>[g,y]))));
-  const artists=new Map(),titles=new Set(),max=want>60?3:2; // Höchstzahl Songs pro Interpret
-  let count=0,used=0;
-  // erst so viele Jahre holen wie nötig, bei Lücken weitere
-  const step=Math.max(8,Math.ceil(want/5));
-  // überwiegend Gespeichertes nehmen, pro Lauf nur zwei Jahre neu dazuholen (mehr, wenn noch zu wenig da ist)
-  const have=await cachedKeys(),old=combos.filter(([g,y])=>have.has(g+'|'+y)),fresh=combos.filter(([g,y])=>!have.has(g+'|'+y));
-  const n=Math.max(2,step-old.length),order=[...shuffle([...old.slice(0,step-Math.min(n,fresh.length)),...fresh.slice(0,n)])];
-  order.push(...combos.filter(c=>!order.includes(c)));
-  try{
-    while(!stop&&count<want&&used<combos.length){
-      const batch=order.slice(used,used+step),pools=[];used+=batch.length;
-      for(const [i,[g,y]] of batch.entries()){
-        if(stop)break;
-        $('msg').textContent=`Hole Songs … ${i+1} von ${batch.length}`;
-        let all=await songsOf(g,y);
-        if(g=='Deutsche Schlager')all=await germanOnly(all);
-        // Leicht = die meistgesammelten 12 %, Mittel = bis 40 %, Schwer = der Rest
-        const cut=[0,.12,.4,1].map(x=>Math.ceil(x*all.length));
-        pools.push({year:y,level,bands:[0,1,2].map(i=>shuffle(all.slice(cut[i],cut[i+1])))});
-      }
-      while(!stop&&count<want&&pools.some(left)){
-        // reihum aus jedem Jahr ziehen
-        for(const p of pools){
-          if(count>=want)break;
-          while(left(p)){
-            const [artist,title]=take(p),a=norm(artist),t=a+'|'+norm(title);
-            if((artists.get(a)||0)>=max||titles.has(t))continue;
-            titles.add(t);artists.set(a,(artists.get(a)||0)+1);count++;
-            const li=document.createElement('li'),sm=document.createElement('small');
-            li.textContent=`${artist} – ${title} `;sm.textContent=p.year;
-            li.append(sm);$('list').append(li);
-            break;
-          }
-        }
-      }
-    }
-    $('msg').textContent=stop?`Abgebrochen bei ${count} Songs.`:count<want?`Nur ${count} passende Songs gefunden.`:`${count} Songs.`;
-  }catch(e){$('msg').textContent=e.message}
-  running=false;$('go').textContent='Neu mischen';
+function setup(){
+  const decs=chosen('dec').map(d=>DECADES[d]),gens=chosen('gen'),old=used();
+  level=['Leicht','Mittel','Schwer'].indexOf(chosen('lvl')[0]);
+  max=+chosen('num')[0]>60?3:1; // Höchstzahl Songs pro Interpret
+  const groups=new Map();
+  for(const s of all){
+    const d=s.year-s.year%10;
+    if(!decs.includes(d)||gens.length&&!gens.includes(s.genre)||old.has(key(s)))continue;
+    const g=(gens.length?s.genre:'')+d;
+    if(!groups.has(g))groups.set(g,[]);
+    groups.get(g).push(s);
+  }
+  cells=shuffle([...groups.values()]);turn=0;
+}
+
+$('go').onclick=()=>{
+  if(!chosen('dec').length)return $('msg').textContent='Wähle mindestens ein Jahrzehnt.';
+  const want=+chosen('num')[0];
+  setup();mix=[];taken=new Set();
+  while(mix.length<want){const s=draw();if(!s)break;mix.push(s)}
+  shuffle(mix);show();
+  $('msg').textContent=mix.length<want?`Nur ${mix.length} passende Songs. Wähle mehr Jahrzehnte oder Genres.`:`${mix.length} Songs. Mit × ersetzt du einen Song.`;
+  $('done').textContent='';$('go').textContent='Neu mischen';
+  $('name').value=`Openster ${gens()} ${new Date().toLocaleDateString('de-DE')}`;
 };
+const gens=()=>chosen('gen').slice(0,2).join(', ')||'Mix';
+
+// Spotify
+let access;
+async function connect(){
+  const login=()=>{location.href='./?login=mix';return false};
+  if(!localStorage.refresh||!(localStorage.scopes||'').includes('playlist-modify-private'))return login();
+  const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',body:new URLSearchParams({client_id:localStorage.cid,grant_type:'refresh_token',refresh_token:localStorage.refresh})});
+  if(!r.ok){localStorage.removeItem('refresh');return login()}
+  const d=await r.json();
+  access=localStorage.access=d.access_token;
+  localStorage.until=Date.now()+(d.expires_in-60)*1000;
+  if(d.refresh_token)localStorage.refresh=d.refresh_token;
+  return true;
+}
+async function api(path,body){
+  for(let tries=0;tries<5;tries++){
+    const r=await fetch('https://api.spotify.com/v1/'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+access,...body&&{'Content-Type':'application/json'}},body:body&&JSON.stringify(body)});
+    if(r.status==429){await sleep((+r.headers.get('Retry-After')||5)*1000);continue}
+    if(!r.ok)throw Error('Spotify-Fehler '+r.status);
+    return r.json();
+  }
+  throw Error('Spotify ist gerade überlastet. Versuch es in ein paar Minuten nochmal.');
+}
+
+// passende Originalversion suchen
+const BAD=/\b(live|remix|karaoke|instrumental|acoustic|akustik|sped up|tribute|cover)\b/i;
+async function find(s){
+  const q=x=>x.replace(/["?:]/g,' ').trim(),artist=norm(s.artist.split(/ & | \+ /)[0]),title=norm(s.title);
+  for(const query of [`track:${q(s.title)} artist:${q(s.artist)}`,`${q(s.artist)} ${q(s.title)}`]){
+    const d=await api('search?type=track&limit=10&q='+encodeURIComponent(query));
+    const hits=(d.tracks?.items||[]).filter(t=>t&&
+      t.artists.some(a=>norm(a.name).includes(artist)||artist.includes(norm(a.name)))&&
+      (norm(t.name).startsWith(title)||title.startsWith(norm(t.name)))&&
+      (BAD.test(s.title)||!BAD.test(t.name)));
+    const hit=hits.find(t=>norm(t.name)==title)||hits[0];
+    if(hit)return hit.uri;
+  }
+}
+
+$('create').onclick=async()=>{
+  const songs=[...mix];
+  $('create').disabled=$('go').disabled=true;
+  try{
+    if(!await connect())return;
+    const uris=[],found=[],missing=[];
+    for(const [i,s] of songs.entries()){
+      $('done').textContent=`Suche auf Spotify … ${i+1} von ${songs.length}`;
+      const uri=await find(s);
+      if(uri){uris.push(uri);found.push(s)}else missing.push(`${s.artist} – ${s.title}`);
+      await sleep(150);
+    }
+    if(!uris.length)throw Error('Kein Song gefunden.');
+    const list=await api('me/playlists',{name:$('name').value.trim()||'Openster Mix',public:false});
+    for(let i=0;i<uris.length;i+=100)await api(`playlists/${list.id}/items`,{uris:uris.slice(i,i+100)});
+    localStorage.used=JSON.stringify([...new Set([...used(),...found.map(key)])]);
+    showReset();
+    $('done').textContent=`✓ Playlist mit ${uris.length} Songs angelegt. `+(missing.length?`Nicht gefunden: ${missing.join(', ')}. `:'');
+    const a=document.createElement('a');a.href='karten.html';a.textContent='Jetzt Karten erstellen →';
+    $('done').append(document.createElement('br'),a);
+    $('save').hidden=true;
+  }catch(e){$('done').textContent=e.message.replace(/Load failed|Failed to fetch/,'Keine Verbindung. Versuch es nochmal.')}
+  finally{$('create').disabled=$('go').disabled=false}
+};
+
+// nach der Anmeldung die Liste wiederherstellen
+showReset();
+try{
+  mix=JSON.parse(sessionStorage.mix||'[]');
+  if(mix.length){setup();taken=new Set(mix.map(key));show();$('name').value=`Openster Mix ${new Date().toLocaleDateString('de-DE')}`}
+}catch(e){}
 </script>
 </body>
 </html>
