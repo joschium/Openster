@@ -57,3 +57,6 @@ body.p-index{--bg:#161412;--fg:#d6cfc3;--hot:#c79a50}
 .p-spiel .slot{border-color:var(--d-edge);color:var(--d-mut)}
 
 .p-spiel .card.hidden.live{background:#35302a}
+.p-spiel #win{background:var(--d-bg)}
+.p-spiel #winSpan,.p-spiel #ranking{color:var(--d-mut)}
+.p-spiel #ranking b{color:var(--d-fg)}

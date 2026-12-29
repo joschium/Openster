@@ -179,28 +179,29 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
   .playing #rotate{position:fixed;top:auto;right:165px;bottom:calc(14px + env(safe-area-inset-bottom));padding:4px 10px;font-size:12px}
 }
 /* Siegerehrung */
-#win{position:fixed;inset:0;z-index:20;overflow:auto;display:flex;background:radial-gradient(circle at 50% 30%,#3a3128,#141211 70%);color:#f4efe6;animation:fade .5s ease-out}
-#win .inner{margin:auto;width:100%;max-width:440px;box-sizing:border-box;padding:24px}
-.gold{position:relative;width:min(340px,70vw,42vh);aspect-ratio:1;margin:0 auto;animation:rise .8s cubic-bezier(.2,.9,.3,1.2)}
-.record{position:absolute;inset:0;border-radius:50%;background:conic-gradient(rgba(255,255,255,0),rgba(255,255,255,.55) 40deg,rgba(255,255,255,0) 90deg,rgba(255,255,255,0) 180deg,rgba(255,255,255,.4) 220deg,rgba(255,255,255,0) 270deg),repeating-radial-gradient(circle,#c8942f 0 3px,#e8c370 4px 5px);box-shadow:0 0 70px rgba(217,165,76,.45);animation:spin 6s linear infinite}
-.label{position:absolute;inset:25%;border-radius:50%;background:#1f1d1b;border:4px solid #f0d596;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px;overflow:hidden;overflow-wrap:anywhere}
-.label span{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:#d9a54c}
-.label b{font-size:clamp(20px,3.6vh,30px);line-height:1.15}
-.title{margin:26px 0 2px;font:600 30px/1.2 ui-serif,Georgia,serif;color:#e8c370}
-#winSpan{margin:0;opacity:.75}
-#ranking{margin:22px 0;padding:0;list-style:none;text-align:left;border-top:1px solid #4a4036}
-#ranking li{display:flex;justify-content:space-between;padding:8px 4px;border-bottom:1px solid #4a4036}
-#ranking li:first-child{color:#e8c370;font-weight:600}
-#win button{color:#f4efe6}#win #again{display:block;width:100%;padding:15px;background:#d9a54c;border-color:#d9a54c;color:#1f1d1b}
-#win .link{display:block;margin:12px auto 0;color:#c9bfae}
+/* ruhig und in den Farben der App: Platte, Name und die Zeitleiste, mit der gewonnen wurde */
+#win{position:fixed;inset:0;z-index:20;overflow:auto;display:flex;background:#f4efe6;animation:fade .4s ease-out}
+#win .inner{margin:auto;width:100%;max-width:1100px;box-sizing:border-box;padding:24px 20px}
+#win header{display:flex;align-items:center;justify-content:center;gap:24px;text-align:left}
+#winDisc{flex:none;width:104px;height:104px}#winDisc svg{display:block;width:100%;height:100%;animation:spin 3.5s linear infinite}
+#winName{margin:0;font-size:clamp(34px,5vw,54px);line-height:1.1;letter-spacing:-.02em;overflow-wrap:anywhere}
+#winSpan{margin:6px 0 0;color:#6d675e}
+#winCards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:36px auto 28px;max-width:620px}
+#winCards .card{height:140px;animation:deal .4s ease-out both}
+#ranking{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 26px;margin:0;color:#6d675e;font-size:15px}
+#ranking b{color:#1f1d1b;margin-right:6px}
+#win .acts{margin-top:28px}
+#win .acts .main{max-width:320px;margin-top:0}
+#win .acts .link{display:block;margin:10px auto 0}
 @media(orientation:landscape) and (min-width:900px){
-  #win .inner{max-width:900px;display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
-  #ranking{margin-top:0}#ranking li{padding:5px 4px}
+  #winCards{grid-template-columns:repeat(10,minmax(0,1fr));max-width:none}
+  #winCards .card{height:156px}
 }
+@keyframes deal{from{opacity:0;transform:translateY(14px)}}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes rise{from{transform:translateY(40px) scale(.6);opacity:0}}
 @keyframes fade{from{opacity:0}}
-@media(prefers-reduced-motion:reduce){#win,.gold,.record{animation:none}}
+@media(prefers-reduced-motion:reduce){#win,#winDisc svg,#winCards .card{animation:none!important}}
 [hidden]{display:none!important}
 </style>
 <link rel="stylesheet" href="dunkel.css" media="screen and (prefers-color-scheme:dark)">
@@ -251,16 +252,10 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 </section>
 <div id="win" role="dialog" aria-modal="true" aria-labelledby="winName" hidden>
 <div class="inner">
-<div>
-<div class="gold"><div class="record"></div><div class="label"><span>Gewonnen</span><b id="winName"></b></div></div>
-<p class="title">Goldene Schallplatte</p>
-<p id="winSpan"></p>
-</div>
-<div>
-<ol id="ranking"></ol>
-<button id="again">Neues Spiel</button>
-<button id="look" class="link">Zeitleiste ansehen</button>
-</div>
+<header><div id="winDisc"></div><div><h1 id="winName"></h1><p id="winSpan"></p></div></header>
+<div id="winCards"></div>
+<p id="ranking"></p>
+<div class="acts"><button id="again" class="main">Neues Spiel</button><button id="look" class="link">Zeitleiste ansehen</button></div>
 </div>
 </div>
 <div id="msg" role="status"></div>
@@ -719,7 +714,7 @@ function card(s,cls){
 }
 // Interpret und Titel so weit verkleinern, dass nichts abgeschnitten oder mitten im Wort getrennt wird
 function fitText(){
-  for(const f of document.querySelectorAll('#line .card:not(.hidden) .face,#stage .card:not(.hidden) .face')){
+  for(const f of document.querySelectorAll('#line .card:not(.hidden) .face,#stage .card:not(.hidden) .face,#winCards .face')){
     const year=f.querySelector('b'),row=getComputedStyle(f).gridTemplateColumns.split(' ').length>1;
     const room=(row?f.clientHeight:f.clientHeight-year.offsetHeight)/2-(row?1:4);
     for(const e of f.querySelectorAll('span,i')){
@@ -844,12 +839,16 @@ function celebrate(){
   winTimer=setTimeout(()=>{
     if(!G||G.phase!='won'||G.seen)return;
     const p=G.players[G.turn],years=p.cards.map(c=>c.year);
-    $('winName').textContent=p.name;
-    $('winSpan').textContent=`${p.name} hat ${years.length} Songs von ${Math.min(...years)} bis ${Math.max(...years)} richtig eingeordnet.`;
-    $('ranking').replaceChildren(...[...G.players].sort((a,b)=>b.cards.length-a.cards.length).map(x=>{
-      const li=el('li');li.append(el('span','',x.name),el('span','',`${x.cards.length} Karten`));return li;
+    $('winDisc').innerHTML=DISC;
+    $('winName').textContent=`${p.name} gewinnt`;
+    $('winSpan').textContent=`${years.length} Songs von ${Math.min(...years)} bis ${Math.max(...years)} richtig eingeordnet`;
+    // die Karten werden nacheinander ausgelegt
+    $('winCards').replaceChildren(...p.cards.map((c,i)=>{const k=card(c);k.style.animationDelay=.15+i*.07+'s';return k}));
+    $('ranking').replaceChildren(...G.players.filter(x=>x!=p).sort((a,b)=>b.cards.length-a.cards.length).map(x=>{
+      const item=el('span');item.append(el('b','',x.name),`${x.cards.length} Karten`);return item;
     }));
     $('win').hidden=false;
+    fitText();
   },1400);
 }
 $('look').onclick=()=>{G.seen=true;save();$('win').hidden=true};
