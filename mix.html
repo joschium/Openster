@@ -27,6 +27,7 @@ a{color:inherit}
 <small>Stelle eine Playlist zum Raten zusammen.</small>
 <h2>Zeitraum (mehrere möglich)</h2><div class="chips" id="dec"></div>
 <h2>Genres (keins gewählt = alle)</h2><div class="chips" id="gen"></div>
+<div id="langBox" hidden><h2>Sprachen</h2><div class="chips" id="lang"></div></div>
 <div id="shareBox" hidden><h2>Deine Playlists</h2>
 <div class="chips" id="pl"><button id="load">Meine Playlists anzeigen</button></div>
 <small>Ihre Songs kommen zusätzlich zu den gewählten Genres dazu. Die Schwierigkeit gilt für sie nicht. Das Jahr kommt von Spotify und kann bei Neuauflagen zu spät sein.</small>
@@ -42,7 +43,7 @@ a{color:inherit}
 </div>
 <div id="done" role="status"></div>
 <button id="reset" hidden></button>
-<script src="songs.js?v=3"></script>
+<script src="songs.js?v=4"></script>
 <script>
 const $=id=>document.getElementById(id);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -62,7 +63,7 @@ const all=[],genres=[];
     if(line[0]=='#'){genres.push(genre=line.slice(1));continue}
     const [artist,...songs]=line.split('|');
     for(const x of songs){
-      const yy=+x.slice(0,2),s={artist,title:x.slice(4),year:yy<50?2000+yy:1900+yy,level:x[2]-1,genres:[genre]};
+      const yy=+x.slice(0,2),s={artist,title:x.slice(4),year:yy<30?2000+yy:1900+yy,level:x[2]-1,genres:[genre]};
       const first=seen.get(key(s)); // ein Song kann zu mehreren Genres gehören
       if(first)first.genres.push(genre);else{seen.set(key(s),s);all.push(s)}
     }
@@ -70,7 +71,8 @@ const all=[],genres=[];
 }
 const GERMAN=['Deutsch Pop & Rock','Deutschrap','Deutsche Schlager'];
 const films=new Map((typeof FILMS=='string'?FILMS:'').trim().split('\n').filter(Boolean).map(l=>{const [a,t,f]=l.split('|');return [norm(a)+'|'+norm(t),f]}));
-const DECADES={'60er':1960,'70er':1970,'80er':1980,'90er':1990,'2000er':2000,'2010er':2010,'2020er':2020};
+const WEIGHT={1950:.4,1960:.7};
+const DECADES={'50er':1950,'60er':1960,'70er':1970,'80er':1980,'90er':1990,'2000er':2000,'2010er':2010,'2020er':2020};
 
 function chips(box,names,on,single){
   for(const n of names){
@@ -84,9 +86,14 @@ function chips(box,names,on,single){
   }
 }
 const chosen=box=>[...$(box).children].filter(b=>b.getAttribute('aria-pressed')=='true').map(b=>b.textContent);
-chips('dec',Object.keys(DECADES),['80er','90er','2000er']);
-const OWN='Eigene Playlists';
-chips('gen',[...genres,OWN],[]);
+chips('dec',Object.keys(DECADES),Object.keys(DECADES));
+const OWN='Eigene Playlists',OTHER='Andere Sprachen',LANGS=['Französisch','Italienisch','Spanisch','Niederländisch'];
+chips('gen',[...genres.filter(g=>!LANGS.includes(g)),OTHER,OWN],[]);
+chips('lang',LANGS,LANGS);
+{ // „Andere Sprachen“ klappt die Sprachauswahl auf
+  const b=[...$('gen').children].find(b=>b.textContent==OTHER),toggle=b.onclick;
+  b.onclick=()=>{toggle();$('langBox').hidden=b.getAttribute('aria-pressed')!='true'};
+}
 { // das eigene Feld klappt die Playlist-Auswahl auf
   const b=$('gen').lastChild,toggle=b.onclick;
   b.onclick=()=>{toggle();$('shareBox').hidden=b.getAttribute('aria-pressed')!='true'};
@@ -101,7 +108,7 @@ $('reset').onclick=()=>{if(confirm('Bereits verwendete Songs dürfen dann wieder
 
 // Anteile leicht / mittel / schwer je nach gewählter Stufe
 const MIX=[[.8,.2,0],[.3,.5,.2],[0,.2,.8]];
-let mix=[],cells=[],mine=[],level=1,max=1,turn=0,taken=new Set();
+let mix=[],cells=[],mine=[],level=1,max=1,taken=new Set();
 
 function draw(own){
   const count={};
@@ -111,11 +118,13 @@ function draw(own){
     if(s)taken.add(key(s));
     return s;
   }
-  // reihum aus jedem Jahrzehnt (und Genre)
-  for(let i=0;i<cells.length;i++){
-    const cell=cells[turn++%cells.length];
-    const free=cell.filter(s=>MIX[level][s.level]&&!taken.has(key(s))&&(count[norm(s.artist)]||0)<max);
-    if(!free.length)continue;
+  // Jahrzehnte (und Genres) kommen gleichmäßig nach ihrem Gewicht dran
+  const usable=cells.map(cell=>[cell,cell.songs.filter(s=>MIX[level][s.level]&&!taken.has(key(s))&&(count[norm(s.artist)]||0)<max)]).filter(x=>x[1].length);
+  if(usable.length){
+    let best;
+    for(const x of usable){x[0].c+=x[0].w;if(!best||x[0].c>best[0].c)best=x}
+    best[0].c-=usable.reduce((sum,x)=>sum+x[0].w,0);
+    const free=best[1];
     const open=[0,1,2].filter(l=>free.some(s=>s.level==l));
     let r=Math.random()*open.reduce((sum,l)=>sum+MIX[level][l],0);
     const l=open.find(l=>(r-=MIX[level][l])<0)??open[0];
@@ -146,17 +155,21 @@ function setup(){
   const decs=chosen('dec').map(d=>DECADES[d]),sel=chosen('gen'),gens=sel.filter(g=>g!=OWN),withOwn=sel.includes(OWN),old=used();
   level=['Leicht','Mittel','Schwer'].indexOf(chosen('lvl')[0]);
   max=+chosen('num')[0]>60?3:1; // Höchstzahl Songs pro Interpret
-  const groups=new Map();
+  const groups=new Map(),langs=chosen('lang');
   for(const s of withOwn&&!gens.length?[]:all){ // nur das eigene Feld gewählt = nur Playlists
     const d=s.year-s.year%10;
-    const genre=gens.length?s.genres.find(g=>gens.includes(g)):s.genres.some(g=>GERMAN.includes(g))?'de':'';
+    // die gewählten Sprachen zählen zusammen wie ein Genre
+    const genre=gens.length?gens.find(g=>g==OTHER?s.genres.some(x=>langs.includes(x)):s.genres.includes(g)):s.genres.some(g=>GERMAN.includes(g))?'de':'';
     if(!decs.includes(d)||genre===undefined||old.has(key(s)))continue;
     const g=genre+d;
     if(!groups.has(g))groups.set(g,[]);
     groups.get(g).push(s);
   }
-  // ohne Genre-Auswahl nur etwa 10 % deutschsprachig
-  cells=shuffle([...groups].flatMap(([g,songs])=>Array(gens.length||g.startsWith('de')?1:9).fill(songs)));turn=0;
+  // ältere Jahrzehnte etwas seltener; ohne Genre-Auswahl nur etwa 10 % deutschsprachig
+  cells=[...groups].map(([g,songs])=>{
+    const w=(WEIGHT[g.slice(-4)]||1)*(gens.length||g.startsWith('de')?1:9);
+    return {songs,w,c:Math.random()*w};
+  });
   // Songs aus den ausgewählten eigenen Playlists
   const own=new Map();
   for(const id of withOwn?picked:[])for(const s of loaded.get(id)||[])
@@ -169,6 +182,7 @@ function setup(){
 $('go').onclick=()=>{
   if(!chosen('dec').length)return $('msg').textContent='Wähle mindestens ein Jahrzehnt.';
   const want=+chosen('num')[0];
+  if(chosen('gen').includes(OTHER)&&!chosen('lang').length)return $('msg').textContent='Hake mindestens eine Sprache an.';
   if(chosen('gen').includes(OWN)&&!picked.size)return $('msg').textContent='Wähle unter „Deine Playlists“ mindestens eine Playlist.';
   const share=setup();mix=[];taken=new Set();
   const add=(own,n)=>{while(mix.length<n){const s=draw(own);if(!s)break;mix.push(s)}};

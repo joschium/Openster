@@ -258,6 +258,30 @@ Niall Horan|172 Slow Hands
 Conan Gray|203 Heather
 Tate McRae|232 Greedy
 Gracie Abrams|243 That's So True
+Elvis Presley|561 Love Me Tender|562 Don't Be Cruel|591 A Fool Such as I|601 It's Now or Never|602 Are You Lonesome Tonight?|611 Can't Help Falling in Love|611 Surrender
+Frank Sinatra|532 Young at Heart|552 Love and Marriage|571 All the Way|593 High Hopes
+Dean Martin|532 That's Amore|552 Memories Are Made of This|582 Volare|643 Everybody Loves Somebody
+Nat King Cole|542 Smile|511 Too Young|573 Stardust
+Perry Como|572 Magic Moments|582 Catch a Falling Star
+Bobby Darin|581 Splish Splash|591 Mack the Knife|591 Dream Lover|602 Beyond the Sea
+Paul Anka|571 Diana|582 You Are My Destiny|592 Put Your Head on My Shoulder|593 Lonely Boy
+Neil Sedaka|592 Oh! Carol|612 Happy Birthday Sweet Sixteen
+Connie Francis|582 Who's Sorry Now|582 Stupid Cupid|592 Lipstick on Your Collar
+The Platters|551 Only You|551 The Great Pretender|581 Smoke Gets in Your Eyes|562 My Prayer
+The Chordettes|541 Mr. Sandman|582 Lollipop
+The Everly Brothers|571 Wake Up Little Susie|581 All I Have to Do Is Dream|571 Bye Bye Love|602 Cathy's Clown
+Ricky Nelson|582 Poor Little Fool|613 Hello Mary Lou
+Brenda Lee|592 Sweet Nothin's|581 Rockin' Around the Christmas Tree|601 I'm Sorry
+Doris Day|533 Secret Love
+Patti Page|533 (How Much Is) That Doggie in the Window?|503 Tennessee Waltz
+Rosemary Clooney|542 Mambo Italiano|543 This Ole House
+Harry Belafonte|561 Banana Boat (Day-O)|562 Jamaica Farewell|572 Island in the Sun
+The Drifters|592 There Goes My Baby|602 Save the Last Dance for Me
+Frankie Avalon|592 Venus
+The Teddy Bears|583 To Know Him Is to Love Him
+The Fleetwoods|593 Come Softly to Me
+Santo & Johnny|592 Sleep Walk
+Phil Phillips|593 Sea of Love
 #Rock
 The Rolling Stones|651 (I Can't Get No) Satisfaction|661 Paint It Black|682 Jumpin' Jack Flash|731 Angie|811 Start Me Up|692 Honky Tonk Women|712 Brown Sugar|782 Miss You|943 Love Is Strong|643 Time Is on My Side|652 Get Off of My Cloud|662 Ruby Tuesday|663 Under My Thumb|743 It's Only Rock 'n Roll|803 Emotional Rescue
 The Who|652 My Generation|713 Baba O'Riley|663 Substitute|693 Pinball Wizard
@@ -402,6 +426,20 @@ The Script|083 The Man Who Can't Be Moved|103 For the First Time
 The Black Keys|112 Lonely Boy
 Royal Blood|143 Figure It Out
 Greta Van Fleet|173 Highway Tune
+Bill Haley & His Comets|541 Rock Around the Clock|562 See You Later, Alligator|542 Shake, Rattle and Roll
+Elvis Presley|561 Heartbreak Hotel|561 Hound Dog|571 Jailhouse Rock|571 All Shook Up|562 Blue Suede Shoes|581 King Creole|582 Hard Headed Woman
+Chuck Berry|581 Johnny B. Goode|562 Roll Over Beethoven|551 Maybellene|572 Rock and Roll Music|582 Sweet Little Sixteen|642 You Never Can Tell
+Little Richard|551 Tutti Frutti|562 Long Tall Sally|582 Good Golly Miss Molly|572 Lucille
+Jerry Lee Lewis|571 Great Balls of Fire|572 Whole Lotta Shakin' Goin On
+Buddy Holly|572 Peggy Sue|582 Everyday|593 It Doesn't Matter Anymore
+The Crickets|571 That'll Be the Day|573 Oh, Boy!
+Gene Vincent|562 Be-Bop-A-Lula
+Eddie Cochran|582 Summertime Blues|592 C'mon Everybody
+Carl Perkins|563 Blue Suede Shoes
+Fats Domino|561 Blueberry Hill|552 Ain't That a Shame
+Danny & the Juniors|582 At the Hop
+Link Wray|583 Rumble
+Dion|612 Runaround Sue|612 The Wanderer
 #Metal & Punk
 Black Sabbath|701 Paranoid|713 Iron Man|703 War Pigs
 Motörhead|801 Ace of Spades|803 Overkill
@@ -882,8 +920,8 @@ Aloe Blacc|101 I Need a Dollar
 Khalid|173 Young Dumb & Broke
 SZA|231 Kill Bill
 Teddy Swims|231 Lose Control
-Sam Cooke|643 A Change Is Gonna Come|602 Wonderful World
-Ray Charles|612 Hit the Road Jack|623 I Can't Stop Loving You
+Sam Cooke|643 A Change Is Gonna Come|602 Wonderful World|572 You Send Me
+Ray Charles|612 Hit the Road Jack|623 I Can't Stop Loving You|591 What'd I Say
 Wilson Pickett|653 In the Midnight Hour|662 Mustang Sally
 Martha and the Vandellas|643 Dancing in the Street
 Smokey Robinson & the Miracles|673 The Tears of a Clown
@@ -928,6 +966,16 @@ H.E.R.|183 Best Part
 Victoria Monét|233 On My Mama
 Raye|231 Escapism
 Tyla|232 Water
+The Coasters|583 Yakety Yak|592 Charlie Brown
+The Penguins|543 Earth Angel
+Frankie Lymon & The Teenagers|562 Why Do Fools Fall in Love
+The Del-Vikings|573 Come Go with Me
+Jackie Wilson|582 Lonely Teardrops|572 Reet Petite
+LaVern Baker|563 Jim Dandy
+The Isley Brothers|592 Shout
+Screamin' Jay Hawkins|563 I Put a Spell on You
+Peggy Lee|582 Fever
+Nina Simone|582 My Baby Just Cares for Me
 #Disco & Funk
 Gloria Gaynor|781 I Will Survive
 Donna Summer|751 Love to Love You Baby|771 I Feel Love|792 Hot Stuff|793 Bad Girls
@@ -993,10 +1041,10 @@ Herbie Hancock|833 Rockit
 Breakbot|103 Baby I'm Yours
 Parcels|173 Tieduprightnow
 #Deutsche Schlager
-Freddy Quinn|622 Junge, komm bald wieder
+Freddy Quinn|622 Junge, komm bald wieder|562 Heimweh|591 Die Gitarre und das Meer|562 Heimatlos
 Drafi Deutscher|651 Marmor, Stein und Eisen bricht
 Roy Black|691 Ganz in Weiß|712 Schön ist es auf der Welt zu sein|652 Du bist nicht allein|723 Für dich allein
-Peter Alexander|761 Die kleine Kneipe|773 Das ganze Leben ist ein Quiz|713 Und manchmal weinst du sicher ein paar Tränen|783 Feierabend
+Peter Alexander|761 Die kleine Kneipe|773 Das ganze Leben ist ein Quiz|713 Und manchmal weinst du sicher ein paar Tränen|783 Feierabend|553 Ich weiß, was dir fehlt
 Udo Jürgens|661 Merci, Chérie|741 Griechischer Wein|771 Aber bitte mit Sahne|771 Mit 66 Jahren|751 Ein ehrenwertes Haus|822 Ich war noch niemals in New York|702 Anuschka|673 Siebzehn Jahr, blondes Haar|782 Buenos días, Argentina|943 Cafe Größenwahn
 Siw Malmkvist|642 Liebeskummer lohnt sich nicht
 Manuela|632 Schuld war nur der Bossa Nova
@@ -1065,13 +1113,13 @@ Anna-Maria Zimmermann|103 1000 Träume weit
 Kerstin Ott|161 Die immer lacht
 Ramon Roselly|203 Eine Nacht
 Fantasy|163 Darling
-Caterina Valente|603 Itsy Bitsy Teenie Weenie Honolulu-Strand-Bikini
+Caterina Valente|603 Itsy Bitsy Teenie Weenie Honolulu-Strand-Bikini|542 Ganz Paris träumt von der Liebe|602 Tschau Tschau Bambina
 Gus Backus|612 Da sprach der alte Häuptling der Indianer|623 Der Mann im Mond
-Conny Froboess|621 Zwei kleine Italiener
+Conny Froboess|621 Zwei kleine Italiener|513 Pack die Badehose ein
 Lolita|602 Seemann, deine Heimat ist das Meer
 Heidi Brühl|603 Wir wollen niemals auseinandergehn
 Lale Andersen|603 Ein Schiff wird kommen
-Peter Kraus|603 Sugar Baby
+Peter Kraus|603 Sugar Baby|582 Tiger
 Ted Herold|603 Moonlight
 Gitte & Rex Gildo|643 Vom Stadtpark die Laternen
 Bernd Spier|643 Das kannst du mir nicht verbieten
@@ -1114,6 +1162,14 @@ Lorenz Büffel|172 Johnny Däpp
 Almklausi|183 Mama Laudaaa
 Tim Toupet|082 So ein schöner Tag
 Antonia aus Tirol|991 Anton aus Tirol
+Vico Torriani|593 Kalkutta liegt am Ganges
+Rocco Granata|592 Buona notte bambino
+Bill Ramsey|591 Souvenirs|622 Ohne Krimi geht die Mimi nie ins Bett
+Margot Eskens|562 Tiritomba
+Gerhard Wendland|613 Tanze mit mir in den Morgen
+Chris Howland|593 Das hab' ich in Paris gelernt
+Bully Buhlan|513 Ich hab noch einen Koffer in Berlin
+Hazy Osterwald Sextett|602 Kriminal-Tango
 #Deutsch Pop & Rock
 Nena|821 Nur geträumt|831 99 Luftballons|842 Irgendwie, irgendwo, irgendwann|832 Leuchtturm|843 ? (Fragezeichen)|832 Kino|823 Ganz oben|842 Rette mich|023 Wunder geschehen|053 Liebe ist
 Trio|821 Da Da Da|823 Anna - lassmichrein lassmichraus|823 Bum Bum
@@ -1315,7 +1371,7 @@ Protoje|153 Who Knows
 Chronixx|143 Here Comes Trouble
 Koffee|192 Toast
 #Country
-Johnny Cash|631 Ring of Fire|562 I Walk the Line|693 A Boy Named Sue|033 Hurt|683 Folsom Prison Blues|703 Sunday Morning Coming Down|693 Jackson
+Johnny Cash|631 Ring of Fire|562 I Walk the Line|693 A Boy Named Sue|033 Hurt|683 Folsom Prison Blues|703 Sunday Morning Coming Down|693 Jackson|593 Don't Take Your Guns to Town
 Dolly Parton|732 Jolene|801 9 to 5|743 I Will Always Love You|773 Here You Come Again
 Kenny Rogers|782 The Gambler|833 Islands in the Stream
 John Denver|711 Take Me Home, Country Roads|753 Thank God I'm a Country Boy
@@ -1340,8 +1396,8 @@ Shaboozey|241 A Bar Song (Tipsy)
 Truck Stop|803 Take It Easy, altes Haus|783 Der wilde, wilde Westen
 The BossHoss|053 Hey Ya
 Gunter Gabriel|743 Hey Boss, ich brauch' mehr Geld
-Patsy Cline|612 Crazy
-Marty Robbins|603 El Paso
+Patsy Cline|612 Crazy|573 Walkin' After Midnight
+Marty Robbins|603 El Paso|593 Big Iron
 Bobby Bare|633 500 Miles Away from Home
 Roger Miller|653 King of the Road
 Bobbie Gentry|673 Ode to Billie Joe
@@ -1374,6 +1430,10 @@ Kacey Musgraves|183 Slow Burn
 Maren Morris|163 My Church
 Old Dominion|183 Written in the Sand
 Jelly Roll|233 Need a Favor
+Hank Williams|523 Jambalaya|533 Your Cheatin' Heart
+Tennessee Ernie Ford|552 Sixteen Tons
+Johnny Horton|593 The Battle of New Orleans
+Jim Reeves|593 He'll Have to Go
 #Latin
 Santana|991 Smooth|992 Maria Maria|702 Oye como va|712 Samba pa ti|773 She's Not There
 Ritchie Valens|582 La Bamba
@@ -1427,9 +1487,13 @@ Rauw Alejandro|212 Todo de ti
 Shakira & Bizarrap|232 Bzrp Music Sessions, Vol. 53
 Peso Pluma|233 Ella baila sola
 Feid|233 Luna
-#Europäische Sprachen
-Édith Piaf|601 Non, je ne regrette rien|461 La vie en rose
-Charles Aznavour|652 La bohème|643 For Me Formidable|722 Comme ils disent
+Pérez Prado|552 Cherry Pink and Apple Blossom White|583 Patricia|503 Mambo No. 5
+Tito Puente|633 Oye como va
+Celia Cruz|983 La vida es un carnaval
+The Champs|582 Tequila
+#Französisch
+Édith Piaf|601 Non, je ne regrette rien|461 La vie en rose|502 Hymne à l'amour|582 Milord|512 Padam, padam
+Charles Aznavour|652 La bohème|643 For Me Formidable|722 Comme ils disent|603 Tu te laisses aller
 Jacques Brel|592 Ne me quitte pas|623 Le plat pays|643 Amsterdam
 Françoise Hardy|622 Tous les garçons et les filles|683 Comment te dire adieu
 France Gall|652 Poupée de cire, poupée de son|872 Ella, elle l'a|873 Babacar
@@ -1502,7 +1566,11 @@ Noir Désir|012 Le vent nous portera
 Téléphone|843 Un autre monde|803 La bombe humaine
 Trust|803 Antisocial
 Louise Attaque|973 J't'emmène au vent
-Domenico Modugno|581 Nel blu dipinto di blu (Volare)
+Charles Trenet|462 La mer
+Yves Montand|503 Les feuilles mortes
+Gilbert Bécaud|613 Et maintenant
+#Italienisch
+Domenico Modugno|581 Nel blu dipinto di blu (Volare)|592 Piove (Ciao ciao bambina)
 Adriano Celentano|682 Azzurro|723 Prisencolinensinainciusol|621 Stai lontana da me|663 Il ragazzo della via Gluck
 Rocco Granata|591 Marina
 Gianni Morandi|663 C'era un ragazzo
@@ -1563,6 +1631,9 @@ Lazza|233 Cenere
 Pinguini Tattici Nucleari|203 Ringo Starr
 Tananai|233 Tango
 Rocco Hunt|213 Un bacio all'improvviso
+Renato Carosone|562 Tu vuò fà l'americano|582 Torero
+Fred Buscaglione|573 Eri piccola così
+#Spanisch
 Massiel|682 La, la, la
 Los del Río|931 Macarena
 Julio Iglesias|723 Un canto a Galicia|753 Manuela|783 Soy un truhán, soy un señor|813 Hey
@@ -1615,6 +1686,7 @@ Ozuna|183 Taki Taki
 Ricky Martin|982 La copa de la vida|952 María
 Nena Daconte|063 En qué estrella estará
 Fito & Fitipaldis|063 Por la boca vive el pez
+#Niederländisch
 Wim Sonneveld|743 Het dorp
 Boudewijn de Groot|673 Het land van Maas en Waal|733 Jimmy
 Ramses Shaffy|713 We zullen doorgaan
@@ -1784,9 +1856,24 @@ Scott Joplin|742 The Entertainer
 Lalo Schifrin|673 Theme from Mission: Impossible
 Mike Oldfield|732 Tubular Bells
 Angelo Badalamenti|903 Twin Peaks Theme
+Gene Kelly|522 Singin' in the Rain
+Marilyn Monroe|532 Diamonds Are a Girl's Best Friend|593 I Wanna Be Loved by You
+Anton Karas|492 The Third Man Theme
+Tex Ritter|523 High Noon
+Bill Haley & His Comets|541 Rock Around the Clock
+Elvis Presley|571 Jailhouse Rock
+Elmer Bernstein|602 The Magnificent Seven
 `;
 // Filmmusik: Interpret|Titel|Film
 const FILMS=`
+Gene Kelly|Singin' in the Rain|Du sollst mein Glücksstern sein
+Marilyn Monroe|Diamonds Are a Girl's Best Friend|Blondinen bevorzugt
+Marilyn Monroe|I Wanna Be Loved by You|Manche mögen's heiß
+Anton Karas|The Third Man Theme|Der dritte Mann
+Tex Ritter|High Noon|Zwölf Uhr mittags
+Bill Haley & His Comets|Rock Around the Clock|Die Saat der Gewalt
+Elvis Presley|Jailhouse Rock|Jailhouse Rock
+Elmer Bernstein|The Magnificent Seven|Die glorreichen Sieben
 Judy Garland|Over the Rainbow|Der Zauberer von Oz
 Doris Day|Que sera, sera|Der Mann, der zu viel wusste
 Audrey Hepburn|Moon River|Frühstück bei Tiffany
