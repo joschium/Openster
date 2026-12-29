@@ -47,6 +47,7 @@ button{background:#1f1d1b;color:#fff;font-weight:700}
 .row{display:flex;gap:8px}
 #ui .row .del{width:auto}}
 .card small a{color:#7a5310}
+@media screen{#mixlink{display:block;margin:4px 0 10px;padding:11px 14px;border-radius:14px;background:#d9a54c;color:#1f1d1b!important;text-decoration:none;text-align:center}#mixlink small{display:block;font-size:12px;opacity:.8}}
 @media screen{#linkbox{margin:4px 0 8px}#linkbox summary{padding:8px 2px;font-size:14px;color:#6d665c}}
 .card small.ok{margin-top:6px;padding:4px 10px;border:1px solid #000;border-radius:20px;background:#fff;cursor:pointer}
 .card small.ok a{display:block;margin:-4px -10px;padding:4px 10px;color:#000;text-decoration:none}
@@ -72,7 +73,7 @@ button{background:#1f1d1b;color:#fff;font-weight:700}
 <a href="./">‹ Zurück</a>
 <h1>Karten erstellen</h1>
 <p>Wähle eine Playlist: Für jeden Song entsteht eine Karte mit QR-Code vorne und Interpret, Jahr und Titel hinten. Die Karten kannst du danach als PDF drucken.</p>
-<details id="pickbox"><summary>Meine Playlists</summary><div id="lists"></div>
+<details id="pickbox"><summary>Meine Playlists</summary><a id="mixlink" href="mix.html"><b>✦ Neuen Mix erstellen</b><small>Zufällige Playlist nach Jahrzehnt und Genre</small></a><div id="lists"></div>
 <details id="linkbox"><summary>Per Link einfügen</summary>
 <input id="link" autocomplete="off" placeholder="Playlist-Link" aria-label="Playlist-Link">
 <button id="go">Karten erzeugen</button>
