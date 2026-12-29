@@ -154,7 +154,7 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 @media(orientation:landscape) and (min-width:900px){
   #setup:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:'left music' 'go go';gap:16px;width:100%;max-width:900px;margin:auto}
   #left,#s2{box-sizing:border-box;padding:18px 22px;border-radius:20px;background:rgba(140,122,92,.09);border:1px solid rgba(140,122,92,.24);text-align:left}
-  #left{display:block;grid-area:left;min-height:min(460px,calc(100dvh - 260px))}
+  #left{display:block;grid-area:left;min-height:min(360px,calc(100dvh - 260px))}
   /* die Playlist-Spalte ist so hoch wie die linke und scrollt in sich */
   #s2{grid-area:music;display:flex;flex-direction:column;height:0;min-height:100%}
   #lists{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch}
@@ -225,6 +225,17 @@ label:has(#strict){display:flex;align-items:center;justify-content:center;gap:10
 #strict::after{content:'';width:6px;height:12px;margin-top:-3px;border:solid #1f1d1b;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) scale(0);transition:transform .15s ease-out}
 #strict:checked{background:#d9a54c;border-color:#d9a54c}
 #strict:checked::after{transform:rotate(45deg) scale(1)}
+/* „Abspielen auf“ sitzt auf dem iPad unten links in der Ecke, wie im Spiel */
+#setupSpeaker{display:block}#setupSpeaker svg{display:none}
+@media(min-width:700px){
+  #setup #s3{position:fixed;left:14px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:6;max-width:46vw;text-align:left}
+  #setup #s3 h2{display:none}
+  #setup #s3 .hint{margin:0 0 6px;max-width:320px;font-size:12px;text-align:left}
+  #setupSpeaker{display:inline-flex;align-items:center;gap:6px;margin:0;padding:2px 4px 2px 10px;border:1px solid rgba(140,122,92,.4);border-radius:99px;opacity:.75}
+  #setupSpeaker svg{display:block;width:18px;height:18px;flex:none}
+  #setup #dev{width:auto;max-width:190px;margin:0;padding:5px 4px;border:0;background:transparent;font-size:13px;text-overflow:ellipsis}
+}
+@media(min-width:700px) and (orientation:portrait){#setup{padding-bottom:60px}}
 /* Siegerehrung */
 /* ruhig und in den Farben der App: Platte, Name und die Zeitleiste, mit der gewonnen wurde */
 #win{position:fixed;inset:0;z-index:20;overflow:auto;display:flex;background:#f4efe6;animation:fade .4s ease-out}
@@ -267,7 +278,7 @@ label:has(#strict){display:flex;align-items:center;justify-content:center;gap:10
 </div>
 <div id="s3">
 <h2>Abspielen auf</h2>
-<select id="dev" aria-label="Abspielen auf"><option value="">Dieses iPad</option><option value="app">Spotify-App auf dem iPad</option></select>
+<label id="setupSpeaker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><select id="dev" aria-label="Abspielen auf"><option value="">Dieses iPad</option><option value="app">Spotify-App auf dem iPad</option></select></label>
 <p class="hint" id="relogin" hidden>Damit die Seite selbst abspielen kann, <a href="./?login=spiel">melde dich einmal neu an</a>.</p>
 </div>
 </div>
