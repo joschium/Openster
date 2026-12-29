@@ -278,7 +278,13 @@ label:has(#strict){display:flex;align-items:center;justify-content:center;gap:10
   10%{transform:scale(1.1);box-shadow:0 0 0 0 rgba(217,165,76,.8)}
   25%{transform:none}
   40%{box-shadow:0 0 0 18px rgba(217,165,76,0)}}
-@media(prefers-reduced-motion:reduce){#toggle.nudge{animation:none}}
+#stage{cursor:pointer;-webkit-tap-highlight-color:transparent}
+#stage .card.hidden:active{filter:brightness(1.25)}
+#stage .card.nudge{animation:beckon 3s ease-in-out 5s infinite}
+#stage .card.nudge .qm{animation:bob 3s ease-in-out 5s infinite}
+@keyframes beckon{0%,45%,100%{box-shadow:0 0 0 0 rgba(217,165,76,0)}10%{box-shadow:0 0 0 0 rgba(217,165,76,.85)}40%{box-shadow:0 0 0 20px rgba(217,165,76,0)}}
+@keyframes bob{0%,45%,100%{transform:none}10%{transform:scale(1.14) rotate(-7deg)}20%{transform:scale(1.08) rotate(6deg)}30%{transform:none}}
+@media(prefers-reduced-motion:reduce){#toggle.nudge,#stage .card.nudge,#stage .card.nudge .qm{animation:none}}
 /* Siegerehrung */
 /* ruhig und in den Farben der App: Platte, Name und die Zeitleiste, mit der gewonnen wurde */
 #win{position:fixed;inset:0;z-index:20;overflow:auto;display:flex;background:#f4efe6;animation:fade .4s ease-out}
@@ -939,6 +945,8 @@ function place(i,from){
 // liegt der Punkt hinter der Mitte der Karte? Hochkant zählt oben/unten, sonst links/rechts
 const vertical=()=>getComputedStyle($('line')).flexDirection=='column';
 const after=(card,e)=>{const r=card.getBoundingClientRect();return vertical()?e.clientY>r.top+r.height/2:e.clientX>r.left+r.width/2};
+// Fragezeichen oder Stapel antippen: Song starten (oder anhalten). Die ziehbare Karte regelt das selbst
+$('stage').onclick=e=>{if(!e.target.closest('.drag'))$('toggle')?.click()};
 // verdeckte Karte mit dem Finger in die Zeitleiste ziehen
 function draggable(c){
   c.classList.add('drag');
@@ -967,6 +975,8 @@ function draggable(c){
       c.style.transform='';
       if(moved)fly(c,from);
       else if(u.type=='pointerup'&&c.parentNode==$('line'))flip(c);
+      // die Fragekarte auf dem Stapel antippen wirkt wie der Play-Knopf
+      else if(u.type=='pointerup'&&c.parentNode==$('stage'))$('toggle')?.click();
     };
   };
 }
@@ -1238,6 +1248,8 @@ function render(keepMsg){
   if($('fix')?.parentNode==$('controls'))$('controls').append($('fix'));
   }
   $('quit').textContent=G.phase=='won'?'Neues Spiel':'Spiel beenden';
+  // erinnert der Play-Knopf an sich, macht das Fragezeichen mit
+  if($('toggle')?.classList.contains('nudge'))$('stage').querySelector('.card')?.classList.add('nudge');
   // noch einmal, wenn die Höhe mit allen Knöpfen feststeht
   fitText();
 }
