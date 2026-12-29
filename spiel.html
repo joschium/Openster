@@ -214,6 +214,8 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 .playing #after button.main{min-width:220px}
 #after span{font-size:14px;line-height:1.3;max-width:200px;text-align:right;opacity:.75}
 #playrow button:disabled:not(#toggle){opacity:.4}
+#line .card.hear{cursor:pointer}
+#line .card.sounding{outline:3px solid #d9a54c;outline-offset:-3px}
 /* Siegerehrung */
 /* ruhig und in den Farben der App: Platte, Name und die Zeitleiste, mit der gewonnen wurde */
 #win{position:fixed;inset:0;z-index:20;overflow:auto;display:flex;background:#f4efe6;animation:fade .4s ease-out}
@@ -519,7 +521,7 @@ function syncSpeaker(){
 }
 $('dev2').onfocus=()=>loadDevices();
 $('dev2').onchange=async()=>{
-  const was=playing;
+  const was=playing&&!other;
   pause();device=null;
   $('dev').value=$('dev2').value;$('dev2').blur();$('open').hidden=true;say('');
   if(!G||G.phase!='guess')return;
@@ -531,6 +533,8 @@ setInterval(()=>{if(!$('game').hidden&&!document.hidden&&localStorage.refresh)lo
 $('open').onclick=()=>location.href='spotify:';
 
 let playing=false,device='',waiting=false;
+// Adresse eines alten Songs, der zum Nachhören geladen ist (statt des Songs dieser Runde)
+let other=null;
 
 // die Seite ist selbst das Abspielgerät (Web Playback SDK), die Spotify-App ist nur Ersatz
 let player,webId,webError='';
@@ -598,6 +602,7 @@ async function play(uri){
     if(chosen&&chosen!='app')throw Error('Das gewählte Gerät ist nicht erreichbar. Wähle ein anderes.');
     throw Error(needSpotify('Das iPad ist für Spotify gerade nicht erreichbar'+(seen?' (gemeldet: '+seen+').':'.')));
   }
+  if(uri)other=uri==G?.song?.uri?null:uri;
   device=id;playing=true;waiting=false;$('open').hidden=true;say('');
   if(uri)verify(id,web);
 }
@@ -627,6 +632,24 @@ function pause(){
   playing=false;
   const local=player&&device==webId;
   return pausing=Promise.resolve(local?player.pause():api('me/player/pause?device_id='+device,'PUT')).catch(()=>{});
+}
+
+// alte Karte antippen: ihren Song nochmal hören, nochmal antippen stoppt. Am Spiel ändert das nichts
+async function rehear(song){
+  if(!song.uri||!G)return;
+  const loadedUri=other||G.song?.uri;
+  try{
+    if(playing&&loadedUri==song.uri)pause();
+    else{say('');await play(song.uri)}
+    render(true);
+  }catch(e){say(e.message)}
+}
+function hearable(c,song){
+  c.classList.add('hear');c.tabIndex=0;c.setAttribute('role','button');
+  c.setAttribute('aria-label',`${song.year}, ${song.artist}, ${song.title}: anhören`);
+  c.onclick=()=>rehear(song);
+  c.onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();rehear(song)}};
+  return c;
 }
 
 // ---------- eigene Playlists ----------
@@ -810,12 +833,12 @@ const DISC='<svg class="disc" viewBox="0 0 100 100" aria-hidden="true"><circle c
 // merkt sich die Drehung, damit die Platte nach dem Neuzeichnen und nach Pause dort weiterläuft
 let spun=0,spunAt=0,spinning=false,discSong,discSince=0;
 function discs(){
-  const now=performance.now();if(spinning)spun+=now-spunAt;spunAt=now;spinning=playing&&G.phase=='guess';
+  const now=performance.now();if(spinning)spun+=now-spunAt;spunAt=now;spinning=playing&&!other&&G.phase=='guess';
   if(G.phase!='guess')return;
     // jede neue Platte startet aus der Ruhelage, so springt beim Anlaufen nichts
   if(discSong!=G.song){discSong=G.song;spun=0;discSince=0}
   // erst wenn der Song wirklich läuft, löst die Platte das Fragezeichen ab
-  if(playing&&!discSince)discSince=now;
+  if(playing&&!other&&!discSince)discSince=now;
   if(!discSince)return;
   const age=-Math.round(now-discSince)+'ms';
   for(const c of document.querySelectorAll('#stage .card.hidden,#line .card.hidden')){
@@ -824,7 +847,7 @@ function discs(){
       c.style.setProperty('--age',age);
       c.querySelector('.disc').style.animationDelay=`-${Math.round(spun%2500)}ms,${age}`;
     }
-    c.querySelector('.disc').style.animationPlayState=(playing?'running':'paused')+',running';
+    c.querySelector('.disc').style.animationPlayState=(playing&&!other?'running':'paused')+',running';
   }
 }
 // in der ersten Runde jeder Person kurz zeigen, an welchem Ende „früher“ und „später“ ist
@@ -1126,7 +1149,7 @@ function render(keepMsg){
   // die Lücken blenden nur ein, wenn sie neu dazukommen
   if(!keep)$('line').classList.toggle('opening',G.phase=='guess'&&shownPhase!='guess');
   shownPhase=G.phase;
-  const items=p.cards.map(s=>card(s));
+  const items=p.cards.map(s=>hearable(card(s),s));
   if(G.phase=='ready')$('stage').append(card(null));
   if(G.phase=='guess'){
     if(G.slot==null){const c=card(null);draggable(c);$('stage').append(c)}
@@ -1145,8 +1168,6 @@ function render(keepMsg){
         add(b);
       }
       if(items[i]){
-        // auch ein Tipp auf eine Kartenhälfte legt die Karte daneben
-        items[i].onclick=e=>place(i+after(e.currentTarget,e));
         add(items[i]);
       }
     }
@@ -1155,7 +1176,7 @@ function render(keepMsg){
     // Ohne Einsortier-Lücken rücken die Karten zusammen.
     if(G.phase!='ready'){
       if(G.right)items[G.slot].classList.add('good','flip');
-      else if(G.thief==null||!G.moved)items.splice(G.slot,0,card(G.song,'bad flip'));
+      else if(G.thief==null||!G.moved)items.splice(G.slot,0,hearable(card(G.song,'bad flip'),G.song));
     }
     add(...items);
     // auf schmalen Karten steht nur das Jahr, dann Interpret und Titel darunter
@@ -1170,26 +1191,28 @@ function render(keepMsg){
   }
   discs();
   direction();
+  for(const c of $('line').querySelectorAll('.card[data-key]'))c.classList.toggle('sounding',playing&&c.dataset.key==other);
   if(G.phase=='ready'){const row=el('div');row.id='playrow';$('controls').append(row);playButton(row,false,'Song abspielen',next)}
   if(G.phase=='guess'){
     const row=el('div');row.id='playrow';$('controls').append(row);
     const small=(text,click)=>{const x=el('button','',text);x.onclick=click;row.append(x);return x};
     small('Von vorn',()=>play(G.song.uri).then(()=>render()).catch(e=>say(e.message)));
-    const t=playButton(row,playing,playing?'Pause':'Weiter',async()=>{
+    const on=playing&&!other;
+    const t=playButton(row,on,on?'Pause':'Weiter',async()=>{
       try{
-        if(playing)pause();
-        else if(player&&device==webId){playing=true;player.resume()}
-        else{t.disabled=true;await play()}
+        if(on)pause();
+        else if(!other&&player&&device==webId){playing=true;player.resume()}
+        else{t.disabled=true;await play(other?G.song.uri:undefined)}
         render(true);
       }catch(e){t.disabled=false;say(e.message)}
     });
     // ein neuer Song kostet die Person am Zug einen Token
-    const other=small('Anderer Song',()=>{
-      if(other.disabled||p.tokens<1)return;
-      other.disabled=true;p.tokens--;G.song=null;G.slot=null;G.bets=[];G.picking=null;save();next();
+    const swap=small('Anderer Song',()=>{
+      if(swap.disabled||p.tokens<1)return;
+      swap.disabled=true;p.tokens--;G.song=null;G.slot=null;G.bets=[];G.picking=null;save();next();
     });
-    const chip=el('span','chips-t');chip.append(el('u'));other.append(' ',chip);
-    other.disabled=p.tokens<1;other.setAttribute('aria-label',p.tokens<1?'Anderer Song: kein Token übrig':'Anderer Song, kostet 1 Token');
+    const chip=el('span','chips-t');chip.append(el('u'));swap.append(' ',chip);
+    swap.disabled=p.tokens<1;swap.setAttribute('aria-label',p.tokens<1?'Anderer Song: kein Token übrig':'Anderer Song, kostet 1 Token');
     if(G.slot!=null)$('controls').append(el('p','hint',G.picking!=null?'Tippe auf eine freie Stelle.':
       G.players.some((x,k)=>k!=G.turn&&x.tokens>0)?'Einspruch? Person antippen. Sonst Karte antippen zum Umdrehen.':'Tippe zum Umdrehen auf die verdeckte Karte.'));
   }
