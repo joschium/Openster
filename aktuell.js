@@ -1,0 +1,18 @@
+// Als Web-App zeigt iOS oft noch lange den alten Stand aus dem Zwischenspeicher.
+// Beim Öffnen kurz nachfragen, ob es eine neuere Fassung gibt, und sie dann gleich laden.
+(async()=>{
+  // nicht mitten in der Spotify-Anmeldung oder mit Angaben in der Adresse
+  if(location.search)return;
+  const url=location.href.split('#')[0];
+  const key='stand '+location.pathname;
+  try{
+    const head=await fetch(url,{method:'HEAD',cache:'no-store'});
+    const server=Date.parse(head.headers.get('last-modified')),here=Date.parse(document.lastModified);
+    // je Stand nur ein Versuch, damit nichts endlos neu lädt
+    if(!head.ok||!(server>here+2000)||sessionStorage[key]==server)return;
+    sessionStorage[key]=server;
+    const parts=[...document.querySelectorAll('script[src],link[rel=stylesheet]')].map(e=>e.src||e.href).filter(x=>x.startsWith(location.origin));
+    await Promise.all([url,...parts].map(x=>fetch(x,{cache:'reload'}).then(r=>r.blob())));
+    location.reload();
+  }catch(e){}
+})();
