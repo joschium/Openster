@@ -17,7 +17,7 @@ button:disabled{opacity:.45}
 .chips button{font-weight:400;border-radius:99px;padding:8px 15px}
 button[aria-pressed=true]{background:#1f1d1b;color:#f4efe6}
 button.main,#open{display:block;width:100%;max-width:420px;margin:18px auto 0;padding:15px;background:#1f1d1b;color:#f4efe6}
-#mixlink{display:block;max-width:420px;box-sizing:border-box;margin:14px auto 0;padding:12px;border-radius:14px;background:#d9a54c;color:#1f1d1b;font-weight:700;text-decoration:none}
+#mixlink{padding:8px 15px;border:1.5px solid #d9a54c;border-radius:99px;background:#d9a54c;color:#1f1d1b;font-weight:700;text-decoration:none}
 #playrow{display:grid;grid-template-columns:1fr auto 1fr;gap:18px;align-items:center;margin-top:12px}
 #playrow>*{grid-column:auto}#playrow>:first-child{justify-self:end}#playrow>:last-child{justify-self:start}#playrow>#toggle{grid-column:2;justify-self:center}
 #toggle{width:84px;height:84px;padding:0;border-radius:50%}#toggle svg{width:42px;height:42px;vertical-align:middle}
@@ -96,6 +96,29 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
   .slot::after{inset:-5px 0}
   #playrow{gap:8px}#playrow button{padding-left:8px;padding-right:8px;font-size:15px;white-space:nowrap}#playrow #toggle{padding:0}
 }
+/* Siegerehrung */
+#win{position:fixed;inset:0;z-index:20;overflow:auto;display:flex;background:radial-gradient(circle at 50% 30%,#3a3128,#141211 70%);color:#f4efe6;animation:fade .5s ease-out}
+#win .inner{margin:auto;width:100%;max-width:440px;box-sizing:border-box;padding:24px}
+.gold{position:relative;width:min(340px,70vw,42vh);aspect-ratio:1;margin:0 auto;animation:rise .8s cubic-bezier(.2,.9,.3,1.2)}
+.record{position:absolute;inset:0;border-radius:50%;background:conic-gradient(rgba(255,255,255,0),rgba(255,255,255,.55) 40deg,rgba(255,255,255,0) 90deg,rgba(255,255,255,0) 180deg,rgba(255,255,255,.4) 220deg,rgba(255,255,255,0) 270deg),repeating-radial-gradient(circle,#c8942f 0 3px,#e8c370 4px 5px);box-shadow:0 0 70px rgba(217,165,76,.45);animation:spin 6s linear infinite}
+.label{position:absolute;inset:25%;border-radius:50%;background:#1f1d1b;border:4px solid #f0d596;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px;overflow:hidden;overflow-wrap:anywhere}
+.label span{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:#d9a54c}
+.label b{font-size:clamp(20px,3.6vh,30px);line-height:1.15}
+.title{margin:26px 0 2px;font:600 30px/1.2 ui-serif,Georgia,serif;color:#e8c370}
+#winSpan{margin:0;opacity:.75}
+#ranking{margin:22px 0;padding:0;list-style:none;text-align:left;border-top:1px solid #4a4036}
+#ranking li{display:flex;justify-content:space-between;padding:8px 4px;border-bottom:1px solid #4a4036}
+#ranking li:first-child{color:#e8c370;font-weight:600}
+#win button{color:#f4efe6}#win #again{display:block;width:100%;padding:15px;background:#d9a54c;border-color:#d9a54c;color:#1f1d1b}
+#win .link{display:block;margin:12px auto 0;color:#c9bfae}
+@media(orientation:landscape) and (min-width:900px){
+  #win .inner{max-width:900px;display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
+  #ranking{margin-top:0}#ranking li{padding:5px 4px}
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes rise{from{transform:translateY(40px) scale(.6);opacity:0}}
+@keyframes fade{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){#win,.gold,.record{animation:none}}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -107,9 +130,8 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 <div id="names"><input placeholder="Name 1"><input placeholder="Name 2"></div>
 <button id="more">+ Person</button>
 <h2>Playlists für dieses Spiel</h2>
-<div class="chips" id="pl"></div>
+<div class="chips" id="pl"><a id="mixlink" href="mix.html">Neuen Mix erstellen</a></div>
 <div id="savedBox" hidden><h2>Gespeicherte Karten</h2><div class="chips" id="saved"></div></div>
-<a id="mixlink" href="mix.html">Neuen Mix erstellen</a>
 <label><input type="checkbox" id="strict" checked> Nur Songs mit bestätigtem Jahr</label>
 <h2>Abspielen auf</h2>
 <select id="dev" aria-label="Abspielen auf"><option value="">Dieses iPad</option><option value="app">Spotify-App auf dem iPad</option></select>
@@ -130,6 +152,20 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 <button class="link" id="quit">Spiel beenden</button>
 </div>
 </section>
+<div id="win" role="dialog" aria-modal="true" aria-labelledby="winName" hidden>
+<div class="inner">
+<div>
+<div class="gold"><div class="record"></div><div class="label"><span>Gewonnen</span><b id="winName"></b></div></div>
+<p class="title">Goldene Schallplatte</p>
+<p id="winSpan"></p>
+</div>
+<div>
+<ol id="ranking"></ol>
+<button id="again">Neues Spiel</button>
+<button id="look" class="link">Zeitleiste ansehen</button>
+</div>
+</div>
+</div>
 <div id="msg" role="status"></div>
 <button id="open" hidden>Spotify öffnen</button>
 
@@ -539,7 +575,7 @@ $('start').onclick=async()=>{
 $('resume').onclick=()=>{G=stored('game','null');ahead=null;render();if(G.phase!='won')prepare()};
 $('quit').onclick=()=>{
   if(G.phase!='won'&&!confirm('Spiel beenden?'))return;
-  pause();delete localStorage.game;G=null;ahead=null;waiting=false;
+  pause();clearTimeout(winTimer);$('win').hidden=true;delete localStorage.game;G=null;ahead=null;waiting=false;
   document.body.classList.remove('playing');
   $('game').hidden=true;$('setup').hidden=false;$('resume').hidden=true;$('open').hidden=true;say('');
 };
@@ -660,8 +696,28 @@ async function keepAwake(){
   try{if(!lock){lock=await navigator.wakeLock?.request('screen');lock?.addEventListener('release',()=>lock=null)}}catch(e){}
 }
 
+// erst die letzte Karte sehen lassen, dann die Siegerehrung
+let winTimer;
+function celebrate(){
+  clearTimeout(winTimer);
+  if(G.phase!='won'||G.seen)return $('win').hidden=true;
+  winTimer=setTimeout(()=>{
+    if(!G||G.phase!='won'||G.seen)return;
+    const p=G.players[G.turn],years=p.cards.map(c=>c.year);
+    $('winName').textContent=p.name;
+    $('winSpan').textContent=`${p.name} hat ${years.length} Songs von ${Math.min(...years)} bis ${Math.max(...years)} richtig eingeordnet.`;
+    $('ranking').replaceChildren(...[...G.players].sort((a,b)=>b.cards.length-a.cards.length).map(x=>{
+      const li=el('li');li.append(el('span','',x.name),el('span','',`${x.cards.length} Karten`));return li;
+    }));
+    $('win').hidden=false;
+  },1400);
+}
+$('look').onclick=()=>{G.seen=true;save();$('win').hidden=true};
+$('again').onclick=()=>$('quit').click();
+
 function render(keepMsg){
   keepAwake();
+  celebrate();
   if(!keepMsg)say('');
   document.body.classList.add('playing');
   $('setup').hidden=true;$('game').hidden=false;
@@ -674,7 +730,7 @@ function render(keepMsg){
     row.append(name,cells);return row;
   }));
   $('controls').textContent='';$('line').textContent='';$('stage').textContent='';
-  $('who').textContent={ready:`${p.name} ist dran`,guess:`${p.name}: Wo gehört der Song hin?`,shown:G.right?`Richtig, ${p.name}! Die Karte bleibt.`:`Leider falsch, ${p.name}.`,won:`${p.name} gewinnt! 🎉`}[G.phase];
+  $('who').textContent={ready:`${p.name} ist dran`,guess:`${p.name}: Wo gehört der Song hin?`,shown:G.right?`Richtig, ${p.name}! Die Karte bleibt.`:`Leider falsch, ${p.name}.`,won:`${p.name} gewinnt!`}[G.phase];
 
   $('line').classList.toggle('full',p.cards.length>4);
   const items=p.cards.map(s=>card(s));
