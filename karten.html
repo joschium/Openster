@@ -116,9 +116,6 @@ function el(parent,tag,cls,text){
 const norm=s=>s.normalize('NFD').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
 const clean=s=>s.replace(/\s+-\s.*$/,'').replace(/\s*[([][^)\]]*[)\]]/g,'')||s;
 
-// gemerkte Jahre je Song
-const years=()=>{try{return JSON.parse(localStorage.years||'{}')}catch(e){return {}}};
-const keep=(id,v)=>{try{localStorage.years=JSON.stringify({...years(),[id]:{...years()[id],...v,t:Date.now()}})}catch(e){}};
 // nur so lange warten, wie das Limit es verlangt
 const last={};
 async function pace(key){
@@ -179,7 +176,6 @@ function render(cards){
       el(front,'div','card').qr=new QRCode(document.createElement('div'),{text:d.id,correctLevel:QRCode.CorrectLevel.M})._oQRCode;
       const c=el(back,'div','card');
       c.dataset.id=d.id;
-      if(d.ed)c.dataset.edited=1;
       c.dataset.first=d.first||d.artist.split(', ')[0];
       const a=el(c,'span','',d.artist),year=el(c,'b','',d.year),name=el(c,'em','',d.title);
       for(const e of [a,year,name])e.contentEditable=true;
@@ -191,7 +187,7 @@ function render(cards){
 }
 
 function store(){
-  const cards=[...document.querySelectorAll('.back .card')].map(c=>({id:c.dataset.id,first:c.dataset.first,ed:c.dataset.edited?1:0,artist:c.querySelector('span').textContent,year:c.querySelector('b').textContent,title:c.querySelector('em').textContent}));
+  const cards=[...document.querySelectorAll('.back .card')].map(c=>({id:c.dataset.id,first:c.dataset.first,artist:c.querySelector('span').textContent,year:c.querySelector('b').textContent,title:c.querySelector('em').textContent}));
   if(!cards.length)return;
   const all=sets().filter(x=>x.key!=saved);
   saved=saved||Date.now();
@@ -243,7 +239,7 @@ async function showPlaylists(){
 
 let run=0;
 async function check(){
-  let n=0,open=0,asked=0;
+  let n=0,open=0;
   const me=++run,cards=[...document.querySelectorAll('.back .card')],total=cards.length;
   if(!total||!localStorage.discogs)return;
   stopped=false;
@@ -251,9 +247,7 @@ async function check(){
   for(const c of cards){
     if(stopped||me!=run)break;
     ++n;
-    const id=c.dataset.id,hit=years()[id];
-    // nur neue und geänderte Karten werden abgefragt
-    const changed=c.dataset.edited;
+    if(c.dataset.edited)continue;
     c.classList.remove('warn');
     c.querySelectorAll('small').forEach(x=>x.remove());
     const year=c.querySelector('b');
@@ -261,20 +255,10 @@ async function check(){
     say(`Prüfe Jahr ${n} von ${total} …`);
     const old=+year.textContent||9999;
     const before=year.textContent;
-    let found,source='Discogs';
-    // gelb und unberührt: gemerktes Ergebnis wieder anzeigen, nicht neu abfragen
-    if(!changed&&hit&&hit.f!==undefined){found=hit.f;source=hit.s}
-    else{
-      asked++;
-      found=await dgYear(t);
-      let mb;
-      if(typeof found!='number'){
-        mb=await mbYear(t);
-        if(typeof mb=='number'){found=mb;source='MusicBrainz'}
-      }
-      // Fehler nicht merken, damit der Song beim nächsten Mal wieder drankommt
-      if(typeof found=='number')keep(id,{f:found,s:source});
-      else if(found===null&&mb===null)keep(id,{f:null});
+    let found=await dgYear(t),source='Discogs';
+    if(typeof found!='number'){
+      const mb=await mbYear(t);
+      if(typeof mb=='number'){found=mb;source='MusicBrainz'}
     }
     if(me!=run)return;
     if(year.textContent!=before)continue;
@@ -296,7 +280,7 @@ async function check(){
   }
   if(me!=run)return;
   $('stop').hidden=true;
-  say(stopped?`${total} Karten fertig. Prüfung abgebrochen.`:`${asked} von ${total} Songs neu abgefragt. ${open} gelb markierte bitte ansehen.`);
+  say(stopped?`${total} Karten fertig. Prüfung abgebrochen.`:`${total} Karten geprüft. ${open} gelb markierte bitte ansehen.`);
 }
 
 async function build(id,isAlbum){
@@ -365,6 +349,7 @@ $('pickbox').ontoggle=showPlaylists;
 $('save').onclick=()=>{store();footSay('Gespeichert. Änderungen werden ab jetzt mitgespeichert.')};
 for(const type of ['input','click'])$('out').addEventListener(type,()=>setTimeout(()=>{if(saved)store()}));
 showSets();
+localStorage.removeItem('years');
 let pdf;
 $('out').addEventListener('input',e=>{
   pdf=null;
