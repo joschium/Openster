@@ -96,15 +96,23 @@ async function connect(){
     uid=(await Netz.signIn()).uid;
     if(!await Netz.get(`rooms/${room}/host`)){room='';show();return net('Diesen Code gibt es nicht.')}
     localStorage.joined=room;
-    stream?.close();
+    stream?.close();greeted=false;
     stream=Netz.listen(`rooms/${room}/state`,raw=>{
       try{state=JSON.parse(raw||'null')}catch(e){state=null}
       // damit die Startseite „Zurück zum Spiel“ anbieten kann
       if(state?.seats?.[uid]!=null)localStorage.joinedAt=Date.now();
       net(state?'':'Warte auf das iPad …');render();
+      if(state&&!greeted){greeted=true;alive('here')}
     },()=>net('Verbindung unterbrochen, neuer Versuch …'));
   }catch(e){net(e.message)}
 }
+// Das iPad zeigt das Handy am Namensschild nur, solange diese Seite offen ist: dafür meldet sie sich regelmäßig
+let greeted=false;
+function alive(type){if(uid&&room&&stream)Netz.post(`rooms/${room}/act/${uid}`,{type}).catch(()=>{})}
+setInterval(()=>{if(!document.hidden)alive('here')},10000);
+document.addEventListener('visibilitychange',()=>alive(document.hidden?'gone':'here'));
+addEventListener('pagehide',()=>alive('gone'));
+addEventListener('pageshow',e=>{if(e.persisted)alive('here')});
 const card=c=>{
   const box=el('div','card'),text=el('div',null,c.artist);
   text.append(el('i',null,c.title));box.append(el('b',null,c.year),text);return box;

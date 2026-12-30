@@ -43,6 +43,9 @@ const Antwort=(()=>{
   const lobbyNames=()=>[...$('names').children].map((i,n)=>i.value.trim()||'Person '+(i.dataset.nr||n+1));
   const joinURL=()=>new URL('handy.html?r='+room,location.href).href;
   const same=(a,b)=>a.trim().toLowerCase()==b.trim().toLowerCase();
+  // welche Handys die Seite gerade offen haben: sie melden sich alle zehn Sekunden
+  const here=new Map();
+  const present=()=>Object.entries(seats()).filter(([uid])=>Date.now()-here.get(uid)<25000).map(([,name])=>name);
 
   // ---------- Auswahl im Start-Bildschirm ----------
   const mode=el('div','chips');mode.id='mode';
@@ -89,15 +92,14 @@ const Antwort=(()=>{
     buttons.forEach((b,i)=>b.setAttribute('aria-pressed',!!i==on));
     lobby.hidden=!on;$('setup').classList.toggle('phones',on);roomButton.hidden=!on||!ready;
     if(!on)overlay.hidden=true;
-    const names=Object.values(seats());
-    overlay.querySelector('.who').textContent=names.length?'Startklar: '+names.join(', '):'';
     mark();
     lobby.querySelector('.who').textContent=!Netz.cfg()?'Noch nicht eingerichtet: Es fehlt der Zugang zur Datenbank.':
       !ready?'Verbinde …':'Zum Mitspielen scannen';
   }
   // wer mit dem Handy dabei ist, bekommt das Zeichen ans Namensschild
   function mark(){
-    const joined=on?Object.values(seats()):[],names=lobbyNames();
+    const joined=on?present():[],names=lobbyNames();
+    overlay.querySelector('.who').textContent=joined.length?'Startklar: '+joined.join(', '):'';
     [...$('names').children].forEach((plate,i)=>{
       const yes=joined.some(n=>same(n,names[i]));
       plate.classList.toggle('ready',yes);
@@ -105,6 +107,7 @@ const Antwort=(()=>{
     });
   }
   $('names').addEventListener('input',mark);
+  setInterval(mark,3000);
   new MutationObserver(mark).observe($('names'),{childList:true});
   // erst halb wegdrehen, tauschen, dann die andere Seite herdrehen
   function flip(from,swap,to){
@@ -203,6 +206,9 @@ const Antwort=(()=>{
     show();
   }
   function act(uid,a){
+    if(a.type=='gone'){here.delete(uid);return mark()}
+    here.set(uid,Date.now());
+    if(a.type=='here')return mark();
     if(a.type=='join'){join(uid,a.name);return netSync()}
     if(!G)return;
     const name=seats()[uid],k=G.players.findIndex(p=>name&&same(p.name,name));
