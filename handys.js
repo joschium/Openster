@@ -51,7 +51,7 @@ const Antwort=(()=>{
   const buttons=['Nur dieses Gerät','Mit Handys'].map((text,i)=>{
     const b=el('button','',text);b.type='button';b.onclick=()=>choose(!!i);mode.append(b);return b;
   });
-  $('s1').append(mode,lobby);
+  $('s1').prepend(mode);$('s2').prepend(lobby);
   const roomButton=el('button','link','QR-Code');roomButton.id='roomBtn';roomButton.hidden=true;
   const overlay=el('div');overlay.id='roomBox';overlay.hidden=true;
   overlay.innerHTML='<div><div class="qr"></div><p>Mit Openster oder der Handykamera scannen.</p><p class="who" role="status"></p><button type="button">Schließen</button></div>';
@@ -88,9 +88,21 @@ const Antwort=(()=>{
     const names=Object.values(seats());
     lobby.querySelector('.qr').hidden=!ready;
     overlay.querySelector('.who').textContent=names.length?'Startklar: '+names.join(', '):'';
+    mark();
     lobby.querySelector('.who').textContent=!Netz.cfg()?'Noch nicht eingerichtet: Es fehlt der Zugang zur Datenbank.':
-      !ready?'Verbinde …':names.length?'Startklar: '+names.join(', '):'Mit Openster oder der Handykamera scannen.';
+      !ready?'Verbinde …':'Mit Openster oder der Handykamera scannen.';
   }
+  // wer mit dem Handy dabei ist, bekommt das Zeichen ans Namensschild
+  function mark(){
+    const joined=on?Object.values(seats()):[],names=lobbyNames();
+    [...$('names').children].forEach((plate,i)=>{
+      const yes=joined.some(n=>same(n,names[i]));
+      plate.classList.toggle('ready',yes);
+      if(yes)plate.setAttribute('aria-label',names[i]+', startklar');else plate.removeAttribute('aria-label');
+    });
+  }
+  $('names').addEventListener('input',mark);
+  new MutationObserver(mark).observe($('names'),{childList:true});
   function choose(value){
     on=value;localStorage.handys=value?'1':'';
     if(on)open();else{stream?.close();stream=null;ready=false}
@@ -172,7 +184,9 @@ const Antwort=(()=>{
     if(a.type=='join'){join(uid,a.name);return netSync()}
     if(!G)return;
     const name=seats()[uid],k=G.players.findIndex(p=>name&&same(p.name,name));
-    if(k<0||a.round!=(G.round||0)||G.phase!='guess')return;
+    if(k<0||a.round!=(G.round||0))return;
+    if(a.type=='joker'&&k==G.turn)return joker().then(netSync);
+    if(G.phase!='guess')return;
     if(a.type=='guess'){
       G.guesses||=[];
       if(!G.guesses.some(g=>g.k==k))G.guesses.push({k,title:text(a.title),artist:text(a.artist),year:+a.year||null});

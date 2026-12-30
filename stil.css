@@ -1,0 +1,22 @@
+/* Ein Stil für alle Seiten: helle Flächen mit weichem Schatten statt schwarzer Rahmen.
+   Die Farben stehen als Variablen da, dunkel.css setzt sie für den Dunkelmodus um. */
+:root{--fl:#fffdf8;--sh:0 0 0 1px rgba(31,29,27,.08),0 6px 14px -8px rgba(50,35,12,.5);--sh2:0 12px 22px -10px rgba(31,29,27,.6)}
+/* auf dem Handy folgen die Flächen dessen eigenen Farben */
+body.p-handy{--fl:var(--card);--sh:0 0 0 1px var(--line),0 6px 14px -10px rgba(0,0,0,.6)}
+html :where(body:is(.p-spiel,.p-mix,.p-handy) button:not(.slot,.link,.qr,.main,#toggle,#theme)){border-color:transparent;background-color:var(--fl);box-shadow:var(--sh)}
+html :where(input:not([type=checkbox],[type=range]),select,textarea){border-color:transparent;background-color:var(--fl);box-shadow:var(--sh)}
+html button.main,html a.main{border-color:transparent;box-shadow:var(--sh2)}
+html a.back,html a.zurueck,html #back,html #cardsLink,html #gameLink{border-color:transparent;background:var(--fl);box-shadow:var(--sh)}
+html button[aria-pressed=true]{box-shadow:var(--sh2)}
+html #toggle{border-color:transparent;box-shadow:var(--sh)}
+/* Spielansicht */
+html #others{border-color:transparent;box-shadow:var(--sh)}
+html #speaker,html #fix summary,html #turn,html #setupSpeaker{border-color:transparent;background-color:var(--fl);box-shadow:var(--sh)}
+html #speaker select,html #setup #dev,html #dev2,html #target{background-color:transparent;box-shadow:none}
+/* Karten erstellen */
+html #dgbox,html #pickbox,html #setbox,html #linkbox{border-color:transparent;background-color:var(--fl);box-shadow:var(--sh)}
+html #ui #lists button,html #ui .row button{box-shadow:none}
+html #ui #lists button{display:flex;align-items:center;gap:12px}
+html #ui #lists button::before{content:'';flex:none;width:28px;height:28px;border-radius:50%;background:radial-gradient(circle,#f4efe6 0 2px,#d9a54c 3px 8px,transparent 8.5px),repeating-radial-gradient(circle,#1f1d1b 0 1.5px,#37332d 2.5px,#1f1d1b 3.5px)}
+/* „Eigene Playlists“ bleibt ohne Füllung erkennbar */
+html li button{box-shadow:none;background-color:transparent}

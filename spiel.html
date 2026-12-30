@@ -255,42 +255,38 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 .webapp.upside body.playing #game:not([hidden]){height:calc(100vh - 68px);height:calc(100dvh - 68px - 2*env(safe-area-inset-top))}
 .webapp.upside .playing #speaker,.webapp.upside .playing #quit,.webapp.upside .playing #roomBtn,.webapp.upside .playing #rotate,.webapp.upside body.playing #theme{bottom:calc(34px + env(safe-area-inset-top))}
 /* Spiel mit Handys: Auswahl und Beitritt */
-/* Startseite: die Runde sitzt um eine große Platte, daneben das Plattenregal */
+/* Startseite: links der Tisch mit der Runde, rechts was gespielt wird */
 #setup h2{margin:0 0 10px;font-size:24px;letter-spacing:-.01em}
 #setup #s1>h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-#s1{--table:230px;display:grid;grid-template-columns:1fr 1fr;grid-template-areas:'mode mode' 't t' 'who who' 'less more' 'turn turn';gap:8px 10px;align-content:center;align-items:center}
-#names{grid-area:t;position:relative;justify-self:center;width:100%;max-width:580px;height:calc(var(--table) + 62px);margin:4px 0;--step:min(138px,25%)}
-#names::before,#names::after{content:'';position:absolute;left:50%;top:50%;translate:-50% -50%;border-radius:50%}
-/* Rillen, Glanz und goldenes Etikett */
-#names::before{width:var(--table);height:var(--table);background:conic-gradient(from 20deg,transparent 0 8%,rgba(255,255,255,.11) 13%,transparent 19% 56%,rgba(255,255,255,.08) 63%,transparent 70%),repeating-radial-gradient(circle,#211f1c 0 2px,#34302b 3px,#211f1c 4px);box-shadow:0 18px 34px -10px rgba(50,35,12,.45),inset 0 0 0 5px #191715}
-#names::after{width:calc(var(--table)*.36);height:calc(var(--table)*.36);background:radial-gradient(circle,#f4efe6 0 5px,#8a6420 6px 7px,#d9a54c 8px 58%,#c58f38 59% 61%,#d9a54c 62%)}
-#names input{box-sizing:border-box;position:absolute;z-index:2;left:calc(50% + var(--x,0)*var(--step));top:calc(50% + var(--y,1)*(var(--table)/2 + 4px));translate:-50% -50%;width:calc(var(--step) - 8px);min-width:0;margin:0;padding:12px 8px;border:0;border-radius:99px;text-align:center;font-size:15px;font-weight:600;background:#fffdf8;box-shadow:0 0 0 1px rgba(31,29,27,.1),0 7px 16px -5px rgba(50,35,12,.45);touch-action:none;cursor:grab}
+#s1{display:grid;grid-template-columns:auto auto 1fr;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:'mode mode mode' 't t t' 'less more turn';gap:8px;align-items:center}
+#mode{grid-area:mode;justify-self:center;display:inline-flex;gap:0;margin:0;padding:3px;border-radius:99px;background:rgba(140,122,92,.16)}
+#mode button{width:auto;margin:0;padding:7px 18px;border:0;border-radius:99px;font-size:14px;background:transparent;box-shadow:none}
+#mode button[aria-pressed=true]{background:#1f1d1b;color:#f4efe6}
+#names{grid-area:t;position:relative;width:100%;height:100%;min-height:380px;margin:0;--tw:300px;--th:200px;--cy:47%}
+/* Holztisch */
+#names::before{content:'';position:absolute;left:50%;top:var(--cy);width:var(--tw);height:var(--th);translate:-50% -50%;border-radius:20px;background:repeating-linear-gradient(177deg,rgba(120,85,35,.07) 0 3px,transparent 3px 11px,rgba(255,255,255,.08) 11px 14px,transparent 14px 23px),linear-gradient(160deg,#dcc298,#c39f6c);box-shadow:inset 0 0 0 1px rgba(90,62,24,.25),0 5px 0 #a98756,0 22px 30px -14px rgba(50,35,12,.55)}
+/* das iPad, richtig herum: Schrift aufrecht, Balken unten */
+#names::after{content:'Openster';box-sizing:border-box;position:absolute;left:50%;top:var(--cy);width:min(176px,calc(var(--tw)*.52));aspect-ratio:4/3;max-height:calc(var(--th) - 20px);translate:-50% -50%;display:flex;align-items:flex-end;justify-content:center;padding-bottom:15px;font-weight:800;font-size:14px;color:#1f1d1b;border:7px solid #1f1d1b;border-radius:14px;background:linear-gradient(#1f1d1b,#1f1d1b) center calc(100% - 5px)/38% 3px no-repeat,radial-gradient(circle at 50% 38%,#f4efe6 0 2px,#d9a54c 3px 10px,#1f1d1b 11px 17px,transparent 18px),#f4efe6;box-shadow:0 6px 12px -4px rgba(50,35,12,.5)}
+#names input{box-sizing:border-box;position:absolute;z-index:2;translate:-50% -50%;width:var(--pw,120px);height:44px;min-width:0;margin:0;padding:0 8px;border:0;border-radius:99px;text-align:center;font-size:15px;font-weight:600;background:#fffdf8;box-shadow:0 0 0 1px rgba(31,29,27,.1),0 7px 16px -5px rgba(50,35,12,.45);touch-action:none;cursor:grab}
 #names input::placeholder{color:#8a8378;font-weight:400}
+/* startklar: goldener Ring und Haken */
+#names input.ready{padding:0 26px 0 8px;box-shadow:0 0 0 2.5px #d9a54c,0 7px 16px -5px rgba(50,35,12,.45);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='10' fill='%23d9a54c'/%3E%3Cpath d='M5.5 10.5l3 3 6-6.5' fill='none' stroke='%231f1d1b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 8px center/18px no-repeat #fffdf8}
 #names input:focus{outline:2.5px solid #d9a54c;outline-offset:1px}
 #names input.moving{z-index:5;cursor:grabbing;box-shadow:0 18px 28px -6px rgba(50,35,12,.5)}
-#more,#less{width:auto;margin:0;padding:7px 14px;border:0;border-radius:99px;font-size:14px;color:#6d675e}
-#more{grid-area:more;justify-self:start}#less{grid-area:less;justify-self:end}
-#s1:has(#less[hidden]) #more{grid-column:1/-1;justify-self:center}
-/* Schalter statt Kästchen */
-#setup #strict,#setup #autoturn{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:38px;height:22px;margin:0;border:0;border-radius:99px;background:#cfc6b4;cursor:pointer;transform:none}
-#setup #strict::after,#setup #autoturn::after{content:'';position:absolute;left:2px;top:2px;width:18px;height:18px;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transform:none;transition:translate .15s}
-#setup #strict:checked,#setup #autoturn:checked{background:#d9a54c}
-#setup #strict:checked::after,#setup #autoturn:checked::after{translate:16px 0}
-#s1>label,#s2>label{display:flex;align-items:center;justify-content:flex-start;gap:10px;margin:0}
-#s1>label{grid-area:turn;justify-self:center;font-size:14px;color:#6d675e}
-/* ein Schalter mit zwei Stellungen */
-#mode{grid-area:mode;justify-self:center;display:inline-flex;gap:0;margin:0;padding:3px;border-radius:99px;background:rgba(140,122,92,.16)}
-#mode button{width:auto;margin:0;padding:7px 18px;border:0;border-radius:99px;font-size:14px}
-/* mit Handys ist der Code das Etikett der Platte */
-#lobby{display:contents}
-#lobby .qr{grid-area:t;place-self:center;z-index:1;width:calc(var(--table)*.78);margin:0;padding:2px;border:0;border-radius:50%;background:#f4efe6;line-height:0}
-#lobby .who{grid-area:who;margin:0;font-size:13px;text-align:center;color:#6d675e}
-#setup.phones #s1{--table:290px}
-#setup.phones #names::after{display:none}
+#more,#less{width:auto;margin:0;padding:8px 14px;border-radius:99px;font-size:14px}
+#more{grid-area:more}#less{grid-area:less}
+#s1>label{grid-area:turn;justify-self:end;margin:0;font-size:14px}
+#s1>label,#s2>label{display:flex;align-items:center;justify-content:flex-start;gap:10px}
+#s1>label{justify-content:flex-end}
+/* mit Handys steht der Code über den Playlists */
+#lobby{display:flex;align-items:center;gap:18px;margin:0 0 14px}
+#lobby[hidden],#lobby .qr[hidden]{display:none}
+#lobby .qr{flex:none;width:190px;margin:0;padding:2px;border:0;border-radius:50%;background:#f4efe6;line-height:0}
+#lobby .who{margin:0;font-size:15px}
 /* Playlists und gespeicherte Karten: Zeilen mit einer kleinen Platte, gewählt bekommt sie ihr goldenes Etikett */
 #setup #s2{text-align:left}
-#lists .chips,#saved{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:2px 10px}
-#setup #s2 .chips>*{display:flex;align-items:center;gap:12px;min-width:0;margin:0;padding:9px 10px;border:0;border-radius:14px;background:transparent;color:inherit;text-align:left;line-height:1.25;font-size:15px;font-weight:500;overflow-wrap:anywhere}
+#lists .chips,#saved{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:2px 10px;justify-content:flex-start}
+#setup #s2 .chips>*{display:flex;align-items:center;gap:12px;min-width:0;margin:0;padding:9px 10px;border:0;border-radius:14px;background:transparent;box-shadow:none;color:inherit;text-align:left;line-height:1.25;font-size:15px;font-weight:500;overflow-wrap:anywhere}
 #setup #s2 .chips>*::before{content:'';flex:none;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle,#f4efe6 0 2px,#8f887c 3px 6px,transparent 6.5px),repeating-radial-gradient(circle,#2a2723 0 1.5px,#47423b 2.5px,#2a2723 3.5px)}
 #setup #s2 .chips>[aria-pressed=true]{background:#fffdf8;box-shadow:0 0 0 1.5px #d9a54c,0 6px 14px -8px rgba(50,35,12,.5);font-weight:700}
 #setup #s2 .chips>[aria-pressed=true]::before{background:radial-gradient(circle,#f4efe6 0 2px,#d9a54c 3px 9px,transparent 9.5px),repeating-radial-gradient(circle,#1f1d1b 0 1.5px,#37332d 2.5px,#1f1d1b 3.5px)}
@@ -298,28 +294,32 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 #setup #s2 .chips>#mixlink::before{content:'+';display:grid;place-items:center;background:#d9a54c;color:#1f1d1b;font-size:20px;font-weight:700}
 #savedBox h2{font-size:16px!important;margin:16px 0 6px!important}
 #setup .hint{margin:8px 0 0}
-#go button.main{border:0;border-radius:99px;font-size:18px;padding:17px;box-shadow:0 12px 24px -10px rgba(31,29,27,.55)}
+#go button.main{border:0;border-radius:99px;font-size:18px;padding:17px}
 #setup #resume{display:block;margin:6px auto 0}
 #setup #resume[hidden]{display:none}
 .back{margin-bottom:16px}
 @media(orientation:landscape) and (min-width:900px){
-  #setup:not([hidden]){display:grid;grid-template-columns:minmax(0,11fr) minmax(0,9fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:'left music' 'left go';column-gap:48px;row-gap:16px;width:100%;max-width:1100px;margin:auto;height:calc(100dvh - 205px)}
-  .webapp #setup:not([hidden]){height:calc(100dvh - 238px - env(safe-area-inset-top))}
-  #left{grid-area:left;display:flex;flex-direction:column;justify-content:center;min-height:0}
-  #s1{--table:clamp(190px,calc(100dvh - 470px),360px)}
-  #setup.phones #s1{--table:clamp(260px,calc(100dvh - 430px),350px)}
+  /* alles füllt genau den Bildschirm: Zurück und die Auswahl teilen sich die erste Zeile */
+  body:has(#setup:not([hidden])){height:100vh;height:100dvh;padding-bottom:calc(58px + env(safe-area-inset-bottom))}
+  body:has(#setup:not([hidden])) .back{position:absolute;left:14px;top:calc(env(safe-area-inset-top))}
+  #setup:not([hidden]){display:grid;grid-template-columns:minmax(0,11fr) minmax(0,9fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:'left music' 'left go';column-gap:40px;row-gap:12px;width:100%;flex:1;min-height:0;margin:40px 0 0}
+  .webapp #setup:not([hidden]){margin-top:calc(56px + env(safe-area-inset-top))}
+  #left{grid-area:left;display:flex;flex-direction:column;min-height:0}
+  #s1{flex:1;min-height:0}
+  #names{min-height:0}
   /* die Playlists scrollen in sich, „Spiel starten“ bleibt stehen */
-  #s2{grid-area:music;display:flex;flex-direction:column;justify-content:center;min-height:0}
-  #lists{min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:3px}
-  #s2>label{margin:12px 0 0 12px;font-size:14px;color:#6d675e}
+  #s2{grid-area:music;display:flex;flex-direction:column;min-height:0}
+  #lists{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:3px}
+  #s2>label{margin:10px 0 0 12px;font-size:14px}
   #go{grid-area:go}
   #go button.main{margin-top:0;max-width:none}
 }
 @media(orientation:portrait){
-  #s2{margin-top:18px}#s2>label{margin-top:14px}
-  #setup.phones #go{position:sticky;bottom:calc(56px + env(safe-area-inset-bottom));z-index:5}
+  #names{height:440px}
+  #s2{margin-top:22px}#s2>label{margin-top:14px}
+  #setup #go{position:sticky;bottom:calc(56px + env(safe-area-inset-bottom));z-index:5}
 }
-@media(max-width:600px){#s1{--table:190px}#setup.phones #s1{--table:260px}}
+@media(max-width:600px){#names{height:400px}#lobby .qr{width:160px}}
 #roomBtn{position:fixed;left:250px;bottom:calc(10px + env(safe-area-inset-bottom));margin:0;padding:8px;width:auto;font-size:12px;opacity:.6}
 #roomBox{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(20,18,16,.6)}
 #roomBox>div{width:min(420px,86vw);padding:22px;border-radius:18px;background:#f4efe6;color:#1f1d1b;text-align:center}
@@ -366,6 +366,7 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 @media(prefers-reduced-motion:reduce){#win,#winDisc svg,#winCards .card{animation:none!important}}
 [hidden]{display:none!important}
 </style>
+<link rel="stylesheet" href="stil.css" media="screen">
 <link rel="stylesheet" href="dunkel.css" media="screen and (prefers-color-scheme:dark)">
 <script src="dunkel.js"></script>
 </head>
@@ -468,28 +469,54 @@ async function checkYear(s){
   return {year,sure:found.includes(year)};
 }
 
-// Namensschilder um den Tisch: unten von links nach rechts, dann oben von rechts nach links, so geht es reihum.
-// Die Reihenfolge der Felder ist die Zugreihenfolge
-const seats=top=>[...$('names').children].filter(e=>!!e.dataset.top==top);
-const keepSeating=()=>localStorage.seating=JSON.stringify([...$('names').children].map(e=>e.dataset.top?1:0));
-function layoutTable(){
-  for(const [side,list] of [[1,seats(false)],[-1,seats(true).reverse()]])
-    list.forEach((e,k)=>{
-      const x=k-(list.length-1)/2;  // Abstand zur Mitte in Schildbreiten
-      e.style.setProperty('--x',x);e.style.setProperty('--y',side*Math.sqrt(1-(x/2.3)**2));
-    });
-  [...$('names').children].forEach((e,i)=>e.placeholder='Name '+(i+1));
+// Namensschilder um den Tisch: von selbst sitzen möglichst viele an der unteren Seite im leichten Bogen.
+// Wer eines verschiebt, legt alle Plätze fest. Die Reihenfolge der Felder ist die Zugreihenfolge: reihum um den Tisch
+const PH=44;
+const plates=()=>[...$('names').children];
+const placed=e=>e.dataset.u!=null;
+function table(){
+  const box=$('names'),W=box.clientWidth,H=box.clientHeight;
+  const perRow=Math.max(2,Math.floor(W/108)),pw=Math.min(128,W/perRow-8);
+  const tw=Math.min(W*.66,440),cy=H*.47,th=Math.max(90,Math.min(H*.52,tw*.8,2*(cy-52),2*(H-cy-66)));
+  return {W,H,perRow,pw,cx:W/2,cy,tw,th};
 }
-function arrange(bottom,top){
-  for(const e of bottom)delete e.dataset.top;
-  for(const e of top)e.dataset.top=1;
-  $('names').append(...bottom,...[...top].reverse());
+// Plätze an der unteren (side 1) oder oberen Seite (-1), von links nach rechts
+const bench=(t,n,side)=>Array.from({length:n},(_,i)=>{
+  const x=t.cx+(i-(n-1)/2)*Math.min(t.pw+14,t.W/n);
+  return [x,t.cy+side*(t.th/2+28+22*(1-((x-t.cx)/(t.W/2))**2))];
+});
+function layoutTable(){
+  const t=table(),list=plates();
+  if(!t.W)return;
+  for(const [k,v] of Object.entries({cy:t.cy,tw:t.tw,th:t.th,pw:t.pw}))$('names').style.setProperty('--'+k,v+'px');
+  const free=list.filter(e=>!placed(e)),below=Math.min(free.length,t.perRow);
+  const auto=[...bench(t,below,1),...bench(t,free.length-below,-1).reverse()];
+  list.forEach((e,i)=>{
+    const [x,y]=placed(e)?[t.cx+e.dataset.u*t.tw/2,t.cy+e.dataset.v*t.th/2]:auto[free.indexOf(e)];
+    const left=Math.min(t.W-t.pw/2,Math.max(t.pw/2,x)),top=Math.min(t.H-PH/2,Math.max(PH/2,y));
+    e.style.left=left+'px';e.style.top=top+'px';
+    if(top<t.cy)e.dataset.top=1;else delete e.dataset.top;
+    e.placeholder='Name '+(i+1);
+  });
+}
+const at=e=>[parseFloat(e.style.left),parseFloat(e.style.top)];
+const hits=(t,a,b)=>Math.abs(a[0]-b[0])<t.pw-4&&Math.abs(a[1]-b[1])<PH-4;
+function pin(e,t,[x,y]){e.dataset.u=(x-t.cx)/(t.tw/2);e.dataset.v=(y-t.cy)/(t.th/2)}
+const keepSeating=()=>localStorage.seating=JSON.stringify(plates().map(e=>placed(e)?[+e.dataset.u,+e.dataset.v]:null));
+// unten links anfangen, dann unten entlang, rechts hoch und oben zurück
+function order(){
+  const t=table();
+  if(t.W){
+    const turn=e=>{const [x,y]=at(e);return (540-Math.atan2((y-t.cy)/t.th,(x-t.cx)/t.tw)*180/Math.PI)%360};
+    const sorted=plates().sort((a,b)=>turn(a)-turn(b));
+    if(sorted.some((e,i)=>e!=$('names').children[i]))$('names').append(...sorted);
+  }
   layoutTable();keepSeating();window.netSync?.();
 }
 // ein Schild an einen anderen Platz ziehen; antippen heißt weiterhin schreiben
 function movable(plate){
   plate.onpointerdown=e=>{
-    const x=e.clientX,y=e.clientY;let moved=false;
+    const x=e.clientX,y=e.clientY,from=at(plate);let moved=false;
     plate.setPointerCapture(e.pointerId);
     plate.onpointermove=m=>{
       if(!moved&&Math.hypot(m.clientX-x,m.clientY-y)<9)return;
@@ -501,21 +528,34 @@ function movable(plate){
       if(!moved)return;
       plate.classList.remove('moving');plate.style.transform='';
       if(u.type!='pointerup')return;
-      const table=$('names').getBoundingClientRect(),up=u.clientY<table.top+table.height/2;
-      const middle=e=>{const r=e.getBoundingClientRect();return r.left+r.width/2};
-      // beide Reihen von links nach rechts
-      const rows=[seats(false),seats(true).reverse()],from=rows[+!!plate.dataset.top],to=rows[+up];
-      const before=from.indexOf(plate);from.splice(before,1);
-      // an jeder Seite ist Platz für vier; ist sie voll, wird getauscht
-      if(to.length>=4){
-        const near=to.reduce((a,b)=>Math.abs(middle(b)-u.clientX)<Math.abs(middle(a)-u.clientX)?b:a);
-        from.splice(before,0,near);to.splice(to.indexOf(near),1,plate);
-      }else to.splice(to.filter(e=>middle(e)<u.clientX).length,0,plate);
-      arrange(rows[0],rows[1].reverse());
+      const t=table(),to=[from[0]+u.clientX-x,from[1]+u.clientY-y];
+      // wer auf dem Tisch landet, rutscht an die nächste Kante
+      const dx=to[0]-t.cx,dy=to[1]-t.cy;
+      if(Math.abs(dx)<t.tw/2&&Math.abs(dy)<t.th/2){
+        if(t.tw/2-Math.abs(dx)<t.th/2-Math.abs(dy))to[0]=t.cx+Math.sign(dx||1)*(t.tw/2+t.pw/2-8);
+        else to[1]=t.cy+Math.sign(dy||1)*(t.th/2+PH/2+4);
+      }
+      for(const other of plates())if(!placed(other))pin(other,t,at(other));
+      // auf ein anderes Schild gelegt: die zwei tauschen
+      const other=plates().find(o=>o!=plate&&hits(t,at(o),to));
+      pin(plate,t,other?at(other):to);
+      if(other)pin(other,t,from);
+      layoutTable();order();
     };
   };
 }
+// ein neues Schild bekommt einen freien Platz, falls die Plätze schon festgelegt sind
+function seat(plate){
+  const t=table(),others=plates().filter(e=>e!=plate);
+  if(t.W&&others.some(placed)){
+    const side=t.tw/2+t.pw/2+6;
+    const spots=[...bench(t,t.perRow,1),[t.cx+side,t.cy],[t.cx-side,t.cy],...bench(t,t.perRow,-1)];
+    pin(plate,t,spots.find(p=>!others.some(o=>hits(t,at(o),p)))||spots[0]);
+  }
+  layoutTable();order();
+}
 new MutationObserver(layoutTable).observe($('names'),{childList:true});
+new ResizeObserver(layoutTable).observe($('names'));
 $('autoturn').checked=!!localStorage.autoturn;
 $('autoturn').onchange=()=>{
   localStorage.autoturn=$('autoturn').checked?'1':'';
@@ -523,28 +563,22 @@ $('autoturn').onchange=()=>{
 };
 function addName(value=''){
   const n=$('names').children.length;if(n>=8)return;
-  const i=document.createElement('input');i.value=value;movable(i);
-  // das neue Schild kommt auf die Seite mit weniger Leuten
-  const bottom=seats(false),top=seats(true).reverse();
-  (top.length<bottom.length?top:bottom).push(i);
-  arrange(bottom,top.reverse());
+  const i=document.createElement('input');i.value=value;movable(i);$('names').append(i);seat(i);
   $('less').hidden=$('names').children.length<=2;
 }
 $('more').onclick=()=>addName();
 $('less').onclick=()=>{
-  // zuerst ein leeres Schild wegnehmen, sonst das letzte auf der volleren Seite
-  const all=[...$('names').children],fuller=seats(true).length>seats(false).length;
-  (all.findLast(e=>!e.value.trim())||all.findLast(e=>!!e.dataset.top==fuller)||all.at(-1)).remove();keepSeating();$('less').hidden=$('names').children.length<=2};
-[...$('names').children].forEach(movable);
-$('names').children[1].dataset.top=1;
+  // zuerst ein leeres Schild wegnehmen
+  const all=plates();
+  (all.findLast(e=>!e.value.trim())||all.at(-1)).remove();layoutTable();keepSeating();$('less').hidden=$('names').children.length<=2};
+plates().forEach(movable);
 // die Mitspielenden vom letzten Mal stehen schon da
 {
   let places=[];try{places=JSON.parse(localStorage.seating||'[]')}catch(e){}
   let last=[];try{last=JSON.parse(localStorage.players||'[]')}catch(e){}
   if(!last.length)try{last=(JSON.parse(localStorage.game||'null')?.players||[]).map(p=>/^Person \d$/.test(p.name)?'':p.name)}catch(e){}
   last.slice(0,8).forEach((name,n)=>n<2?$('names').children[n].value=name:addName(name));
-  const plates=[...$('names').children];
-  if(places.length==plates.length)arrange(plates.filter((e,i)=>!places[i]),plates.filter((e,i)=>places[i]).reverse());
+  if(places.length==plates().length)plates().forEach((e,i)=>{if(Array.isArray(places[i]))[e.dataset.u,e.dataset.v]=places[i]});
 }
 layoutTable();
 
@@ -870,6 +904,25 @@ async function next(){
   busy=false;
 }
 
+// Joker: fünf Token gegen eine Karte, die ohne Raten an der richtigen Stelle in die eigene Zeitleiste kommt
+const JOKER=5;
+async function joker(){
+  if(busy||!G||G.phase!='ready'||G.players[G.turn].tokens<JOKER)return;busy=true;
+  const game=G;
+  for(const x of $('controls').querySelectorAll('button'))x.disabled=true;
+  say('Joker wird gezogen …');
+  let s;try{s=await take()}catch(e){}
+  busy=false;
+  if(G!=game)return;
+  if(!s){render();return say('Keine Karte mehr übrig.')}
+  const p=G.players[G.turn],after=p.cards.findIndex(c=>c.year>s.year),at=after<0?p.cards.length:after;
+  p.tokens-=JOKER;p.cards.splice(at,0,s);
+  if(p.cards.length>=GOAL)Object.assign(G,{phase:'won',winner:G.turn,song:s,slot:at,right:true,thief:null});
+  else prepare();
+  save();render();
+  [...$('line').querySelectorAll('.card[data-key]')].find(c=>c.dataset.key==(s.uri||`${s.year} ${s.artist} ${s.title}`))?.classList.add('flip');
+  say(`Joker: ${s.year}, ${s.artist} – ${short(s.title)}`);
+}
 const fits=(cards,i,y)=>(i==0||cards[i-1].year<=y)&&(i==cards.length||y<=cards[i].year);
 
 // auch per Tastatur bedienbar
@@ -1344,7 +1397,12 @@ function render(keepMsg){
   discs();
   direction();
   for(const c of $('line').querySelectorAll('.card[data-key]'))c.classList.toggle('sounding',playing&&c.dataset.key==other);
-  if(G.phase=='ready'){const row=el('div');row.id='playrow';$('controls').append(row);playButton(row,false,'Song abspielen',next).classList.add('nudge')}
+  if(G.phase=='ready'){const row=el('div');row.id='playrow';$('controls').append(row);playButton(row,false,'Song abspielen',next).classList.add('nudge');
+    if(p.tokens>=JOKER){
+      const b=el('button','joker','Joker-Karte'),chip=el('span','chips-t');chip.append(el('u'),'×'+JOKER);b.append(' ',chip);
+      b.setAttribute('aria-label',`Joker-Karte für ${JOKER} Token`);b.onclick=joker;row.append(b);
+    }
+  }
   if(G.phase=='guess'){
     const row=el('div');row.id='playrow';$('controls').append(row);
     const small=(text,click)=>{const x=el('button','',text);x.onclick=click;row.append(x);return x};

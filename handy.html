@@ -40,8 +40,9 @@ header{margin-top:28px}
 #leave{width:auto;margin:0;padding:6px 0;border:0;font-weight:700;text-align:left}
 header #leave span{color:inherit;font-weight:700}
 </style>
+<link rel="stylesheet" href="stil.css" media="screen">
 </head>
-<body>
+<body class="p-handy">
 <a id="back" href="./">‹ Zurück</a>
 <section id="enter">
   <h1>Mitspielen</h1>
@@ -58,6 +59,7 @@ header #leave span{color:inherit;font-weight:700}
   <header><button id="leave" title="Name wechseln"><span id="me"></span> ✎</button><span id="tokens"></span></header>
   <h1 id="status"></h1>
   <button class="main" id="einspruch" hidden>Einspruch!</button>
+  <button id="joker" hidden>Joker-Karte für 5 Token</button>
   <div id="choose" hidden><p>Wohin gehört die Karte?</p><div id="slots"></div><button id="cancel">Doch nicht</button></div>
   <form id="guess" hidden autocomplete="off">
     <input id="title" maxlength="80" placeholder="Titel" autocorrect="off">
@@ -143,6 +145,7 @@ function render(){
   $('einspruch').disabled=state.picking!=null;
   $('einspruch').textContent=state.picking!=null&&!picking?`${state.players[state.picking].name} war schneller …`:'Einspruch!';
   $('choose').hidden=!picking;
+  $('joker').hidden=!(state.phase=='ready'&&mine&&me.tokens>=5);$('joker').disabled=false;
   if(picking){
     const list=[];
     for(let i=0;i<=turn.cards.length;i++){
@@ -188,6 +191,7 @@ $('scan').onclick=async()=>{
   }catch(e){scanner=null;$('scan').textContent='QR-Code scannen';net('Kamera nicht verfügbar. Bitte Zugriff erlauben.')}
 };
 $('join').onclick=()=>{const name=$('name').value.trim();if(!name)return;switching=false;send({type:'join',name}).catch(()=>{})};
+$('joker').onclick=()=>{$('joker').disabled=true;send({type:'joker',round}).catch(()=>{})};
 $('einspruch').onclick=()=>send({type:'bet',round}).catch(()=>{});
 $('cancel').onclick=()=>send({type:'cancel',round}).catch(()=>{});
 $('leave').onclick=()=>{switching=true;render()};
