@@ -2037,6 +2037,8 @@ function render(keepMsg){
   const coins=coinSpots();
   // wo die Karten jetzt liegen, bevor sich der Gegnerkasten ändert
   const old=new Map([...$('line').querySelectorAll('.card[data-key]')].map(c=>[c.dataset.key,rect(c)]));
+  // auch die bisherige Schriftgröße je Karte merken, damit die Schrift beim Größenwechsel nicht springt (slide)
+  for(const b of $('line').querySelectorAll('.card[data-key] .face b'))old.set('font:'+b.closest('.card').dataset.key,parseFloat(getComputedStyle(b).fontSize));
   // die verdeckte Karte hat noch keinen Schlüssel: merken, wo sie liegt, damit sie nach dem Umdrehen mitgleitet
   const down=$('line').querySelector('.card.hidden');
   if(down){const r=rect(down),w=down.offsetWidth,h=down.offsetHeight;old.set('',{left:r.left+r.width/2-w/2,top:r.top+r.height/2-h/2,width:w,height:h})}
@@ -2375,6 +2377,12 @@ function slide(old){
       // beim Umdrehen gehört transform schon der Drehung, deshalb hier translate und scale
       moving.push(c.animate(turning?[{translate:`${dx}px ${dy}px`,scale:`${sx} ${sy}`},{translate:'0px 0px',scale:'1 1'}]
         :[{transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`},{transform:'none'}],MOVE).finished);
+      // die Schrift nicht mit der Karte stauchen oder ziehen: sie bekommt das Gegenstück und wächst oder
+      // schrumpft gleichmäßig von der alten zur neuen Größe
+      const face=c.querySelector('.face');if(!face||turning)continue;
+      const year=face.querySelector('b'),before=old.get('font:'+c.dataset.key),k=year&&before?before/parseFloat(getComputedStyle(year).fontSize):Math.min(sx,sy),steps=[];
+      for(let n=0;n<=24;n++){const q=n/24,u=k+(1-k)*q;steps.push({offset:q,transform:`scale(${u/(sx+(1-sx)*q)},${u/(sy+(1-sy)*q)})`})}
+      face.animate(steps,MOVE);
     }
     // nicht nach der Uhr, sondern wenn die Karten fertig sind: lädt das iPad gerade, starten sie später
     if(shifted&&moving.length)for(const x of $('line').querySelectorAll('.slot'))x.style.opacity=0;
