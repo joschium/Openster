@@ -543,13 +543,11 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 #others.compact .row{grid-template-columns:var(--nw,92px)}
 @media (orientation:landscape) and (min-width:900px),(orientation:portrait) and (min-width:700px){
   #others.compact .row{grid-template-columns:var(--snw,92px) max-content}
-  #others.compact .cells{display:grid;max-width:calc(var(--cw) * 1.4);overflow:hidden}
+  #others.compact .cells{display:grid;max-width:calc(var(--cw) * 1.55);overflow:hidden}
   #others.compact .cells{--fan:1}
   /* der Rand für die gedrehten Karten wächst und schwindet mit dem Fächer, sonst ruckt es am Ende */
   #others:is(.compact,.gliding) .cells{box-sizing:border-box;padding:calc(var(--fan) * 5px) 0 calc(var(--fan) * 5px) calc(var(--fan) * 9px)}
   #others:is(.compact,.gliding) .cells span{z-index:calc(20 - var(--i));transform-origin:50% 100%;translate:calc(var(--fan) * var(--i) * (var(--step) - var(--cw) - 3px)) 0;rotate:calc(var(--fan) * (var(--i) - var(--mid)) * var(--deg))}
-  /* von den Karten darunter nur die Ränder, keine angeschnittenen Ziffern */
-  #others:is(.compact,.gliding) .cells span:not(:first-child)>*{opacity:calc(1 - var(--fan))}
   /* im Fächer mit Rand, sonst verschwimmt Weiß auf Weiß; nichts wird abgeschnitten */
   #others.compact .cells span.has{border-color:rgba(140,122,92,.55)}
   #others.compact:not(.gliding) .cells{overflow:visible}
@@ -2076,7 +2074,7 @@ function fold(){
   // wie weit die Karten im Fächer auseinanderliegen, damit alle nebeneinander in die schmale Spalte passen
   for(const c of box.querySelectorAll('.cells')){
     const n=c.querySelectorAll('.has').length,w=c.firstElementChild?.offsetWidth||0,gaps=Math.max(1,n-1);
-    c.style.setProperty('--step',Math.min(.74*w,(.4*w-14)/gaps)+'px');
+    c.style.setProperty('--step',Math.min(.74*w,(.55*w-14)/gaps)+'px');
     c.style.setProperty('--mid',(n-1)/2);
     c.style.setProperty('--deg',Math.min(6,12/gaps)+'deg');
   }
