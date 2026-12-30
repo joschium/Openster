@@ -316,6 +316,7 @@ $('create').onclick=async()=>{
     if(!uris.length)throw Error('Kein Song gefunden.');
     const list=await api('me/playlists',{name:$('name').value.trim()||title(),public:false});
     for(let i=0;i<uris.length;i+=100)await api(`playlists/${list.id}/items`,{uris:uris.slice(i,i+100)});
+    spotifyPlaylistsChanged();
     // Filmtitel für die Kartenrückseite merken
     const known=JSON.parse(localStorage.films||'{}');
     found.forEach((s,i)=>{const f=films.get(key(s));if(f)known[uris[i].split(':').pop()]=f});
@@ -360,12 +361,7 @@ $('load').onclick=async()=>{
   $('load').disabled=true;$('load').textContent='Lade …';
   try{
     if(!await connect())return;
-    const lists=[];
-    for(let offset=0;;offset+=50){
-      const d=await api(`me/playlists?limit=50&offset=${offset}`);
-      lists.push(...d.items.filter(Boolean));
-      if(!d.next)break;
-    }
+    const lists=await spotifyPlaylists(api);
     $('pl').textContent=lists.length?'':'Keine Playlists gefunden.';
     for(const l of lists){
       const b=document.createElement('button');

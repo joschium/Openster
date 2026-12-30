@@ -257,12 +257,7 @@ async function showPlaylists(){
   try{
     if(!await connect())return;
     box.textContent='Lädt …';
-    const me=(await get('me')).id,all=[];
-    for(let offset=0;;offset+=50){
-      const d=await get('me/playlists?limit=50&offset='+offset);
-      all.push(...d.items.filter(x=>x&&(x.owner.id==me||x.collaborative)));
-      if(!d.next)break;
-    }
+    const all=(await spotifyPlaylists(get)).filter(l=>l.mine!==false);
     box.textContent=all.length?'':'Keine eigenen Playlists gefunden.';
     for(const x of all)el(box,'button','',x.name).onclick=()=>{
       $('pickbox').open=false;
@@ -383,7 +378,7 @@ async function build(id,isAlbum){
   }
   if(!songs.length)throw Error('Keine Songs erhalten. '+OWN);
   saved=null;
-  const checks=render(songs.map(t=>({
+  render(songs.map(t=>({
     id:t.id,
     artist:t.artists.map(a=>a.name).join(', '),
     first:t.artists[0].name,

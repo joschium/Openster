@@ -173,6 +173,7 @@ async function api(path,method='GET',body){
 
 $('login').onclick=async()=>{
   localStorage.cid=$('cid').value.trim();
+  localStorage.removeItem('playlists');
   const v=[...crypto.getRandomValues(new Uint8Array(48))].map(b=>b.toString(16).padStart(2,'0')).join('');
   sessionStorage.v=v;
   const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v));
