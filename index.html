@@ -100,6 +100,11 @@ input{border:1px solid #cfc6b6;background:#fff;color:#1f1d1b;border-radius:12px}
 @media(orientation:landscape) and (min-width:700px) and (min-height:600px){
   body:has(#app:not([hidden])){--d:min(560px,46vw,calc(100dvh - 160px))}
 }
+/* Beim Drehen rücken die Knöpfe in mehreren Schritten an ihren Platz (iOS meldet Höhe und Ränder verzögert):
+   solange sind sie ausgeblendet. Die Platte bleibt sichtbar */
+body.turning :is(#cardsLink,#gameLink,#msg,#setup,#dev,#open,#toggle,#speaker,#relogin,#pairLink,#theme){opacity:0!important;pointer-events:none}
+body.turned :is(#cardsLink,#gameLink,#msg,#setup,#dev,#open,#toggle,#speaker,#relogin,#pairLink,#theme){animation:appear .3s ease-out}
+@keyframes appear{from{opacity:0}}
 #relogin{display:block;margin-top:10px;font-size:13px;color:var(--fg);opacity:.6}
 </style>
 <link rel="stylesheet" href="stil.css" media="screen">
@@ -437,6 +442,18 @@ addEventListener('orientationchange',deviceTop);
 screen.orientation?.addEventListener('change',deviceTop);
 addEventListener('resize',deviceTop);
 deviceTop();
+let settle,upright=innerHeight>=innerWidth;
+function turning(){
+  document.body.classList.add('turning');document.body.classList.remove('turned');
+  clearTimeout(settle);
+  settle=setTimeout(()=>{
+    upright=innerHeight>=innerWidth;
+    document.body.classList.replace('turning','turned');
+  },450);
+}
+// „orientationchange“ kommt schon vor dem Umbau, „resize“ für alle Geräte, die es nicht melden
+addEventListener('orientationchange',turning);
+addEventListener('resize',()=>{if(upright!=innerHeight>=innerWidth||document.body.classList.contains('turning'))turning()});
 // Dreht sich die Kamera mit, läuft sie weiter: nur das Suchfeld der Bibliothek an die neue Bildform anpassen
 $('reader').addEventListener('resize',e=>{
   const v=e.target,reader=$('reader');
