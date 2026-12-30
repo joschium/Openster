@@ -242,6 +242,7 @@ label:has(#strict,#autoturn){display:flex;align-items:center;justify-content:cen
 #game .token.big{margin:0;min-width:0;max-width:none;overflow:hidden;box-sizing:border-box;will-change:transform}
 #game .token.fly{width:26px;height:26px;margin:-13px;border-width:3px;box-shadow:0 4px 12px rgba(31,29,27,.3);will-change:transform,opacity}
 #game .halo{position:absolute;z-index:1;pointer-events:none;box-shadow:0 0 0 3px rgba(226,176,85,.95),0 0 26px 7px rgba(226,176,85,.65);will-change:opacity}
+#game .dealt{position:absolute;z-index:31;margin:0;pointer-events:none;will-change:transform,opacity}
 #game .token.bit{width:6px;height:6px;margin:-3px;border:0;box-shadow:none}
 #game .ask{padding:7px 18px;border-radius:99px;background:#d9a54c;color:#1f1d1b;font-size:17px;font-weight:700;line-height:1.4;box-shadow:0 3px 10px rgba(31,29,27,.16)}
 #game .ask.new{animation:ask .35s ease-out}
@@ -1448,8 +1449,40 @@ async function joker(){
   if(p.cards.length>=GOAL)Object.assign(G,{phase:'won',winner:G.turn,song:s,slot:at,right:true,thief:null});
   else prepare();
   save();render();
-  [...$('line').querySelectorAll('.card[data-key]')].find(c=>c.dataset.key==(s.uri||`${s.year} ${s.artist} ${s.title}`))?.classList.add('flip');
-  say(`Joker: ${s.year}, ${s.artist} – ${short(s.title)}`);
+  const drawn=[...$('line').querySelectorAll('.card[data-key]')].find(c=>c.dataset.key==(s.uri||`${s.year} ${s.artist} ${s.title}`));
+  // die Meldung erst, wenn die Karte liegt, sonst verrät sie das Jahr, bevor man sie fliegen sieht
+  deal(drawn,$('others').children[G.turn]?.querySelectorAll('.cells span')[at],()=>say(`Joker: ${s.year}, ${s.artist} – ${short(s.title)}`));
+}
+// Joker: erst wandern die Token in den Stapel, dann hebt dort die Karte ab, dreht sich im Flug um und legt sich
+// an ihren Platz in der Zeitleiste; bis dahin bleibt dort (und im Kasten) die Lücke für sie frei
+function deal(card,cell,done){
+  if(!card||matchMedia('(prefers-reduced-motion:reduce)').matches)return done();
+  const game=G,hide=[card,cell].filter(Boolean);
+  for(const e of hide)e.style.visibility='hidden';
+  const show=()=>{for(const e of hide)e.style.visibility=''};
+  setTimeout(()=>{
+    const deck=$('stage').querySelector('.card');
+    if(G!=game||!card.isConnected||!deck)return show();
+    const a=rect(deck),b=rect(card),base=rect($('game'));
+    const dx=a.left+a.width/2-b.left-b.width/2,dy=a.top+a.height/2-b.top-b.height/2;
+    // Rückseite und Vorderseite fliegen denselben Weg; in der Mitte der Drehung übernimmt die eine von der anderen
+    const faces=[deck,card].map((source,front)=>{
+      const u=source.cloneNode(true),steps=[];u.classList.remove('drag','hear','live','flip');u.classList.add('dealt');u.removeAttribute('data-key');
+      u.style.cssText=`left:${b.left-base.left}px;top:${b.top-base.top}px;width:${b.width}px;height:${b.height}px`;
+      $('game').append(u);
+      for(let n=0;n<=48;n++){
+        const e=smooth(n/48),arc=Math.sin(Math.PI*e),grow=1+.12*arc;
+        steps.push({offset:n/48,opacity:(e<.5)!=!!front?1:0,transform:`translate(${dx*(1-e)}px,${dy*(1-e)-28*arc}px) perspective(900px) rotateY(${180*e-180*front}deg) scale(${(a.width/b.width+(1-a.width/b.width)*e)*grow},${(a.height/b.height+(1-a.height/b.height)*e)*grow})`});
+      }
+      return [u,u.animate(steps,{duration:1200,fill:'both'}).finished];
+    });
+    Promise.all(faces.map(f=>f[1])).then(()=>{
+      for(const [u] of faces)u.remove();
+      show();if(card.isConnected)glow(card);
+      if(G==game)done();
+      cell?.animate([{transform:'scale(1.25)'},{transform:'none'}],{duration:260,easing:'ease-out'});
+    });
+  },1100);
 }
 const fits=(cards,i,y)=>(i==0||cards[i-1].year<=y)&&(i==cards.length||y<=cards[i].year);
 
@@ -2312,8 +2345,8 @@ function coinMoves(was){
     });
     for(const k of losers){
       const from=was.rows[k];if(!from)continue;
-      // Joker: die Token fliegen nacheinander zur neuen Karte und lösen sich dort auf
-      const card=diff[k]<=-JOKER&&spots.of($('line').querySelector('.card.flip'));
+      // Joker: die Token fliegen nacheinander in den Stapel, aus dem gleich die neue Karte kommt, und lösen sich dort auf
+      const card=diff[k]<=-JOKER&&spots.of($('stage').querySelector('.card'));
       if(card)for(let n=0;n<JOKER;n++)toss(from,card,null,n*110,()=>poof(card));
       else poof(from);
     }
