@@ -1,10 +1,5 @@
-// Als Web-App liegt der obere Rand unter Statusleiste und Weichzeichner: „Zurück“ deutlich tiefer setzen
-if(navigator.standalone||matchMedia('(display-mode: standalone)').matches){
-  document.documentElement.classList.add('webapp');
-  const style=document.createElement('style');
-  style.textContent='.webapp a.back,.webapp a.zurueck{margin-top:calc(72px + env(safe-area-inset-top))!important}';
-  document.head.append(style);
-}
+// Als Web-App liegt der obere Rand unter Statusleiste und Weichzeichner: stil.css setzt „Zurück“ dann tiefer
+if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.documentElement.classList.add('webapp');
 
 // Als Web-App zeigt iOS oft noch lange den alten Stand aus dem Zwischenspeicher.
 // Beim Öffnen kurz nachfragen, ob es eine neuere Fassung gibt, und sie dann gleich laden.
