@@ -58,9 +58,9 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 }
 /* quer ist wenig Höhe: Name neben die Plätze, Liste nimmt die ganze Breite neben der Karte ein */
 @media(orientation:landscape) and (min-width:900px){
-  #top{gap:48px}
+  #top{gap:32px}
   #top #stage{flex:none;width:calc(var(--big) + 16px);--big:min(230px,23vh)}
-  #others{flex:none;width:max-content;margin-left:auto;gap:2px;padding:5px;overflow:hidden;--cw:min(76px,calc((min(100vw,1100px) - 340px - var(--nw,92px)) / 10))}
+  #others{flex:none;width:max-content;margin-left:auto;gap:2px;padding:5px;overflow:hidden;--cw:min(76px,calc((min(100vw,1100px) - 340px - clamp(0px,1340px - 100vw,80px) - var(--nw,92px)) / 10))}
   [data-size=many] .cells{--mini:27px}
 }
 @media(max-width:699px){#top{flex-direction:column-reverse}#others{align-self:stretch;width:auto}}
