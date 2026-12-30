@@ -20,8 +20,6 @@ body.p-index{--bg:#161412;--fg:#d6cfc3;--hot:#c79a50}
 /* Mix erstellen */
 .p-mix button,.p-mix input{border-color:var(--d-edge)}
 .p-mix button[aria-pressed=true]{background:var(--d-on);color:var(--d-fg);border-color:var(--d-gold)}
-.p-mix #gen #own{background:transparent;border-color:#8fb3a1;color:#a9cbb9}
-.p-mix #gen #own[aria-pressed=true]{background:#3f5a4d;border-color:#8fb3a1;color:#eef6f1}
 .p-mix button.main{background:var(--d-gold);border-color:var(--d-gold);color:var(--d-ink)}
 .p-mix li button,.p-mix #reset{border:0}
 .p-mix small,.p-mix li button,.p-mix #reset{color:var(--d-mut)}
@@ -84,3 +82,8 @@ body.p-index{--bg:#161412;--fg:#d6cfc3;--hot:#c79a50}
 :root{--fl:var(--d-card);--sh:0 0 0 1px var(--d-edge),0 6px 14px -8px #000;--sh2:0 12px 22px -10px #000}
 .p-spiel #more,.p-spiel #less{border-color:transparent}
 .p-spiel #names input.ready{background-color:var(--d-card);box-shadow:0 0 0 2.5px var(--d-gold),0 7px 16px -5px #000}
+.p-mix a.main{background:var(--d-gold);border-color:var(--d-gold);color:var(--d-ink)}
+.p-spiel #setup #mode button[aria-pressed=true],html body:is(.p-mix,.p-spiel) button[aria-pressed=true]{background:var(--d-on);color:var(--d-fg);box-shadow:0 0 0 2px var(--d-gold)}
+/* die Flächen haben schon eine feine Kante aus dem Schatten, ein zweiter Rahmen wäre zu viel */
+html body:is(.p-mix,.p-spiel) button:not(.slot,.link,.qr,#toggle),html body.p-karten #ui :is(#dgbox,#setbox,#pickbox),html body.p-mix #pl button{border-color:transparent}
+html body.p-mix #pl button:not(#load,[aria-pressed=true]){box-shadow:none}

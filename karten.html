@@ -58,8 +58,9 @@ button{background:#1f1d1b;color:#fff;font-weight:700}
   #ui>*{grid-column:1/-1}
   #ui>a.zurueck{justify-self:start}
   #ui>#pickbox{grid-column:1;grid-row:4;align-self:start}
-  #ui>#setbox{grid-column:1;grid-row:5;align-self:start}
-  #ui>#dgbox{grid-column:2;grid-row:4/span 2;align-self:start}
+  #ui>#setbox{grid-column:2;grid-row:4;align-self:start}
+  #ui>#dgbox{grid-column:2;grid-row:5;align-self:start}
+  #ui>#pickbox{grid-row:4/span 2}
   #ui>#hint{text-align:center}
   .page.back{grid-template-columns:repeat(4,60mm);width:240mm}
   #foot{max-width:640px;display:grid;grid-template-columns:1fr 1fr;column-gap:12px;align-items:center}
@@ -439,6 +440,8 @@ $('save').onclick=()=>{store();footSay('Gespeichert. Änderungen werden ab jetzt
 for(const type of ['input','click'])$('out').addEventListener(type,()=>setTimeout(()=>{if(saved)store()}));
 showSets();
 localStorage.removeItem('years');
+// wer schon angemeldet ist, sieht die Playlists sofort
+if(localStorage.refresh&&(localStorage.scopes||'').includes('playlist-read-private'))$('pickbox').open=true;
 let pdf;
 $('out').addEventListener('input',e=>{
   pdf=null;

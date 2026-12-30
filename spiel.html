@@ -258,10 +258,10 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 /* Startseite: links der Tisch mit der Runde, rechts was gespielt wird */
 #setup h2{margin:0 0 10px;font-size:24px;letter-spacing:-.01em}
 #setup #s1>h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-#s1{display:grid;grid-template-columns:auto auto 1fr;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:'mode mode mode' 't t t' 'less more turn';gap:8px;align-items:center}
+#s1{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:'mode mode' 't t' 'less more';gap:8px;align-items:center}
 #mode{grid-area:mode;justify-self:center;display:inline-flex;gap:0;margin:0;padding:3px;border-radius:99px;background:rgba(140,122,92,.16)}
 #mode button{width:auto;margin:0;padding:7px 18px;border:0;border-radius:99px;font-size:14px;background:transparent;box-shadow:none}
-#mode button[aria-pressed=true]{background:#1f1d1b;color:#f4efe6}
+#mode button[aria-pressed=true]{background:#fffdf8;color:#1f1d1b;box-shadow:0 0 0 2px #d9a54c}
 #names{grid-area:t;position:relative;width:100%;height:100%;min-height:380px;margin:0;--tw:300px;--th:200px;--cy:47%}
 /* Holztisch */
 #names::before{content:'';position:absolute;left:50%;top:var(--cy);width:var(--tw);height:var(--th);translate:-50% -50%;border-radius:20px;background:repeating-linear-gradient(177deg,rgba(120,85,35,.07) 0 3px,transparent 3px 11px,rgba(255,255,255,.08) 11px 14px,transparent 14px 23px),linear-gradient(160deg,#dcc298,#c39f6c);box-shadow:inset 0 0 0 1px rgba(90,62,24,.25),0 5px 0 #a98756,0 22px 30px -14px rgba(50,35,12,.55)}
@@ -274,10 +274,9 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 #names input:focus{outline:2.5px solid #d9a54c;outline-offset:1px}
 #names input.moving{z-index:5;cursor:grabbing;box-shadow:0 18px 28px -6px rgba(50,35,12,.5)}
 #more,#less{width:auto;margin:0;padding:8px 14px;border-radius:99px;font-size:14px}
-#more{grid-area:more}#less{grid-area:less}
-#s1>label{grid-area:turn;justify-self:end;margin:0;font-size:14px}
-#s1>label,#s2>label{display:flex;align-items:center;justify-content:flex-start;gap:10px}
-#s1>label{justify-content:flex-end}
+#more{grid-area:more;justify-self:start}#less{grid-area:less;justify-self:end}
+#s1:has(#less[hidden]) #more{grid-column:1/-1;justify-self:center}
+#s2>label{display:flex;align-items:center;justify-content:flex-start;gap:10px;margin:0;min-height:38px}
 /* mit Handys steht der Code über den Playlists */
 #lobby{display:flex;align-items:center;gap:18px;margin:0 0 14px}
 #lobby[hidden],#lobby .qr[hidden]{display:none}
@@ -310,13 +309,14 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
   /* die Playlists scrollen in sich, „Spiel starten“ bleibt stehen */
   #s2{grid-area:music;display:flex;flex-direction:column;min-height:0}
   #lists{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:3px}
-  #s2>label{margin:10px 0 0 12px;font-size:14px}
+  #s2>label{margin:0 0 0 12px;font-size:14px}
+  #lists{margin-bottom:8px}
   #go{grid-area:go}
   #go button.main{margin-top:0;max-width:none}
 }
 @media(orientation:portrait){
   #names{height:440px}
-  #s2{margin-top:22px}#s2>label{margin-top:14px}
+  #s2{margin-top:22px}#lists{margin-bottom:10px}
   #setup #go{position:sticky;bottom:calc(56px + env(safe-area-inset-bottom));z-index:5}
 }
 @media(max-width:600px){#names{height:400px}#lobby .qr{width:160px}}
@@ -380,7 +380,6 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 <h2>Mitspielende</h2>
 <div id="names"><input placeholder="Name 1"><input placeholder="Name 2"></div>
 <button id="more">+ Person</button> <button id="less" hidden>− Person</button>
-<label><input type="checkbox" id="autoturn"> Bild zur Person am Zug drehen</label>
 </div>
 <div id="s3">
 <h2>Abspielen auf</h2>
@@ -394,6 +393,7 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 <div class="chips" id="pl"><a id="mixlink" href="mix.html">Neuen Mix erstellen</a></div>
 <div id="savedBox" hidden><h2>Gespeicherte Karten</h2><div class="chips" id="saved"></div></div>
 </div>
+<label><input type="checkbox" id="autoturn"> Bild zur Person am Zug drehen</label>
 <label><input type="checkbox" id="strict" checked> Nur Songs mit bestätigtem Jahr</label>
 </div>
 <div id="go">
