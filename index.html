@@ -377,11 +377,18 @@ async function resumed(){
   const position=async()=>{const s=await player.getCurrentState().catch(()=>null);return s&&!s.paused?s.position:null};
   const stale=()=>n!=started||!playing||device!=webId;
   await wait(900);const first=await position();
-  await wait(700);const then=await position();
-  if(stale()||then!=null&&(first==null||then>first))return;
+  await wait(700);let then=await position();
+  const moving=()=>then!=null&&(first==null||then>first);
+  if(stale()||moving())return;
+  // meldet der Player „läuft“, ist die Stelle manchmal nur veraltet: noch einmal nachsehen
+  if(then!=null){await wait(1500);then=await position();if(stale()||moving())return}
   const song=sessionStorage.song;if(!song)return verify();
+  // erst sicher anhalten, sonst läuft der Song womöglich doppelt
+  const at=Math.max(await pausedAt||0,then||0);
+  await player.pause().catch(()=>{});
+  if(stale())return;
   try{
-    await api('/play?device_id='+webId,'PUT',{uris:['spotify:track:'+song],position_ms:await pausedAt||0});
+    await api('/play?device_id='+webId,'PUT',{uris:['spotify:track:'+song],position_ms:at});
     if(!stale())verify();
   }catch(e){
     // die Verbindung ist weg: der normale Weg meldet den Player neu an
