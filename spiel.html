@@ -7,6 +7,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Openster Spiel</title>
 <style>
+/* das graue Aufblitzen beim Antippen (iPad) gibt es nirgends im Spiel */
+html{-webkit-tap-highlight-color:transparent}
 body{box-sizing:border-box;margin:0 auto;max-width:1100px;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:calc(16px + env(safe-area-inset-top)) 12px calc(20px + env(safe-area-inset-bottom));background:#f4efe6;color:#1f1d1b;font:17px/1.45 -apple-system,system-ui,sans-serif;text-align:center}
 a{color:inherit}.back{align-self:flex-start;display:inline-block;margin-top:40px;padding:9px 16px;border:1.5px solid #1f1d1b;border-radius:99px;background:#fff;color:#1f1d1b;box-shadow:0 3px 10px rgba(31,29,27,.14);font-size:16px;font-weight:600;line-height:1.4;text-decoration:none}
 h2{font-size:16px;margin:22px 0 8px}
@@ -607,6 +609,7 @@ html.quer body.playing{position:fixed;left:50%;top:50%;width:100vh;width:100dvh;
 <link rel="stylesheet" href="stil.css" media="screen">
 <link rel="stylesheet" href="dunkel.css" media="screen and (prefers-color-scheme:dark)">
 <script src="dunkel.js"></script>
+<script src="ask.js"></script>
 </head>
 <body class="p-spiel">
 <a class="back" href="./">‹ Zurück</a>
@@ -1352,9 +1355,9 @@ $('start').onclick=async()=>{
   const deck=[...new Map([...picked].flatMap(id=>loaded.get(id)).concat([...pickedSets].flatMap(fromSet)).map(s=>[key(s),s])).values()];
   if(deck.length<names.length+10)return say('Zu wenige Songs. Wähle mehr aus.');
   // bis jemand zehn Karten hat, braucht jede Person grob fünfzehn Songs
-  if(deck.length<names.length*15&&!confirm(`Nur ${deck.length} Songs für ${names.length==1?'eine Person':names.length+' Personen'}. Vielleicht sind sie aufgebraucht, bevor jemand ${GOAL} Karten hat. Trotzdem starten?`))return;
+  if(deck.length<names.length*15&&!await ask(`Nur ${deck.length} Songs`,`Für ${names.length==1?'eine Person':names.length+' Personen'} ist das knapp. Vielleicht sind sie aufgebraucht, bevor jemand ${GOAL} Karten hat.`,'Trotzdem starten'))return;
   const paused=stored('game','null');
-  if(paused?.v==2&&paused.phase!='won'&&!confirm('Neues Spiel starten? Das pausierte Spiel wird dabei verworfen.'))return;
+  if(paused?.v==2&&paused.phase!='won'&&!await ask('Neues Spiel starten?','Das pausierte Spiel wird dabei verworfen.','Neues Spiel'))return;
   $('start').disabled=true;say('Startkarten werden geprüft …');
   G={v:2,players:names.map((name,i)=>({name,cards:[],tokens:2,side:sideOf($('names').children[i])})),bets:[],picking:null,turn:0,phase:'ready',used:[],deck,strict:$('strict').checked,song:null,slot:null};
   ahead=null;
@@ -1376,7 +1379,7 @@ async function applySeats(game){
     for(const e of els)claim(e,[...left][0]??-1);
   }
   const gone=[...left].map(k=>game.players[k].name);
-  if(gone.length&&!confirm(`${gone.join(', ')} aus dem Spiel nehmen? Die Karten gehen verloren.`))return false;
+  if(gone.length&&!await ask(`${gone.join(', ')} aus dem Spiel nehmen?`,'Die Karten gehen verloren.','Herausnehmen'))return false;
   const players=[];
   for(const [n,e] of els.entries()){
     const old=game.players[found.get(e)],name=e.value.trim()||old?.name||'Person '+(e.dataset.nr||n+1);
@@ -1408,8 +1411,8 @@ async function resume(apply){
   G=game;ahead=null;if(apply)save();render();if(G.phase!='won')prepare();
 }
 $('resume').onclick=()=>resume(true);
-$('quit').onclick=()=>{
-  if(G.phase!='won'&&!confirm('Spiel beenden?'))return;
+$('quit').onclick=async()=>{
+  if(G.phase!='won'&&!await ask('Spiel beenden?','Der Spielstand wird gelöscht.','Beenden','Weiterspielen'))return;
   pause();clearTimeout(winTimer);$('win').hidden=true;delete localStorage.game;delete sessionStorage.ingame;facing=null;G=null;ahead=null;waiting=false;
   document.body.classList.remove('playing');
   $('game').hidden=true;$('setup').hidden=false;$('setup').dataset.step=1;$('resume').hidden=true;$('open').hidden=true;say('');window.netSync?.();
@@ -2089,7 +2092,7 @@ function fold(){
   const box=$('others'),key=G.turn+'/'+G.phase;
   if(key!=peekKey){peek=null;peekKey=key}
   const open=peek??G.phase!='guess';
-  const more=el('button','peek',open?'Nur den Stand zeigen':'Zeitleisten zeigen');
+  const more=el('button','peek',open?'Einklappen':'Zeitleisten zeigen');
   more.onclick=()=>{peek=!open;reflow=true;document.querySelectorAll('.dir').forEach(x=>x.remove());render(true)};box.append(more);
   box.classList.remove('compact');box.style.marginBottom='';
   const full=box.offsetHeight;
