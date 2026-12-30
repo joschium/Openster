@@ -36,7 +36,11 @@ header i{display:inline-block;width:12px;height:12px;margin-left:4px;border-radi
 #mini .bet{min-height:44px;background:rgba(217,165,76,.16);border:1.5px solid var(--line)}
 #mini .bet.own{border:2px solid var(--gold);position:relative;padding:6px 40px;box-shadow:none;color:inherit;background:rgba(217,165,76,.16)}
 #mini .undo{position:absolute;right:14px;opacity:.6}
-#mini button.free{min-height:44px;padding:6px;border:2px dashed var(--gold);background:transparent;box-shadow:none;color:inherit}
+/* beim Aussuchen werden die Karten schmaler, und rechts neben jeder freien Lücke liegt ein gestrichelter Token
+   zum Antippen: er ragt in beide Karten hinein, die Liste wird dadurch nicht länger */
+#mini.picking{padding:22px 0}
+#mini.picking>*{width:calc(100% - 58px);align-self:flex-start}
+#mini.picking>button.free{align-self:flex-end;flex:none;width:46px;height:46px;min-height:0;margin:-25px 0;padding:0;border:2px dashed var(--gold);border-radius:50%;background:rgba(217,165,76,.14);box-shadow:none;position:relative;z-index:1}
 #mini u{display:flex;flex:none;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 5px;box-sizing:border-box;border-radius:99px;background:#d9a54c;border:1.5px solid #8a6420;color:#1f1d1b;font-size:13px;font-weight:700;text-decoration:none}
 #einspruch{font-size:22px;padding:20px}
 #net{font-size:13px;color:var(--mut)}
@@ -156,14 +160,18 @@ function initials(i){
 let miniSeen='';
 function glide(list){
   const box=$('mini'),top=e=>e.offsetTop-box.offsetTop;
-  const was=new Map([...box.children].map(e=>[e.dataset.key,top(e)]));
+  const was=new Map([...box.children].map(e=>[e.dataset.key,top(e)])),wide=new Map([...box.children].map(e=>[e.dataset.key,e.offsetWidth]));
   box.replaceChildren(...list);
   if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
   const first=!was.size;
   list.forEach((e,i)=>{
     const from=was.get(e.dataset.key),timing={duration:450,easing:'cubic-bezier(.4,0,.2,1)',fill:'backwards'};
     if(from==null)e.animate([{opacity:0,transform:'translateY(8px) scale(.96)'},{opacity:1,transform:'none'}],{...timing,delay:first?i*60:120});
-    else if(from!=top(e))e.animate([{transform:`translateY(${from-top(e)}px)`},{transform:'none'}],timing);
+    else{
+      // werden die Karten schmaler oder wieder breit, geht auch das fließend
+      const w=wide.get(e.dataset.key),now=e.offsetWidth;
+      if(from!=top(e)||w!=now)e.animate([{transform:`translateY(${from-top(e)}px)`,width:w+'px'},{transform:'none',width:now+'px'}],timing);
+    }
   });
 }
 // wo die Karte liegt und wer wo Einspruch erhoben hat; beim eigenen Einspruch sind die freien Stellen antippbar
@@ -187,7 +195,7 @@ function timeline(k,picking){
       if(own){row.append(el('span','undo','✕'));row.setAttribute('aria-label','Einspruch zurücknehmen');row.onclick=()=>{row.disabled=true;send({type:'withdraw',round}).catch(()=>{row.disabled=false})}}
       list.push(keyed(row,'bet'+b.p));
     }else if(picking){
-      const x=el('button','free','Hierhin');
+      const x=el('button','free');
       x.setAttribute('aria-label',i==0?`Vor ${turn.cards[0].year}`:`Nach ${turn.cards[i-1].year}`);
       x.onclick=()=>send({type:'slot',round,slot:i}).catch(()=>{});list.push(keyed(x,'free'+i));
     }
@@ -197,6 +205,7 @@ function timeline(k,picking){
       row.append(el('b',null,c.year),what);list.push(keyed(row,`card ${c.year} ${c.artist} ${c.title}`));
     }
   }
+  $('mini').classList.toggle('picking',!!picking);
   glide(list);
 }
 function render(){
