@@ -487,10 +487,14 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 @property --small{syntax:'<number>';inherits:false;initial-value:1}
 #stage .card.drag,#line .card.drag{transition:--small .2s}
 #line>.slot.aim{background:rgba(217,165,76,.3);border-color:#b98a35}
-#who.arrive>span:first-child{position:relative;z-index:15;pointer-events:none;display:inline-block;padding:4px 16px;margin:-4px -16px;border-radius:99px;white-space:nowrap;animation:arrive 1.8s cubic-bezier(.3,.7,.2,1) var(--wait,0s) both}
-@keyframes arrive{0%{opacity:0;scale:1.6}
-  16%,62%{opacity:1;scale:2;background:#1f1d1b;color:#f4efe6;box-shadow:0 0 0 1px #d9a54c,0 12px 30px rgba(0,0,0,.3)}}
-@media(prefers-reduced-motion:reduce){#who.arrive>span:first-child{animation:none}}
+/* Groß wird eine eigene Kopie in doppelter Schriftgröße, die nur verkleinert wird: hochskalierte Schrift
+   wird am iPad unscharf. Der Platzhalter darunter bleibt so lange unsichtbar */
+#who.arrive>span:first-child{position:relative;z-index:15;pointer-events:none;white-space:nowrap;-webkit-text-fill-color:transparent}
+#who.arrive>span:first-child::after{content:attr(data-text);position:absolute;left:50%;top:50%;translate:-50% -50%;font-size:2em;line-height:1.4;padding:6px 32px;border-radius:99px;-webkit-text-fill-color:currentColor;animation:arrive 1.8s cubic-bezier(.3,.7,.2,1) var(--wait,0s) both}
+@keyframes arrive{0%{opacity:0;scale:.8}
+  16%,62%{opacity:1;scale:1;background:#1f1d1b;color:#f4efe6;box-shadow:0 0 0 2px #d9a54c,0 24px 60px rgba(0,0,0,.3)}
+  100%{opacity:1;scale:.5}}
+@media(prefers-reduced-motion:reduce){#who.arrive>span:first-child{-webkit-text-fill-color:currentColor}#who.arrive>span:first-child::after{content:none}}
 #others .peek{width:auto;align-self:center;margin:2px auto 0;padding:5px 14px;min-height:30px;border:0;border-radius:99px;background:transparent;box-shadow:none;font-size:12px;font-weight:600;opacity:.6}
 #others.compact .cells{display:none}
 #others.compact .row{grid-template-columns:var(--nw,92px)}
@@ -1757,7 +1761,7 @@ function status(){
   const text=G.phase=='shown'?G.right?`Richtig, ${p.name}!`:thief?`Falsch. ${thief} bekommt die Karte!`:`Leider falsch, ${p.name}.`:
     G.phase=='won'?`${G.players[G.winner??G.turn].name} gewinnt!`:`${p.name} ist dran`;
   const parts=[];
-  if(text)parts.push(el('span','',text));
+  if(text){const line=el('span','',text);line.dataset.text=text;parts.push(line)}
   const chip=ask&&el('span','ask',ask);
   // nur einmal aufploppen, auch wenn der Hinweis später den Platz wechselt
   if(chip&&ask!=asked){chip.classList.add('new');chip.onanimationend=()=>chip.classList.remove('new')}
