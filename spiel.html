@@ -207,12 +207,10 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 .row.can{border-color:rgba(217,165,76,.55);border-style:dashed}
 .row.picking{border-color:#d9a54c;background:#f3d597;color:#1f1d1b}
 .row.bet{border-color:#d9a54c}
-/* gesetzter Token: eine Spielmarke mit den Initialen liegt im Feld, der Name klein darunter */
-.slot.bet,#line.full .slot.bet{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:0;overflow:hidden;background:rgba(217,165,76,.14);border:2px solid #d9a54c;color:inherit;font-size:11px;font-weight:700;line-height:1.2}
-.slot.bet span{max-width:100%;padding:0 2px;box-sizing:border-box;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+/* gesetzter Token: eine Spielmarke mit den Anfangsbuchstaben liegt im Feld */
+.slot.bet,#line.full .slot.bet{display:flex;align-items:center;justify-content:center;padding:0;overflow:hidden;background:rgba(217,165,76,.14);border:2px solid #d9a54c;color:inherit}
 #line .slot.bet,#line.full .slot.bet{flex-basis:48px;min-width:40px}
-@media(orientation:portrait){.slot.bet,#line.full .slot.bet{flex-direction:row;gap:8px;font-size:12px}
-  #line.tall .slot.bet,#line.tall.full .slot.bet{flex-basis:30px}}
+@media(orientation:portrait){#line.tall .slot.bet,#line.tall.full .slot.bet{flex-basis:30px}}
 #after{display:flex;flex-direction:column;gap:6px;align-items:center;margin-top:8px}
 .playing #after button{margin:0;width:auto;flex:none}
 .playing #after button.main{min-width:220px}
@@ -238,8 +236,8 @@ label:has(#strict,#autoturn){display:flex;align-items:center;justify-content:cen
 }
 @media(min-width:700px) and (orientation:portrait){#setup{padding-bottom:60px}}
 #who{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center;min-height:40px}
-.slot .coin{flex:none;display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:#d9a54c;border:1.5px solid #8a6420;box-shadow:inset 0 0 0 3px #d9a54c,inset 0 0 0 4px rgba(31,29,27,.35),0 2px 5px rgba(31,29,27,.22);box-sizing:border-box;color:#1f1d1b;font-size:13px;font-weight:700;text-decoration:none}
-@media(orientation:portrait){.slot .coin{width:22px;height:22px;font-size:10px;box-shadow:0 1px 3px rgba(31,29,27,.22)}}
+.slot .coin{flex:none;display:flex;align-items:center;justify-content:center;min-width:34px;max-width:100%;padding:0 5px;white-space:nowrap;height:34px;border-radius:99px;background:#d9a54c;border:1.5px solid #8a6420;box-shadow:inset 0 0 0 3px #d9a54c,inset 0 0 0 4px rgba(31,29,27,.35),0 2px 5px rgba(31,29,27,.22);box-sizing:border-box;color:#1f1d1b;font-size:13px;font-weight:700;text-decoration:none}
+@media(orientation:portrait){.slot .coin{min-width:22px;height:22px;font-size:10px;box-shadow:0 1px 3px rgba(31,29,27,.22)}}
 #game .token{position:absolute;z-index:30;width:13px;height:13px;margin:-6.5px;border-radius:50%;background:#e2b055;border:1.5px solid #8a6420;box-sizing:border-box;box-shadow:0 2px 6px rgba(31,29,27,.3);pointer-events:none;text-decoration:none}
 #game .token.bit{width:6px;height:6px;margin:-3px;border:0;box-shadow:none}
 #game .ask{padding:7px 18px;border-radius:99px;background:#d9a54c;color:#1f1d1b;font-size:17px;font-weight:700;line-height:1.4;box-shadow:0 3px 10px rgba(31,29,27,.16)}
@@ -1567,11 +1565,14 @@ function settle(){
   G.winner=got!=null&&G.players[got].cards.length>=GOAL?got:null;
   G.phase=G.winner!=null?'won':'shown';
 }
-// erster Buchstabe; fangen zwei Namen gleich an, hilft die Nummer am Ende oder der zweite Buchstabe
+// so wenige Anfangsbuchstaben, wie zur Unterscheidung nötig sind. Trennt erst ein spätes Zeichen
+// (Person 1, Person 2), stehen nur der erste Buchstabe und dieses Zeichen auf der Marke
 function initials(k){
-  const name=G.players[k].name.trim(),first=name.charAt(0).toUpperCase();
-  if(!G.players.some((x,i)=>i!=k&&x.name.trim().charAt(0).toUpperCase()==first))return first;
-  return first+(name.match(/\d+$/)?.[0]||name.charAt(1));
+  const name=G.players[k].name.trim(),low=name.toLowerCase();
+  const others=G.players.filter((x,i)=>i!=k).map(x=>x.name.trim().toLowerCase());
+  let n=1;while(n<name.length&&others.some(o=>o.startsWith(low.slice(0,n))))n++;
+  const short=n>4?name.charAt(0)+name.charAt(n-1):name.slice(0,n);
+  return short.charAt(0).toUpperCase()+short.slice(1);
 }
 // Einspruch: Token einer anderen Person an die Stelle legen, die sie für richtig hält
 function placeBet(i){
@@ -2023,7 +2024,7 @@ function render(keepMsg){
       else{
         const bet=G.bets.find(x=>x.slot==i),who=bet&&G.players[bet.p].name;
         const b=el('button',bet?'slot bet':'slot',bet?'':'+');
-        if(bet){const u=el('u','coin',initials(bet.p));u.dataset.p=bet.p;b.append(u,el('span','',who))}
+        if(bet){const u=el('u','coin',initials(bet.p));u.dataset.p=bet.p;b.append(u)}
         b.setAttribute('aria-label',(i==0?'Ganz an den Anfang':'Nach '+p.cards[i-1].year)+(who?`, belegt von ${who}`:''));
         // ein gelegter Token lässt sich durch Antippen zurücknehmen
         b.onclick=()=>G.picking==null&&bet?challenge(bet.p):place(i);
