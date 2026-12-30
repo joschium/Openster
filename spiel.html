@@ -2253,7 +2253,7 @@ function glow(card){
   h.animate([{opacity:0,easing:soft},{opacity:1,offset:.42,easing:soft},{opacity:0}],{duration:1700,fill:'both'}).finished.then(()=>h.remove());
 }
 // erst wenn eine Karte an ihrem Platz angekommen ist, leuchtet sie, und der Token startet genau dort
-const arrived=e=>Promise.allSettled(e.getAnimations().filter(a=>a.effect.getTiming().iterations!=Infinity).map(a=>a.finished));
+const arrived=e=>Promise.allSettled(e.getAnimations({subtree:true}).filter(a=>a.effect.getTiming().iterations!=Infinity).map(a=>a.finished));
 function coinMoves(was){
   const game=G,now={game,bets:betsShown().map(b=>b.p),counts:G.players.map((x,k)=>coinsOf(k))},last=coinState;
   coinState=now;
@@ -2280,14 +2280,18 @@ function coinMoves(was){
     diff.forEach((d,k)=>{
       if(d<=0||!spots.rows[k])return;
       // wandert der Token weiter, kommt er von der Person davor, sonst von der gerade aufgedeckten Karte
-      const prev=losers.shift(),card=prev==null&&songCard(),target=rowCoin(k);
-      if(prev!=null){if(was.rows[prev])toss(was.rows[prev],spots.rows[k],target,0,null,true);return}
-      if(!card){const from=spots.of($('who'));if(from)toss(from,spots.rows[k],target,0,null,false,true);return}
+      const prev=losers.shift(),target=rowCoin(k);
       if(target)target.style.visibility='hidden';
-      arrived(card).then(()=>{
-        const from=G==game&&card.isConnected&&spots.of(card);
-        if(!from){if(target)target.style.visibility='';return}
-        glow(card);toss(from,spots.rows[k],target,500,null,false,true);
+      // erst wenn Karte und Kasten stillstehen, wird gemessen: beim Aufdecken klappt der Kasten noch auf,
+      // und die Zeile der Person liegt dann woanders als beim ersten Bild
+      const card=prev==null&&songCard();
+      Promise.all([arrived($('others')),card&&arrived(card)]).then(()=>{
+        if(G!=game){if(target)target.style.visibility='';return}
+        const now=coinSpots(),to=now.rows[k],source=prev==null&&songCard();
+        const from=prev!=null?was.rows[prev]:now.of(source)||now.of($('who')),end=rowCoin(k);
+        if(!from||!to){for(const x of [target,end])if(x)x.style.visibility='';return}
+        if(source)glow(source);
+        toss(from,to,end,source?500:0,null,prev!=null,prev==null);
       });
     });
     for(const k of losers){
