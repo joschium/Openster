@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Openster Mitspielen</title>
+<script>if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.documentElement.classList.add('webapp')</script>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 :root{--bg:#f4efe6;--fg:#1f1d1b;--card:#fff;--line:#cfc6b6;--gold:#d9a54c;--mut:#6d675e;--good:#4f8a57;--bad:#b4473c}
@@ -26,11 +27,15 @@ header i{display:inline-block;width:12px;height:12px;margin-left:4px;border-radi
 #einspruch{font-size:22px;padding:20px}
 #net{font-size:13px;color:var(--mut)}
 #back{display:block;width:max-content;padding:6px 12px;border:1px solid var(--line);border-radius:99px;color:inherit;font-size:13px;font-weight:600;text-decoration:none}
-@media(display-mode:standalone){body{padding-top:calc(56px + env(safe-area-inset-top))}}
+.webapp body{padding-top:calc(72px + env(safe-area-inset-top))}
+/* die Zeitleiste steckt ganz unten, außerhalb dessen, was man beim Spielen braucht */
+body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+#play{flex:1;display:flex;flex-direction:column}#play>*{flex-shrink:0}
+#net{order:1}
 #reader{overflow:hidden;border-radius:16px;margin:8px 0}
 #guess{margin-top:22px}
 #result p{font-size:19px}
-#more{margin-top:40px}summary{padding:8px;font-size:14px;color:var(--mut)}
+#more{margin-top:auto;padding-top:60px}summary{padding:8px;font-size:14px;color:var(--mut)}
 #leave{margin-top:18px;border:0;font-weight:400;font-size:13px;color:var(--mut)}
 </style>
 </head>
