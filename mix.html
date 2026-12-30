@@ -30,6 +30,7 @@ a.zurueck+h1{margin-top:28px}
   body>h1,body>small{grid-column:1/-1}
   a.zurueck+h1{margin-top:20px}
   #left{grid-column:1}#right{grid-column:2}
+  #result{grid-column:1/-1;justify-self:center;width:min(640px,100%)}
 }
 </style>
 <link rel="stylesheet" href="stil.css" media="screen">
@@ -52,6 +53,10 @@ a.zurueck+h1{margin-top:28px}
 <h2>Schwierigkeit</h2><div class="chips" id="lvl"></div>
 <h2>Anzahl der Songs</h2><div class="chips" id="num"></div>
 <button class="main" id="go">Mix zusammenstellen</button>
+<button id="reset" hidden></button>
+</div>
+<!-- der fertige Mix steht unter der Auswahl, auch im Querformat in der Seitenmitte -->
+<div id="result">
 <div id="msg" role="status"></div>
 <div id="mixbox"><ol id="list"></ol></div>
 <div id="save" hidden>
@@ -59,7 +64,6 @@ a.zurueck+h1{margin-top:28px}
 <button class="main" id="create">Playlist in Spotify anlegen</button>
 </div>
 <div id="done" role="status"></div>
-<button id="reset" hidden></button>
 </div>
 <script src="songs.js?v=5"></script>
 <script>
