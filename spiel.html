@@ -240,6 +240,8 @@ label:has(#strict,#autoturn){display:flex;align-items:center;justify-content:cen
 @keyframes ask{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){#game .ask.new{animation:none}}
 @media(orientation:landscape) and (min-width:900px){.playing #line{margin-top:8px}}
+/* quer ist darunter Luft: die Zeitleiste darf höher sein */
+@media(orientation:landscape) and (min-width:900px) and (min-height:700px){.playing #line{height:clamp(150px,25vh,250px)}}
 #line{position:relative}
 #fix summary{display:inline-block;padding:4px 12px;border:1px solid #c6bba7;border-radius:99px;background:#fff;color:#6d675e;text-decoration:none;white-space:nowrap}
 #fix.at{position:absolute;z-index:11;margin:0;transform:translateX(-50%)}
@@ -482,6 +484,8 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 @media(prefers-reduced-motion:reduce){#who.arrive>span:first-child{animation:none}}
 #others .peek{width:auto;align-self:center;margin:2px auto 0;padding:5px 14px;min-height:30px;border:0;border-radius:99px;background:transparent;box-shadow:none;font-size:12px;font-weight:600;opacity:.6}
 #others.compact .cells{display:none}
+#others.tight .cells :is(i,em){display:none}
+#others.tight .cells b{font-size:calc(var(--cw) * .34);letter-spacing:-.02em}
 #others.compact .row{grid-template-columns:var(--nw,92px)}
 /* alles Seltene liegt hinter einem Knopf in der Ecke */
 #menuBtn{display:none;position:fixed;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:13;width:44px;height:44px;margin:0;padding:0;border:1px solid rgba(140,122,92,.4);border-radius:50%;background:radial-gradient(circle,currentColor 2.2px,transparent 2.8px) center/9px 9px repeat-x content-box;color:#6d675e;cursor:pointer}
@@ -1775,10 +1779,22 @@ function placeFix(){
   box.style.top=(side?c.offsetTop+c.offsetHeight/2:c.offsetTop+c.offsetHeight-14)+'px';
 }
 function centerStage(){
-  const stage=$('stage');
+  const stage=$('stage'),box=$('others');
+  box.style.removeProperty('--cw');box.classList.remove('tight');
   if(!mq('(orientation:landscape) and (min-width:900px)')){stage.style.marginLeft='';return}
-  const total=$('top').clientWidth,own=stage.offsetWidth,free=total-$('others').offsetWidth-own-(parseFloat(getComputedStyle($('top')).columnGap)||0);
-  if(total)stage.style.marginLeft=Math.max(0,Math.min((total-own)/2,free))+'px';
+  nameWidth();
+  const total=$('top').clientWidth,own=stage.offsetWidth,gap=parseFloat(getComputedStyle($('top')).columnGap)||0;
+  if(!total)return;
+  const middle=(total-own)/2,cell=box.querySelector('.cells span'),cols=+box.style.getPropertyValue('--cols');
+  // die kleinen Karten werden schmaler, damit der Stapel beim Play nicht verrutschen muss
+  if(cell?.offsetWidth&&cols&&box.offsetWidth>middle-gap)
+  {
+    const cw=Math.max(26,Math.floor(cell.offsetWidth-(box.offsetWidth-middle+gap)/cols));
+    box.style.setProperty('--cw',cw+'px');
+    // unter dieser Breite passt nur noch die Jahreszahl hinein
+    box.classList.toggle('tight',cw<50);
+  }
+  stage.style.marginLeft=Math.max(0,Math.min(middle,total-box.offsetWidth-own-gap))+'px';
 }
 // Kartenbreite der eigenen Zeitleiste: fest pro Zug. Nach dem Drehen neu ausrechnen,
 // sonst gilt noch die schmale Breite aus dem Hochformat
@@ -1787,8 +1803,10 @@ function sizeLine(){
   if(vertical())return stackLine();
   $('line').classList.remove('tall');
   const p=G.players[G.turn],n=p.cards.length-(G.right&&(G.phase=='shown'||G.phase=='won')?1:0),slot=n>4?22:46;
-  const free=$('line').clientWidth-(n+2)*(slot+3)-3*n;
-  if(free>0)$('line').style.setProperty('--cardw',Math.max(40,Math.min(170,Math.floor(free/(n+1))))+'px');
+  // vor dem Play füllen die Karten die Breite; erst mit den Einfügefeldern rücken sie zusammen
+  const ready=G.phase=='ready',width=$('line').clientWidth;
+  const free=ready?width-3*n:width-(n+2)*(slot+3)-3*n;
+  if(free>0)$('line').style.setProperty('--cardw',Math.max(40,Math.min(ready?250:190,Math.floor(free/(ready?n||1:n+1))))+'px');
 }
 // hochkant: Karten wie im Querformat übereinander, solange sie in die Höhe passen, sonst flache Streifen
 function stackLine(){
