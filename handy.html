@@ -83,7 +83,7 @@ header #leave span{color:inherit;font-weight:700}
 <section id="play" hidden>
   <header><button id="leave" title="Name wechseln"><span id="me"></span> ✎</button><span id="tokens"></span></header>
   <h1 id="status"></h1>
-  <div id="above" hidden><button class="main" id="einspruch" hidden>Einspruch!</button><p id="where" hidden>Wohin gehört die Karte?</p><button id="cancel" hidden>Doch nicht</button></div>
+  <div id="above" hidden><button class="main" id="einspruch" hidden>Einspruch!</button><p id="where" hidden>Wohin gehört die Karte?</p><button id="cancel" hidden>Kein Einspruch</button></div>
   <div id="mini" hidden></div>
   <button id="joker" hidden>Joker-Karte für 5 Token</button>
   <form id="guess" hidden autocomplete="off">
@@ -164,10 +164,13 @@ function initials(i){
 // Was bleibt, gleitet an seinen neuen Platz, Neues blendet ein
 let miniSeen='';
 const soft='cubic-bezier(.4,0,.2,1)';
-function glide(list){
+function glide(list,gaps){
   const box=$('mini'),old=[...box.children].filter(e=>!e.classList.contains('ghost'));
   // Maße vorher: wo jeder Eintrag lag und wie breit er war
   const was=new Map(old.map(e=>[e.dataset.key,{e,top:e.offsetTop,left:e.offsetLeft,w:e.offsetWidth,h:e.offsetHeight}]));
+  // erst jetzt umschalten: ohne die Lücken-Regeln wäre ein alter Token plötzlich eine ganze Zeile hoch,
+  // und die Maße oben wären falsch (die Liste spränge)
+  box.classList.toggle('gaps',gaps);
   box.replaceChildren(...list);
   if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
   const first=!was.size;
@@ -233,8 +236,7 @@ function timeline(k,picking){
       row.append(el('b',null,c.year),what);list.push(keyed(row,`card ${c.year} ${c.artist} ${c.title}`));
     }
   }
-  $('mini').classList.toggle('gaps',!!(picking||bets.length));
-  glide(list);
+  glide(list,!!(picking||bets.length));
 }
 function render(){
   const k=show();
