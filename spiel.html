@@ -536,15 +536,25 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
   100%{opacity:1;scale:.5}}
 @media(prefers-reduced-motion:reduce){#who.arrive>span:first-child{-webkit-text-fill-color:currentColor}#who.arrive>span:first-child::after{content:none}}
 #others .peek{width:auto;align-self:center;margin:2px auto 0;padding:5px 14px;min-height:30px;border:0;border-radius:99px;background:transparent;box-shadow:none;font-size:12px;font-weight:600;opacity:.6}
+/* Zugeklappt bleiben die Karten so groß wie offen, mit Schrift: man sieht den Anfang jeder Zeitleiste,
+   der Rest verläuft nach rechts */
+@property --fade{syntax:'<length>';inherits:false;initial-value:0px}
 #others.compact .cells{display:none}
 #others.compact .row{grid-template-columns:var(--nw,92px)}
+@media (orientation:landscape) and (min-width:900px),(orientation:portrait) and (min-width:700px){
+  #others.compact .row{grid-template-columns:var(--nw,92px) max-content}
+  #others.compact .cells{display:grid;max-width:calc(var(--cw) * 2.4);overflow:hidden}
+  #others:is(.compact,.gliding) .cells{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - var(--fade)),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - var(--fade)),transparent)}
+  #others.compact .cells.cut{--fade:48px}
+}
+@media (orientation:portrait) and (min-width:700px){#others.compact .cells{max-width:calc(var(--cw) * 3)}}
 /* beim Klappen wird je Bild nur das Nötigste neu gerechnet und gezeichnet: die Plätze behalten ihre Breite
    und werden bloß abgeschnitten, liegen als eigene Ebene zum Ausblenden und verzichten so lange auf Schatten */
 #others.gliding{overflow:hidden;position:relative;z-index:6;max-width:none;min-width:0;contain:layout paint}
 #others.gliding .row{display:grid;grid-template-columns:var(--nw,92px) max-content;box-sizing:border-box;min-height:0;min-width:0;overflow:hidden;flex:none;contain:layout paint}
-/* die Plätze zählen nicht zur Höhe der Zeile: so steht der Name immer mittig in ihr und springt am Anfang und Ende nicht */
-#others.gliding .cells{display:grid;will-change:opacity;margin-block:-99px}
+#others.gliding .cells{display:grid;overflow:hidden;max-width:none}
 #others.gliding .cells span{box-shadow:none}
+@media(max-width:699px){#others.gliding .cells{will-change:opacity;margin-block:-99px}}
 #others.gliding .peek{flex:none;white-space:nowrap}
 /* alles Seltene liegt hinter einem Knopf in der Ecke */
 #menuBtn{display:none;position:fixed;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:13;width:44px;height:44px;margin:0;padding:0;border:1px solid rgba(140,122,92,.4);border-radius:50%;background:radial-gradient(circle,currentColor 2.2px,transparent 2.8px) center/9px 9px repeat-x content-box;color:#6d675e;cursor:pointer}
@@ -1679,7 +1689,9 @@ function steal(){
   setTimeout(async()=>{
     const c=$('line').querySelector('.card.bad'),to=[...$('others').querySelectorAll('.cells span')].find(m=>m.style.visibility);
     if(G!=game||G.song!=song||G.thief==null||!c||!to)return arrive();
-    const a=rect(c),b=rect(to);
+    const a=rect(c);let b=rect(to);
+    // eine abgeschnittene Karte nimmt die neue am rechten Rand ihrer Zeile auf
+    if(cutOff(to)){const r=rect(to.parentNode);b={left:r.left+r.width-b.width,top:b.top,width:b.width,height:b.height}}
     c.style.position='relative';c.style.zIndex=30;
     await c.animate([
       {transformOrigin:'0 0',transform:'none'},
@@ -1953,6 +1965,14 @@ function nameWidth(){
 // „Jahr falsch?“ gehört zur gerade aufgedeckten Karte: quer darunter, hochkant rechts in der Karte.
 // Wandert die Karte zu jemand anderem, bleibt der Knopf unten bei den Knöpfen
 let fixShown;
+// „Jahr falsch?“: einmal angetippt und dann woanders hingetippt heißt erledigt, für diese Karte ist es weg
+let fixGone;
+addEventListener('pointerdown',e=>{
+  const box=$('fix');
+  if(!box||box.contains(e.target)||!(box.open||box.dataset.used))return;
+  fixGone=G?.song;delete box.dataset.used;box.open=false;box.style.pointerEvents='none';
+  box.animate([{opacity:1},{opacity:0}],{duration:220,fill:'forwards'}).finished.then(()=>box.remove());
+},true);
 function placeFix(){
   const box=$('fix');if(!box||G?.thief!=null)return;
   const c=$('line').querySelector('.card.good,.card.bad');if(!c)return;
@@ -2017,7 +2037,11 @@ function fold(){
   box.classList.remove('compact');box.style.marginBottom='';
   const full=box.offsetHeight;
   // der freie Platz bleibt reserviert, damit darunter nichts springt
-  if(!open){box.classList.add('compact');box.style.marginBottom=Math.max(0,full-box.offsetHeight)+'px'}
+  if(!open){
+    box.classList.add('compact');
+    for(const c of box.querySelectorAll('.cells'))c.classList.toggle('cut',c.scrollWidth>c.clientWidth+1);
+    box.style.marginBottom=Math.max(0,full-box.offsetHeight)+'px';
+  }
   const opened=open&&!wasOpen;wasOpen=open;return opened;
 }
 
@@ -2042,7 +2066,8 @@ function glideBox(){
   const box=$('others');
   if($('game').hidden||!box.offsetWidth||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
   // genaue Maße statt gerundeter, sonst rücken die unteren Namen am Ende um ein, zwei Punkte nach
-  const size=()=>{const r=rect(box);return {w:r.width,h:r.height,m:parseFloat(box.style.marginBottom)||0,rows:[...box.querySelectorAll('.row')].map(x=>rect(x).height)}};
+  const size=()=>{const r=rect(box);return {w:r.width,h:r.height,m:parseFloat(box.style.marginBottom)||0,rows:[...box.querySelectorAll('.row')].map(x=>rect(x).height),
+    cells:[...box.querySelectorAll('.cells')].map(x=>({w:x.offsetWidth,fade:getComputedStyle(x).getPropertyValue('--fade')||'0px'}))}};
   const was=box.classList.contains('compact'),from=size(),old=rect(box);
   // der Hinweis unter dem Kasten („+1 Token für …“) gleitet mit, statt sofort an den neuen Platz zu springen
   const chip=()=>$('askRow').firstElementChild||$('who').querySelector('.ask');
@@ -2078,7 +2103,9 @@ function glideBox(){
     }
     const all=[box.animate(steps,timing)];
     box.querySelectorAll('.row').forEach((r,i)=>{if(from.rows[i])all.push(r.animate([{height:from.rows[i]+'px'},{height:to.rows[i]+'px'}],timing))});
-    for(const c of box.querySelectorAll('.cells'))all.push(c.animate(shut?[{opacity:1},{opacity:0,offset:.7},{opacity:0}]:[{opacity:0},{opacity:0,offset:.2},{opacity:1}],timing));
+    // am iPad werden die Karten nur abgeschnitten, der Verlauf wächst mit; am Handy blenden sie aus
+    box.querySelectorAll('.cells').forEach((c,i)=>all.push(c.animate(innerWidth<700?shut?[{opacity:1},{opacity:0,offset:.7},{opacity:0}]:[{opacity:0},{opacity:0,offset:.2},{opacity:1}]
+      :[from,to].map(x=>({width:(x.cells[i]?.w||0)+'px','--fade':x.cells[i]?.fade||'0px'})),timing)));
     Promise.all(all.map(a=>a.finished)).then(()=>{
       if(run!=glideRun)return;
       box.classList.remove('gliding');box.ziel=null;
@@ -2267,7 +2294,7 @@ function render(keepMsg){
     const chip=el('span','chips-t');chip.append(el('u'));swap.append(chip);
     swap.disabled=p.tokens<1;swap.setAttribute('aria-label',p.tokens<1?'Anderer Song: kein Token übrig':'Anderer Song, kostet 1 Token');
   }
-  if(G.phase=='shown'||G.phase=='won'){
+  if((G.phase=='shown'||G.phase=='won')&&fixGone!=G.song){
     const box=el('details');box.id='fix';
     const input=el('input');input.type='number';input.value=G.song.year;input.setAttribute('aria-label','Richtiges Jahr');
     const ok=el('button','','Jahr ändern');ok.onclick=()=>correct(+input.value);
@@ -2280,6 +2307,7 @@ function render(keepMsg){
     // aufgeklappt bleibt das Feld ganz im Bild
     box.ontoggle=()=>{
       pop.style.marginLeft='';if(!box.open)return;
+      box.dataset.used=1;
       const r=rect(pop),shift=Math.max(8-r.left,Math.min(0,vw()-8-r.right));
       pop.style.marginLeft=shift+'px';
     };
@@ -2366,13 +2394,15 @@ function morph(row,mark,target,back){
 }
 // die aufgedeckte Karte, wo auch immer sie gerade liegt: unten in der Zeitleiste oder schon bei der Person,
 // die sie mit ihrem Einspruch bekommen hat (dort als kleine Karte im Kasten, zugeklappt als deren Zeile)
+// liegt eine kleine Karte (zugeklappt) außerhalb des sichtbaren Teils ihrer Zeile?
+const cutOff=m=>$('others').classList.contains('compact')&&rect(m).left+rect(m).width>rect(m.parentNode).left+rect(m.parentNode).width+1;
 function songCard(){
   const here=$('line').querySelector('.card.good,.card.bad');
   if(here||G.thief==null||!G.song)return here;
   const row=$('others').children[G.thief];
   const i=G.players[G.thief].cards.findIndex(c=>c.title==G.song.title&&c.artist==G.song.artist);
   const cell=row?.querySelectorAll('.cells span')[i];
-  return cell?.offsetWidth?cell:row;
+  return cell?.offsetWidth&&!cutOff(cell)?cell:row;
 }
 // kurz golden: von hier kommt der neue Token. Ein eigener Schein über der Karte, von dem nur die Deckkraft
 // wechselt: den Schatten der Karte selbst müsste das iPad in jedem Bild neu zeichnen, und das ruckelt
