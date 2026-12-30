@@ -683,9 +683,18 @@ async function webDevice(){
   if((localStorage.scopes||'').includes('streaming'))for(let n=0;n<16&&!webId&&!webError;n++)await wait(500);
   return webId;
 }
+// Spotify vergisst den Player, wenn die Seite lange offen oder im Hintergrund war: dann neu anmelden
+async function reconnect(){
+  if(!player)return null;
+  webId=null;webError='';player.disconnect();player.connect();
+  return webDevice();
+}
+let hiddenAt=0;
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden||!localStorage.refresh)return;
-  if(player&&!webId)player.connect();
+  if(document.hidden){hiddenAt=Date.now();return}
+  if(!localStorage.refresh)return;
+  if(player&&!playing&&hiddenAt&&Date.now()-hiddenAt>5*60e3)reconnect();
+  else if(player&&!webId)player.connect();
   // nach „Spotify öffnen“ gleich weitermachen
   setTimeout(()=>{if(waiting){waiting=false;next()}else loadDevices()},1200);
 });
@@ -713,15 +722,29 @@ async function play(uri){
   // nach einem neuen Verbinden ist nichts zum Fortsetzen da
   if(!uri&&(!device||web&&device!=web))uri=G.song.uri;
   seen='';
-  const id=web||(chosen&&chosen!='app'?chosen:uri?await ownDevice():device);
+  let id=web||(chosen&&chosen!='app'?chosen:uri?await ownDevice():device);
   const send=()=>api('me/player/play?device_id='+id,'PUT',uri?{uris:[uri]}:undefined);
   try{
     if(!id)throw Object.assign(Error(),{status:404});
-    // der Player in der Seite ist direkt nach dem Verbinden manchmal noch nicht bekannt
-    await send().catch(async e=>{if(!web||e.status!=404)throw e;await wait(1200);await send()});
+    await send().catch(async e=>{
+      if(!web||e.status!=404)throw e;
+      // direkt nach dem Verbinden ist er manchmal noch nicht bekannt
+      await wait(1200);
+      try{return await send()}catch(x){if(x.status!=404)throw x}
+      // sonst neu anmelden; danach ist nichts zum Fortsetzen da
+      say('Player wird neu verbunden …');
+      id=await reconnect();
+      if(!id)throw e;
+      uri||=other||G.song.uri;
+      for(let n=1;;n++){
+        await wait(n*800);
+        await api('me/player','PUT',{device_ids:[id],play:false}).catch(()=>{});
+        try{return await send()}catch(x){if(x.status!=404||n==4)throw x}
+      }
+    });
   }catch(e){
     if(e.status!=404)throw e;
-    if(web)throw Error('Der Player in der Seite ist noch nicht bereit. Versuch es nochmal.');
+    if(web)throw Error('Der Player in der Seite antwortet nicht. Schließ die App ganz und öffne sie neu, oder wähle beim Lautsprecher „Spotify-App auf dem '+PAD+'“.');
     if(chosen&&chosen!='app')throw Error('Das gewählte Gerät ist nicht erreichbar. Wähle ein anderes.');
     throw Error(needSpotify('Das '+PAD+' ist für Spotify gerade nicht erreichbar'+(seen?' (gemeldet: '+seen+').':'.')));
   }
