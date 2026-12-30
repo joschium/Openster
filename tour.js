@@ -205,7 +205,7 @@ function cards(){
   // ohne Verbindung bliebe die Liste leer und das Aufklappen führte zur Anmeldung
   if(localStorage.refresh&&(localStorage.scopes||'').includes('playlist-read-private'))$('pickbox').open=true;
   tour([
-    {title:'Spielen mit echten Karten',text:'Zuerst macht ihr euch Karten. Beim Spielen spielt '+gadget+' die Songs dazu ab.',next:'Los'},
+    {title:'So spielt ihr',text:'Zuerst macht ihr euch Karten. Beim Spielen spielt '+gadget+' die Songs dazu ab.',next:'Los'},
     {at:'#pickbox',title:'Welche Songs?',text:'Unter „Meine Playlists“ wählst du aus, welche Songs auf die Karten kommen. Dort kannst du auch einen neuen Mix erstellen.',next:'Weiter'},
     {at:'#out .page.back .card',use:true,title:'Deine Karten',text:'Jede Karte bekommt vorne einen QR-Code und hinten Interpret, Jahr und Titel. Hier siehst du vier Beispiele für Rückseiten. Probier es aus: Jeden Text kannst du antippen und ändern.',next:'Weiter',
       enter:()=>{render(demo);$('pickbox').open=false}},
