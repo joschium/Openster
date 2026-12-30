@@ -3,6 +3,8 @@
 (()=>{
 if(!/[?&]tour\b/.test(location.search))return;
 const q=s=>[...document.querySelectorAll(s)];
+// so heißt das Gerät in der Hand (iPads geben sich als Mac aus)
+const gadget=navigator.maxTouchPoints>1&&/iPad|Macintosh/.test(navigator.userAgent)?'das iPad':/Android(?!.*Mobile)/.test(navigator.userAgent)?'das Tablet':'das Handy';
 const song=(year,artist,title,uri)=>({year,spotify:year,artist,first:artist,title,sure:true,uri:uri||'spotify:track:tour'+year});
 
 // Echter Ton, wenn Spotify verbunden ist: den Song suchen (einmal, dann gemerkt). Sonst bleibt es still
@@ -184,7 +186,7 @@ function cards(){
   // ohne Verbindung bliebe die Liste leer und das Aufklappen führte zur Anmeldung
   if(localStorage.refresh&&(localStorage.scopes||'').includes('playlist-read-private'))$('pickbox').open=true;
   tour([
-    {title:'Spielen mit echten Karten',text:'Zuerst macht ihr euch Karten. Beim Spielen spielt das Handy die Songs dazu ab.',next:'Los'},
+    {title:'Spielen mit echten Karten',text:'Zuerst macht ihr euch Karten. Beim Spielen spielt '+gadget+' die Songs dazu ab.',next:'Los'},
     {at:'#pickbox',title:'Welche Songs?',text:'Unter „Meine Playlists“ wählst du aus, welche Songs auf die Karten kommen. Dort kannst du auch einen neuen Mix erstellen.',next:'Weiter'},
     {at:'#out .page.back .card',title:'Deine Karten',text:'Jede Karte bekommt vorne einen QR-Code und hinten Interpret, Jahr und Titel. Hier siehst du vier Beispiele für Rückseiten. Die Texte kannst du antippen und ändern.',next:'Weiter',
       enter:()=>{render(demo);$('pickbox').open=false}},
