@@ -1177,7 +1177,27 @@ async function loadPlaylists(){
     }
   }catch(e){if(!(cache&&e.status==429))say(e.message)}
 }
+// Die Songs einer Playlist bleiben auf dem Gerät: das spart Anfragen und geht auch, während Spotify sperrt.
+// Neu geholt werden sie höchstens einmal am Tag. Gespeichert wird knapp, je Song etwa 80 Zeichen
 async function tracks(id){
+  const all=stored('tracks','{}'),kept=all[id];
+  const unpack=()=>kept.s.map(([artist,first,title,spotify,track])=>({artist,first:first||artist,title,spotify,uri:'spotify:track:'+track}));
+  if(kept&&Date.now()-kept.at<24*3600e3)return unpack();
+  let songs;
+  try{songs=await fetchTracks(id)}
+  // klappt das Auffrischen nicht, gilt der alte Stand
+  catch(e){if(kept)return unpack();throw e}
+  all[id]={at:Date.now(),s:songs.map(x=>[x.artist,x.first==x.artist?0:x.first,x.title,x.spotify,x.uri.split(':')[2]])};
+  // wird der Platz knapp, fliegen die am längsten nicht geholten Playlists raus
+  const old=Object.keys(all).sort((a,b)=>all[a].at-all[b].at);
+  while(old.length){
+    const text=JSON.stringify(all);
+    if(text.length<600000){try{localStorage.tracks=text;break}catch(e){}}
+    delete all[old.shift()];
+  }
+  return songs;
+}
+async function fetchTracks(id){
   const songs=[];
   for(let offset=0;;offset+=50){
     const d=await api(`playlists/${id}/items?limit=50&offset=${offset}`);
