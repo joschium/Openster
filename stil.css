@@ -13,7 +13,7 @@ html button[aria-pressed=true]{box-shadow:var(--sh2)}
 html #toggle{border-color:transparent;box-shadow:var(--sh)}
 /* Spielansicht */
 html #others{border-color:transparent;box-shadow:var(--sh)}
-html #speaker,html #fix summary,html #turn,html #setupSpeaker{border-color:transparent;background-color:var(--fl);box-shadow:var(--sh)}
+html #speaker,html #fix summary,html #setupSpeaker{border-color:transparent;background-color:var(--fl);box-shadow:var(--sh)}
 html #speaker select,html #setup #dev,html #dev2,html #target{background-color:transparent;box-shadow:none}
 /* Karten erstellen */
 html #dgbox,html #pickbox,html #setbox{border-color:transparent;background-color:var(--fl);box-shadow:var(--sh)}

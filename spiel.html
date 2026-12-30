@@ -270,9 +270,7 @@ label:has(#strict,#autoturn){display:flex;align-items:center;justify-content:cen
   .webapp body:not(.playing) #rotate{top:calc(62px + env(safe-area-inset-top))}
   .webapp #others{margin-top:calc(2.5vh + 62px)}
 }
-#turn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(3px + env(safe-area-inset-bottom));z-index:7;width:auto;margin:0;padding:3px 14px;border:1px solid #c6bba7;border-radius:99px;background:transparent;font-size:12px;font-weight:600;opacity:.7}
 /* gedreht ist oben, was am Gerät unten ist */
-.upside #turn{bottom:auto;top:calc(3px + env(safe-area-inset-bottom))}
 /* gehört die Karte jemand anderem, steht „Jahr falsch?“ unten rechts, nicht über dem Drehen-Knopf */
 .playing #controls>#fix{position:fixed;right:150px;bottom:calc(10px + env(safe-area-inset-bottom));margin:0}
 @media(orientation:portrait){.playing #controls>#fix{right:14px;bottom:calc(52px + env(safe-area-inset-bottom))}}
@@ -303,7 +301,6 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 #more,#less{width:34px;height:34px;margin:0;padding:0;border-radius:50%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 4v12M4 10h12' stroke='%23857c6c' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") center/55% no-repeat #fffdf8}
 #more{grid-area:more}#less{grid-area:less;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4 10h12' stroke='%23857c6c' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E")}
 #less[hidden]{display:block!important;visibility:hidden}
-#turnOpt{grid-area:turn;justify-self:center;display:flex;align-items:center;gap:8px;margin:0;min-height:36px;font-size:13.5px;color:#6d675e}
 #setup #turnOpt input{width:19px;height:19px;border-radius:6px}
 #setup #turnOpt input::after{width:5px;height:9px;margin-top:-2px}
 #setup #turnOpt.same{visibility:hidden}
@@ -569,7 +566,6 @@ html.quer body.playing{position:fixed;left:50%;top:50%;width:100vh;width:100dvh;
 
 <section id="game" hidden>
 <button id="back" aria-label="Zurück, Spiel pausieren">‹ Zurück</button>
-<button id="turn" aria-label="Bild um 180 Grad drehen">⇅ Drehen</button>
 <div id="top">
 <div id="stage"></div>
 <aside id="others" aria-label="Alle Zeitleisten"></aside>
@@ -1305,7 +1301,8 @@ function turnTo(a){
   t.finished.finally(()=>{root.classList.remove('spin');nameParts(false)});
   return true;
 }
-$('turn').onclick=()=>turnTo((angle+90)%360);
+// gedreht wird nur noch automatisch: ein früher von Hand gedrehtes Bild steht sonst fest
+if(!localStorage.autoturn&&angle)setAngle(0);
 
 // Dreht man das iPad selbst, macht iPadOS die Drehung; danach gleiten die Teile von der alten an die neue Stelle,
 // statt dort einfach zu erscheinen. Dafür merken wir uns laufend, wo sie liegen (vom Mittelpunkt aus gemessen)
@@ -2116,7 +2113,7 @@ addEventListener('DOMContentLoaded',()=>{
   menu.id='menu';menu.hidden=true;btn.id='menuBtn';btn.type='button';btn.setAttribute('aria-label','Menü');
   const show=on=>{menu.hidden=!on;btn.setAttribute('aria-expanded',on)};
   show(false);document.body.append(menu,btn);
-  menu.append(...['speaker','turn','roomBtn','quit'].map($).filter(Boolean));
+  menu.append(...['speaker','roomBtn','quit'].map($).filter(Boolean));
   // der Hell/Dunkel-Knopf steht außerhalb des Spiels wieder in seiner Ecke
   const place=()=>{
     const theme=$('theme'),playing=document.body.classList.contains('playing');
@@ -2126,7 +2123,7 @@ addEventListener('DOMContentLoaded',()=>{
   };
   new MutationObserver(place).observe(document.body,{attributes:true,attributeFilter:['class']});place();
   // automatisches Drehen auch mitten im Spiel umschalten
-  const auto=document.createElement('button');auto.id='autoBtn';auto.type='button';menu.insertBefore(auto,$('turn'));
+  const auto=document.createElement('button');auto.id='autoBtn';auto.type='button';menu.insertBefore(auto,$('roomBtn')||$('quit'));
   const label=()=>{
     auto.textContent='Automatisch drehen: '+($('autoturn').checked?'an':'aus');
     auto.setAttribute('aria-pressed',$('autoturn').checked);
@@ -2141,7 +2138,7 @@ addEventListener('DOMContentLoaded',()=>{
   };
   btn.onclick=()=>{label();show(menu.hidden)};
   document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target)&&e.target!=btn)show(false)},true);
-  menu.addEventListener('click',e=>{if(e.target.closest('#turn,#quit,#roomBtn'))show(false)});
+  menu.addEventListener('click',e=>{if(e.target.closest('#quit,#roomBtn'))show(false)});
 });
 </script>
 <script src="aktuell.js"></script>
