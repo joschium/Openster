@@ -1974,8 +1974,9 @@ function render(keepMsg){
   // je mehr mitspielen, desto flacher die Mini-Karten
   $('game').dataset.size=G.players.length<=3?'few':G.players.length<=5?'mid':'many';
   // eine Zeile pro Person mit zehn Plätzen, so sieht man den Stand auf einen Blick
-  // die Liste zeigt nur so viele Plätze wie gerade nötig und wächst von rechts herein
-  const cols=Math.min(GOAL,Math.max(...G.players.map(x=>x.cards.length))+1);
+  // die Liste zeigt nur so viele Plätze, wie die längste Zeitleiste Karten hat: ein freier dahinter
+  // sähe aus, als fehlte nur noch eine. Sie wächst von rechts herein
+  const cols=Math.min(GOAL,Math.max(1,...G.players.map(x=>x.cards.length)));
   const coins=coinSpots();
   // wo die Karten jetzt liegen, bevor sich der Gegnerkasten ändert
   const old=new Map([...$('line').querySelectorAll('.card[data-key]')].map(c=>[c.dataset.key,rect(c)]));
