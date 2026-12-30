@@ -264,7 +264,7 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 #mode button[aria-pressed=true]{background:#fffdf8;color:#1f1d1b;box-shadow:0 0 0 2px #d9a54c}
 #names{grid-area:t;position:relative;width:100%;height:100%;min-height:380px;margin:0;--tw:300px;--th:200px;--cy:47%}
 /* das iPad, richtig herum: Schrift aufrecht, Balken unten */
-#names input{box-sizing:border-box;position:absolute;z-index:2;translate:-50% -50%;width:var(--pw,120px);height:44px;min-width:0;margin:0;padding:0 8px;border:0;border-radius:99px;text-align:center;font-size:15px;font-weight:600;background:#fffdf8;box-shadow:0 0 0 1px rgba(31,29,27,.1),0 7px 16px -5px rgba(50,35,12,.45);touch-action:none;cursor:grab}
+#names input{text-overflow:ellipsis;box-sizing:border-box;position:absolute;z-index:2;translate:-50% -50%;width:var(--pw,120px);height:44px;min-width:0;margin:0;padding:0 8px;border:0;border-radius:99px;text-align:center;font-size:15px;font-weight:600;background:#fffdf8;box-shadow:0 0 0 1px rgba(31,29,27,.1),0 7px 16px -5px rgba(50,35,12,.45);touch-action:none;cursor:grab}
 #names input::placeholder{color:#8a8378;font-weight:400}
 /* startklar: goldener Ring und ein kleines Handy */
 #names input.ready{padding:0 23px 0 5px;font-size:14px;text-overflow:ellipsis;box-shadow:0 0 0 2.5px #d9a54c,0 7px 16px -5px rgba(50,35,12,.45);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 22'%3E%3Crect width='14' height='22' rx='3.5' fill='%231f1d1b'/%3E%3Crect x='1.8' y='2.8' width='10.4' height='15' rx='1' fill='%23d9a54c'/%3E%3Cpath d='M4 10.6l2.2 2.2 3.8-4.2' fill='none' stroke='%231f1d1b' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='5' y='19.3' width='4' height='1.2' rx='.6' fill='%23d9a54c'/%3E%3C/svg%3E") right 7px center/13px 20px no-repeat #fffdf8}
@@ -608,6 +608,12 @@ function order(){
   layoutTable();keepSeating();window.netSync?.();
 }
 const removeName=e=>{e.remove();$('less').hidden=plates().length<=2;order()};
+// iOS setzt die Schrift in einem verschobenen oder gedrehten Feld manchmal nicht neu:
+// danach jedes Feld einmal neu aufbauen lassen
+const repaint=()=>requestAnimationFrame(()=>{for(const e of plates()){
+  if(e==document.activeElement)continue;
+  const v=e.value;e.value='';e.style.display='none';void e.offsetWidth;e.style.display='';e.value=v;e.scrollLeft=0;
+}});
 // ein Schild an eine andere Seite ziehen oder in die Mitte zum Entfernen; antippen heißt weiterhin schreiben
 function movable(plate){
   plate.onpointerdown=e=>{
@@ -626,6 +632,7 @@ function movable(plate){
       plate.onpointermove=plate.onpointerup=plate.onpointercancel=null;
       if(!moved)return;
       plate.classList.remove('moving');plate.style.translate='';$('setup').classList.remove('drop');
+      repaint();
       if(u.type!='pointerup')return;
       const p=to(u),t=table();
       if(middle(p))return plates().length>2?removeName(plate):layoutTable();
