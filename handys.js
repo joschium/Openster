@@ -165,7 +165,7 @@ const Antwort=(()=>{
     return {on:running,phase:G.phase,seats:mine,round:G.round||0,turn:G.turn,slot:G.slot!=null,lies:G.slot,bets:G.bets||[],picking:G.picking,
       players:G.players.map(p=>({name:p.name,tokens:p.tokens,cards:p.cards.map(card)})),
       answered:(G.guesses||[]).map(g=>g.k),
-      ...open&&G.song?{result:{song:card(G.song),right:G.right,thief:G.thief,bonus:G.bonus??null,winner:G.winner,
+      ...open&&G.song?{result:{song:card(G.song),right:G.right,thief:G.thief,bonus:G.bonus??null,value:G.value??1,winner:G.winner,
         guesses:(G.guesses||[]).map(g=>({k:g.k,title:g.title,artist:g.artist,year:g.year,...Antwort(g,G.song)}))}}:{}};
   }
   async function send(){
@@ -238,9 +238,14 @@ const Antwort=(()=>{
   // beim Umdrehen: den Token bekommt, wer dran war, sonst die schnellste andere Person mit richtiger Antwort
   window.netScore=()=>{
     const list=(G.guesses||[]).map(g=>({...g,...Antwort(g,G.song)}));
+    // Titel und Interpret: 1 Token, mit genauem Jahr dazu 1½, nur der Interpret ½, alles andere nichts
+    const value=g=>g.titleOk&&g.artistOk?g.yearOk?1.5:1:g.artistOk?.5:0;
+    G.exact=list.filter(g=>g.yearOk).map(g=>g.k);
     if(G.phase=='shown'&&G.bonus==null){
-      const w=list.find(g=>g.k==G.turn&&g.ok)||list.find(g=>g.ok);
-      if(w){G.bonus=w.k;G.players[w.k].tokens++}
+      // wer beides wusste, geht vor; dann wer dran war, dann wer zuerst abgeschickt hat
+      const full=list.filter(g=>g.ok),pool=full.length?full:list.filter(g=>g.artistOk);
+      const w=pool.find(g=>g.k==G.turn)||pool[0];
+      if(w){G.bonus=w.k;G.value=value(w);G.players[w.k].tokens+=G.value}
     }
     // mit dem, was abgeschickt wurde: so lässt sich nachsehen, ob die Prüfung stimmt
     const part=(label,ok,value)=>`${label} ${ok?'✓':'✗'} ${value?`„${value}“`:'(leer)'}`;

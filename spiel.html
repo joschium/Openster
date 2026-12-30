@@ -243,6 +243,7 @@ label:has(#strict,#autoturn){display:flex;align-items:center;justify-content:cen
 #game .token.fly{width:26px;height:26px;margin:-13px;border-width:3px;box-shadow:0 4px 12px rgba(31,29,27,.3);will-change:transform,opacity}
 #game .halo{position:absolute;z-index:1;pointer-events:none;box-shadow:0 0 0 3px rgba(226,176,85,.95),0 0 26px 7px rgba(226,176,85,.65);will-change:opacity}
 #game .dealt{position:absolute;z-index:31;margin:0;pointer-events:none;will-change:transform,opacity}
+.chips-t u.half,#game .token.half{background:linear-gradient(90deg,#e2b055 50%,rgba(226,176,85,.12) 50%)}
 #game .token.bit{width:6px;height:6px;margin:-3px;border:0;box-shadow:none}
 #game .ask{padding:7px 18px;border-radius:99px;background:#d9a54c;color:#1f1d1b;font-size:17px;font-weight:700;line-height:1.4;box-shadow:0 3px 10px rgba(31,29,27,.16)}
 #game .ask.new{animation:ask .35s ease-out}
@@ -1276,7 +1277,7 @@ async function applySeats(game){
   if(turn==null){
     // wer dran war, ist raus: weiter mit der nächsten Person
     for(let i=1;i<before.length&&turn==null;i++)turn=to((game.turn+i)%before.length);
-    Object.assign(game,{phase:'ready',song:null,slot:null,bets:[],picking:null,thief:null,bonus:null,peek:false});
+    Object.assign(game,{phase:'ready',song:null,slot:null,bets:[],picking:null,thief:null,bonus:null,exact:null,peek:false});
   }
   game.turn=turn??0;
   game.bets=(game.bets||[]).filter(b=>to(b.p)!=null).map(b=>({...b,p:to(b.p)}));
@@ -1492,6 +1493,8 @@ function pressable(e,label,click){
   e.onkeydown=k=>{if(k.key=='Enter'||k.key==' '){k.preventDefault();click()}};
   return e;
 }
+// halbe Token gibt es für den Interpreten oder das genaue Jahr (nur mit Handys)
+const amount=n=>n%1?(Math.floor(n)||'')+'½':String(n);
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 const short=t=>String(t).replace(/\s+[-–]\s+[^-–]*\b(remaster(ed)?|version|edit|mix|mono|stereo|live|soundtrack|from)\b.*$/i,'').replace(/\s*[([](feat|ft\.|with|from|remaster)[^)\]]*[)\]]/ig,'')||t;
 function card(s,cls){
@@ -1662,15 +1665,17 @@ function challenge(k){
   if(flipping||G.phase!='guess'||G.slot==null||k==G.turn)return;
   if(G.bets.some(b=>b.p==k))G.bets=G.bets.filter(b=>b.p!=k),G.picking=null;
   else if(G.picking==k)G.picking=null;
-  else if(G.players[k].tokens>0&&openSlots()>0)G.picking=k;
+  else if(G.players[k].tokens>=1&&openSlots()>0)G.picking=k;
   save();render();
 }
 // nur eine Person bekommt den Token: wer dran war, sonst die schnellste andere
 function award(k){
   if(G.phase!='shown')return;
-  if(typeof G.bonus=='number')G.players[G.bonus].tokens--;
-  G.bonus=G.bonus===k?null:k;
-  if(G.bonus!=null)G.players[k].tokens++;
+  const had=typeof G.bonus=='number'?G.value??1:0,same=G.bonus===k;
+  if(had)G.players[G.bonus].tokens-=had;
+  // wer mit Handy nur den Interpreten hatte und recht bekommt, wird durchs Antippen auf den ganzen Token gehoben
+  if(same&&had>=1)G.bonus=null;
+  else{G.bonus=k;G.value=1+(G.exact?.includes(k)?.5:0);G.players[k].tokens+=G.value}
   save();render(true);
 }
 async function flip(back){
@@ -1827,9 +1832,9 @@ const upright=()=>mq('(orientation:portrait) and (min-width:700px)');
 function status(){
   const below=upright();wasUpright=below;
   const p=G.players[G.turn],thief=G.thief!=null&&G.players[G.thief].name,got=typeof G.bonus=='number'&&G.players[G.bonus].name;
-  const ask=G.phase=='shown'?got?`✓ +1 Token für ${got}`:'Wer kannte Titel & Interpret? Namen antippen':
+  const ask=G.phase=='shown'?got?`✓ +${amount(G.value??1)} Token für ${got}`:'Wer kannte Titel & Interpret? Namen antippen':
     G.phase!='guess'||G.slot==null?'':G.picking!=null?`${G.players[G.picking].name}: freie Stelle antippen`:
-    openSlots()>0&&G.players.some((x,k)=>k!=G.turn&&x.tokens>0&&!G.bets.some(b=>b.p==k))?'Einspruch? Jetzt Namen antippen':'';
+    openSlots()>0&&G.players.some((x,k)=>k!=G.turn&&x.tokens>=1&&!G.bets.some(b=>b.p==k))?'Einspruch? Jetzt Namen antippen':'';
   const text=G.phase=='shown'?G.right?`Richtig, ${p.name}!`:thief?`Falsch. ${thief} bekommt die Karte!`:`Leider falsch, ${p.name}.`:
     G.phase=='won'?`${G.players[G.winner??G.turn].name} gewinnt!`:`${p.name} ist dran`;
   const parts=[];
@@ -2053,11 +2058,11 @@ function render(keepMsg){
     // ein gesetzter Token liegt auf der Zeitleiste und fehlt solange hier
     const left=coinsOf(k);
     chips.setAttribute('aria-label',`${left} Token`);
-    if(left>4)chips.append(el('u'),`×${left}`);else for(let n=0;n<left;n++)chips.append(el('u'));
+    if(left>4)chips.append(el('u'),`×${amount(left)}`);else for(let n=0;n<left;n++)chips.append(el('u',left-n<1?'half':''));
     // Token nicht direkt neben dem Kartenstand, sonst liest man beides als eine Zahl
     name.append(el('span','',x.name),info,chips);
     const bet=G.bets.some(b=>b.p==k);
-    if(G.phase=='guess'&&G.slot!=null&&k!=G.turn&&(bet||x.tokens>0&&openSlots()>0)){
+    if(G.phase=='guess'&&G.slot!=null&&k!=G.turn&&(bet||x.tokens>=1&&openSlots()>0)){
       row.classList.add(bet?'bet':G.picking==k?'picking':'can');
       pressable(row,bet?`Einspruch von ${x.name} zurücknehmen`:`${x.name} erhebt Einspruch`,()=>challenge(k));
     }
@@ -2211,7 +2216,7 @@ function render(keepMsg){
   line.append(button(`${G.players[(G.turn+1)%G.players.length].name} ist dran`,'main',()=>{
     pause();
     G.players[G.turn].played=true;
-    G.turn=(G.turn+1)%G.players.length;G.phase='ready';G.peek=false;G.song=null;G.slot=null;G.bets=[];G.picking=null;G.thief=null;G.winner=null;G.bonus=null;save();render();
+    G.turn=(G.turn+1)%G.players.length;G.phase='ready';G.peek=false;G.song=null;G.slot=null;G.bets=[];G.picking=null;G.thief=null;G.winner=null;G.bonus=null;G.exact=null;save();render();
   }));
   if($('fix')?.parentNode==$('controls'))$('controls').append($('fix'));
   }
@@ -2255,8 +2260,8 @@ function poof(at,delay=0){
 // Bild für Bild auf einer weichen Kurve vorberechnet (kein Knick oben am Bogen), gezeichnet wird der Token doppelt
 // so groß und verkleinert gezeigt, damit er beim Wachsen scharf bleibt und die Grafik ihn allein bewegen kann
 const smooth=t=>t*t*t*(t*(t*6-15)+10),APPEAR=700;
-function toss(from,to,target,delay=0,done,flat,fade){
-  const u=coin(from,'fly'),dx=to.x-from.x,dy=to.y-from.y,steps=[];
+function toss(from,to,target,delay=0,done,flat,fade,part){
+  const u=coin(from,'fly '+(part||'')),dx=to.x-from.x,dy=to.y-from.y,steps=[];
   if(target)target.style.visibility='hidden';
   // zwischen zwei Personen liegt wenig Weg: dort kaum Bogen und kaum größer
   const lift=flat?0:Math.min(22,Math.hypot(dx,dy)*.12),peak=flat?1.3:1.7;
@@ -2332,18 +2337,32 @@ function coinMoves(was){
     diff.forEach((d,k)=>{
       if(d<=0||!spots.rows[k])return;
       // wandert der Token weiter, kommt er von der Person davor, sonst von der gerade aufgedeckten Karte
-      const prev=losers.shift(),target=rowCoin(k);
-      if(target)target.style.visibility='hidden';
+      const prev=losers.shift(),total=now.counts[k],before=total-d;
+      // Die Zeile zeigt schon den neuen Stand: bis zum Ankommen wird sie auf den alten zurückgesetzt und dann
+      // Stück für Stück gefüllt (ganze und halbe Token). Ab fünf steht nur ein Token mit Zahl da, der bleibt liegen
+      const show=v=>{
+        const chips=$('others').children[k]?.querySelector('.chips-t');if(!chips||chips.textContent)return;
+        chips.querySelectorAll('u').forEach((u,i)=>{
+          const fill=Math.max(0,Math.min(1,v-i));
+          u.style.visibility=fill?'':'hidden';u.classList.toggle('half',fill>0&&fill<1);
+        });
+      };
+      show(before);
       // erst wenn Karte und Kasten stillstehen, wird gemessen: beim Aufdecken klappt der Kasten noch auf,
       // und die Zeile der Person liegt dann woanders als beim ersten Bild
       const card=prev==null&&songCard();
       Promise.all([arrived($('others')),card&&arrived(card)]).then(()=>{
-        if(G!=game){if(target)target.style.visibility='';return}
-        const now=coinSpots(),to=now.rows[k],source=prev==null&&songCard();
-        const from=prev!=null?was.rows[prev]:now.of(source)||now.of($('who')),end=rowCoin(k);
-        if(!from||!to){for(const x of [target,end])if(x)x.style.visibility='';return}
+        if(G!=game)return show(total);
+        const spot=coinSpots(),source=prev==null&&songCard(),from=prev!=null?was.rows[prev]:spot.of(source)||spot.of($('who'));
+        const chips=$('others').children[k]?.querySelectorAll('.chips-t u');
+        if(!from||!spot.rows[k]||!chips)return show(total);
         if(source)glow(source);
-        toss(from,to,end,prev!=null?0:source?900:APPEAR,null,prev!=null,prev==null);
+        let have=before,n=0;
+        for(let rest=d;rest>0;rest-=1,n++){
+          const part=Math.min(1,rest),after=have+part,at=chips[Math.min(chips.length,Math.ceil(after))-1];
+          toss(from,spot.of(at)||spot.rows[k],null,(prev!=null?0:source?900:APPEAR)+n*450,()=>show(after),prev!=null,prev==null,part<1?'half':'');
+          have=after;
+        }
       });
     });
     for(const k of losers){
