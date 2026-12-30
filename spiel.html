@@ -768,6 +768,7 @@ function crossFor(plate){
   }
   return x;
 }
+const ink=document.createElement('canvas').getContext('2d');
 function drawNames(){
   const on=!$('setup').hidden&&edges();
   for(const map of [tags,crosses])for(const [plate,e] of map)if(!plate.isConnected){e.remove();map.delete(plate)}
@@ -799,6 +800,14 @@ function drawNames(){
       transform:ready?'translateX(-9px)':'none',
       opacity:look.opacity,scale:look.scale=='none'?'1':look.scale});
     tag.classList.toggle('empty',!plate.value);
+    // das kleine Handy steht direkt hinter dem Namen, nicht am Rand des Schilds
+    let beside='';
+    if(ready){
+      ink.font=`${tag.style.fontWeight} ${look.fontSize} ${getComputedStyle(tag).fontFamily}`;
+      const half=Math.min(ink.measureText(text).width,parseFloat(tag.style.width))/2;
+      beside=`calc(50% + ${Math.round(Math.min(half+5,plate.offsetWidth/2-14))}px) 50%`;
+    }
+    if(plate.style.backgroundPosition!=beside)plate.style.backgroundPosition=beside;
   }
   requestAnimationFrame(drawNames);
 }
