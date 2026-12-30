@@ -459,6 +459,9 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
   #setup[data-step="1"] :is(#left,#s1){display:contents}
   #setup[data-step="1"] :is(#s3,#count,#less){display:none!important}
   #setup[data-step="1"] #names{position:absolute;inset:0;width:auto;height:auto;min-height:0;pointer-events:none;z-index:2}
+  /* Die Seite steht hier fest: nichts lässt sich wegschieben, und Namen und Kreuze liegen fest wie die Schilder */
+  html:has(#setup[data-step="1"]:not([hidden])),body:has(#setup[data-step="1"]:not([hidden])){overflow:hidden;overscroll-behavior:none;touch-action:pinch-zoom}
+  body:has(#setup[data-step="1"]:not([hidden])) #riders{position:fixed}
   #setup[data-step="1"] #names input{pointer-events:auto;height:64px;font-size:21px;touch-action:none}
   #setup[data-step="1"] #more{position:absolute;z-index:3;translate:-50% -50%;width:56px;height:56px;background-color:transparent;border:2px dashed #bcb19b;box-shadow:none}
   #setup[data-step="1"] #mode{order:1;margin:0}
