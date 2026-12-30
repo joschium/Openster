@@ -131,7 +131,7 @@ $('gen').lastElementChild.id='own'; // eigene Playlists sind kein Genre und sehe
   };
 }
 chips('lvl',['Leicht','Mittel','Schwer'],['Mittel'],true);
-chips('num',['20','40','60','100','150','200','300','400','500'],['40'],true);
+chips('num',['20','40','60','100','150','200','300'],['40'],true);
 
 // Songs, die schon in einer Playlist gelandet sind
 const used=()=>{try{return new Set(JSON.parse(localStorage.used||'[]'))}catch(e){return new Set()}};

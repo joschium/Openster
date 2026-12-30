@@ -348,7 +348,7 @@ async function check(){
   if(me!=run)return;
   $('stop').hidden=true;
   if(saved)store();
-  say(stopped?`${total} Karten fertig. Prüfung abgebrochen.`:`${total} Karten geprüft. ${open} golden markierte bitte ansehen.`);
+  say(stopped?`${total} Karten fertig. Prüfung abgebrochen.`:open?`${total} Karten geprüft. ${open} golden markierte bitte ansehen.`:total==1?'Karte geprüft, alles passt.':`${total} Karten geprüft, alles passt.`);
 }
 
 async function build(id,isAlbum){
