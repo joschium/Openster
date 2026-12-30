@@ -2278,7 +2278,8 @@ function coinMoves(was){
   if(!placed.length&&!gone.length&&!diff.some(d=>d))return;
   requestAnimationFrame(()=>{
     if(G!=game)return;
-    const spots=coinSpots(),rowCoin=k=>$('others').children[k]?.querySelector('.chips-t u:last-of-type');
+    const spots=coinSpots(),// ab fünf steht nur noch ein Token mit Zahl da: der bleibt liegen, und der neue fliegt obendrauf
+    rowCoin=k=>{const u=$('others').children[k]?.querySelector('.chips-t u:last-of-type');return u&&!u.parentNode.textContent?u:null};
     for(const k of placed){
       const u=$('line').querySelector(`.slot .coin[data-p="${k}"]`),to=spots.slots.get(k);
       if(!was.rows[k]||!to)continue;
