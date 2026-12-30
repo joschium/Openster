@@ -87,7 +87,7 @@ const Antwort=(()=>{
     // das Verbinden dauert meist nur einen Moment: dann steht gleich der richtige Satz da, „Verbinde“ erst, wenn es hakt
     clearTimeout(slow);
     if(on&&!ready)slow=setTimeout(()=>{if(on&&!ready)lobby.querySelector('.who').textContent='Verbinde …'},2500);
-    lobby.querySelector('.who').textContent=!Netz.cfg()?'Noch nicht eingerichtet: Es fehlt der Zugang zur Datenbank.':'Zum Mitspielen scannen';
+    lobby.querySelector('.who').textContent=!Netz.cfg()?'Noch nicht eingerichtet: Es fehlt der Zugang zur Datenbank.':'Zum Mitspielen Code scannen';
   }
   // wer mit dem Handy dabei ist, bekommt das Zeichen ans Namensschild
   function mark(){
