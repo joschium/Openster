@@ -1044,7 +1044,50 @@ $('start').onclick=async()=>{
   $('start').disabled=false;
   say('');save();prepare();render();
 };
-$('resume').onclick=()=>{G=stored('game','null');ahead=null;render();if(G.phase!='won')prepare()};
+// beim Fortsetzen gilt die Runde so, wie die Namensschilder jetzt liegen: Plätze, Namen, wer dabei ist
+async function applySeats(game){
+  const els=plates(),left=new Set(game.players.keys()),found=new Map(),tagged=els.some(e=>e.dataset.player!=null);
+  const claim=(e,k)=>{if(!found.has(e)&&left.has(k)){found.set(e,k);left.delete(k)}};
+  for(const e of els)if(e.dataset.player!=null)claim(e,+e.dataset.player);
+  for(const e of els)claim(e,game.players.findIndex((p,k)=>left.has(k)&&p.name==e.value.trim()));
+  // nach einem Neuladen ohne Merkzeichen: umbenannte Schilder gehören zum übrigen Platz
+  if(!tagged){
+    for(const e of els)claim(e,[...left].find(k=>game.players[k].side==sideOf(e))??-1);
+    for(const e of els)claim(e,[...left][0]??-1);
+  }
+  const gone=[...left].map(k=>game.players[k].name);
+  if(gone.length&&!confirm(`${gone.join(', ')} aus dem Spiel nehmen? Die Karten gehen verloren.`))return false;
+  const players=[];
+  for(const [n,e] of els.entries()){
+    const old=game.players[found.get(e)],name=e.value.trim()||old?.name||'Person '+(n+1);
+    players.push(old?Object.assign(old,{name,side:sideOf(e)}):{name,cards:[await draw(game)],tokens:2,side:sideOf(e)});
+  }
+  // alle Verweise auf Spielernummern mitziehen
+  const before=game.players.slice(),to=k=>{const i=k==null?-1:players.indexOf(before[k]);return i<0?null:i};
+  let turn=to(game.turn);
+  if(turn==null){
+    // wer dran war, ist raus: weiter mit der nächsten Person
+    for(let i=1;i<before.length&&turn==null;i++)turn=to((game.turn+i)%before.length);
+    Object.assign(game,{phase:'ready',song:null,slot:null,bets:[],picking:null,thief:null,bonus:null,peek:false});
+  }
+  game.turn=turn??0;
+  game.bets=(game.bets||[]).filter(b=>to(b.p)!=null).map(b=>({...b,p:to(b.p)}));
+  if(game.guesses)game.guesses=game.guesses.filter(g=>to(g.k)!=null).map(g=>({...g,k:to(g.k)}));
+  for(const key of ['picking','thief','winner','bonus'])if(typeof game[key]=='number')game[key]=to(game[key]);
+  game.players=players;
+  localStorage.players=JSON.stringify(els.map(e=>e.value.trim()));keepSeating();
+  return true;
+}
+async function resume(apply){
+  const game=stored('game','null');
+  if(apply&&game.phase!='won'){
+    $('resume').disabled=true;
+    const ok=await applySeats(game).finally(()=>$('resume').disabled=false);
+    if(!ok)return;
+  }
+  G=game;ahead=null;if(apply)save();render();if(G.phase!='won')prepare();
+}
+$('resume').onclick=()=>resume(true);
 $('quit').onclick=()=>{
   if(G.phase!='won'&&!confirm('Spiel beenden?'))return;
   pause();clearTimeout(winTimer);$('win').hidden=true;delete localStorage.game;delete sessionStorage.ingame;facing=null;G=null;ahead=null;waiting=false;
@@ -1103,7 +1146,8 @@ $('turn').onclick=()=>turnTo((angle+90)%360);
 
 // zurück zum Start: das Spiel bleibt gespeichert und lässt sich fortsetzen
 $('back').onclick=()=>{
-  delete sessionStorage.ingame;pause();clearTimeout(winTimer);save();facing=null;G=null;ahead=null;waiting=false;busy=false;flipping=false;
+  delete sessionStorage.ingame;pause();clearTimeout(winTimer);save();
+  plates().forEach((e,i)=>{if(G.players[i]&&(e.value.trim()||G.players[i].name)==G.players[i].name)e.dataset.player=i;else delete e.dataset.player});
   document.querySelectorAll('.dir').forEach(x=>x.remove());
   document.body.classList.remove('playing');
   $('win').hidden=true;$('game').hidden=true;$('setup').hidden=false;$('setup').dataset.step=1;$('open').hidden=true;$('resume').hidden=false;$('start').disabled=false;say('');
@@ -1736,7 +1780,7 @@ function render(keepMsg){
 
 $('resume').hidden=stored('game','null')?.v!=2;
 // nach dem Neuladen mitten im Spiel direkt dort weitermachen (nicht nach „Zurück“)
-if(sessionStorage.ingame&&!$('resume').hidden&&!location.search)$('resume').onclick();
+if(sessionStorage.ingame&&!$('resume').hidden&&!location.search)resume(false);
 if(localStorage.refresh){loadDevices();loadPlaylists();startPlayer()}else say('Verbinde dich zuerst auf der Openster-Startseite mit Spotify.');
 </script>
 <script src="netz-config.js"></script>
