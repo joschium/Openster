@@ -24,7 +24,9 @@ input,textarea{box-sizing:border-box;width:100%;font:inherit;padding:10px;margin
 #disc{background:radial-gradient(circle,#1f1d1b 0 4.5%,#d9a54c calc(4.5% + 1px) calc(28.5% - .5px),transparent calc(28.5% + .5px)),repeating-radial-gradient(circle,#1f1d1b 0 3px,#37332d 4px,#1f1d1b 6px)}
 #reader{position:absolute;inset:0;border:0!important}
 /* die Scan-Bibliothek setzt den Behälter selbst auf "relative": dann füllt das Bild die Platte nicht. Also festhalten */
-#reader{position:absolute!important;inset:0;overflow:hidden;border-radius:50%;isolation:isolate;-webkit-mask-image:-webkit-radial-gradient(white,black)}
+/* Die Bibliothek durchsucht ein Bild in der angezeigten Größe: fest 300 Punkte und nur optisch auf die Platte gestreckt,
+   sonst rechnet das iPad an jedem Bild viel länger als das iPhone */
+#reader{position:absolute!important;inset:auto;left:50%;top:50%;width:300px!important;height:300px!important;transform:translate(-50%,-50%) scale(var(--s,1));overflow:hidden;border-radius:50%;isolation:isolate;-webkit-mask-image:-webkit-radial-gradient(white,black)}
 /* die Platte füllen, ohne das Bild zu stauchen: die Scan-Bibliothek rechnet mit der angezeigten Größe und läse sonst verzerrte Codes */
 #reader video{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:100%!important;height:auto!important;max-width:none}
 #reader.wide video{width:auto!important;height:100%!important}
@@ -395,7 +397,8 @@ $('disc').onclick=async()=>{
     return;
   }
   say('');
-  scanner=new Html5Qrcode('reader');
+  // nur QR-Codes suchen und nicht zusätzlich spiegelverkehrt: beides kostet bei jedem Bild Zeit
+  scanner=new Html5Qrcode('reader',{formatsToSupport:[0]});
   $('disc').classList.remove('on');
   $('disc').classList.add('scan');
   $('reader').classList.remove('ready');
@@ -406,7 +409,7 @@ $('disc').onclick=async()=>{
   },{capture:true,once:true});
   let done=false;
   try{
-    await scanner.start({facingMode:'environment'},{fps:10},async text=>{
+    await scanner.start({facingMode:'environment'},{fps:15,disableFlip:true},async text=>{
       const id=trackId(text),join=text.match(/handy\.html\?r=([A-Z0-9]{5})\b/i);
       if(done)return;
       // QR-Code vom Spiel: als Mitspieler dazukommen, ohne die App zu verlassen
@@ -423,6 +426,7 @@ $('disc').onclick=async()=>{
   }catch(e){scanner=null;$('disc').classList.remove('scan');say('Kamera nicht verfügbar. Bitte Zugriff erlauben.')}
 };
 
+new ResizeObserver(()=>$('reader').style.setProperty('--s',$('disc').clientWidth/300)).observe($('disc'));
 // Nach dem Drehen passen Kamerabild und Suchfeld nicht mehr zur neuen Lage: kurz neu starten
 let turned,wasWide=innerWidth>innerHeight;
 addEventListener('resize',()=>{
