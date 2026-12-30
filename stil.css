@@ -103,6 +103,9 @@ html body.playing a.back{display:none}
 /* darunter bleibt Platz, damit nichts überdeckt wird */
 html body:is(.p-mix,.p-karten,.p-handy){padding-top:calc(58px + env(safe-area-inset-top))!important}
 html.webapp body:is(.p-mix,.p-karten,.p-handy){padding-top:calc(106px + env(safe-area-inset-top))!important}
+/* am iPhone verschwimmt oben weniger als am iPad: dort darf beim Mitspielen alles höher rücken */
+html.webapp body.p-handy{padding-top:calc(74px + env(safe-area-inset-top))!important}
+html.webapp body.p-handy a#back{top:calc(24px + env(safe-area-inset-top))!important}
 @media(max-width:699px){
   html body.p-spiel:not(.playing){padding-top:calc(58px + env(safe-area-inset-top))}
   html.webapp body.p-spiel:not(.playing){padding-top:calc(106px + env(safe-area-inset-top))}
