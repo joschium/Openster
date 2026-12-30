@@ -49,6 +49,9 @@ main{box-sizing:border-box;padding-top:calc(116px + env(safe-area-inset-top))!im
 #reader.ready{opacity:1}
 #cardsLink,#gameLink{position:fixed;top:calc(52px + env(safe-area-inset-top));z-index:2;padding:9px 16px;border:1.5px solid var(--fg);border-radius:99px;background:#fff;color:var(--fg);box-shadow:0 3px 10px rgba(31,29,27,.14);font-size:16px;font-weight:600;line-height:1.4;text-decoration:none}
 #cardsLink{right:14px}#gameLink{left:14px;background:var(--hot);border-color:var(--hot)}
+/* Die Spielansicht scrollt nicht: „absolute“ statt „fixed“, denn feste Knöpfe am oberen Rand rutschen am iPhone
+   nach dem Zurückdrehen für einen Moment nach unten */
+body:has(#app:not([hidden])) :is(#cardsLink,#gameLink){position:absolute}
 #setup{text-align:left}
 #setup a{color:var(--hot)}
 button{background:#1f1d1b;color:#f4efe6;border-radius:14px;font-weight:600}
