@@ -25,7 +25,9 @@ input,textarea{box-sizing:border-box;width:100%;font:inherit;padding:10px;margin
 #reader{position:absolute;inset:0;border:0!important}
 /* die Scan-Bibliothek setzt den Behälter selbst auf "relative": dann füllt das Bild die Platte nicht. Also festhalten */
 #reader{position:absolute!important;inset:0;overflow:hidden;border-radius:50%;isolation:isolate;-webkit-mask-image:-webkit-radial-gradient(white,black)}
-#reader video{position:absolute;left:0;top:0;width:100%!important;height:100%!important;object-fit:cover;border-radius:50%}
+/* die Platte füllen, ohne das Bild zu stauchen: die Scan-Bibliothek rechnet mit der angezeigten Größe und läse sonst verzerrte Codes */
+#reader video{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:100%!important;height:auto!important;max-width:none}
+#reader.wide video{width:auto!important;height:100%!important}
 select{width:100%;font:inherit;padding:12px;border-radius:8px}
 #target{width:auto;max-width:100%;margin-top:16px;padding:6px;border:0;background:none;color:var(--fg);font-size:14px;opacity:.6;text-align:center}
 #disc{cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -363,7 +365,11 @@ $('disc').onclick=async()=>{
   $('disc').classList.remove('on');
   $('disc').classList.add('scan');
   $('reader').classList.remove('ready');
-  $('reader').addEventListener('playing',()=>setTimeout(()=>$('reader').classList.add('ready'),350),{capture:true,once:true});
+  $('reader').addEventListener('playing',e=>{
+    // vor der Bibliothek dran: sie misst gleich danach die Videogröße
+    $('reader').classList.toggle('wide',e.target.videoWidth>e.target.videoHeight);
+    setTimeout(()=>$('reader').classList.add('ready'),350);
+  },{capture:true,once:true});
   let done=false;
   try{
     await scanner.start({facingMode:'environment'},{fps:10},async text=>{
