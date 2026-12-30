@@ -25,6 +25,9 @@ header i{display:inline-block;width:12px;height:12px;margin-left:4px;border-radi
 #slots button{padding:9px;border-style:dashed;border-color:var(--gold)}
 #einspruch{font-size:22px;padding:20px}
 #net{font-size:13px;color:var(--mut)}
+#back{display:block;width:max-content;padding:6px 12px;border:1px solid var(--line);border-radius:99px;color:inherit;font-size:13px;font-weight:600;text-decoration:none}
+@media(display-mode:standalone){body{padding-top:calc(56px + env(safe-area-inset-top))}}
+#reader{overflow:hidden;border-radius:16px;margin:8px 0}
 #guess{margin-top:22px}
 #result p{font-size:19px}
 #more{margin-top:40px}summary{padding:8px;font-size:14px;color:var(--mut)}
@@ -32,9 +35,12 @@ header i{display:inline-block;width:12px;height:12px;margin-left:4px;border-radi
 </style>
 </head>
 <body>
+<a id="back" href="./">‹ Zurück</a>
 <section id="enter">
   <h1>Mitspielen</h1>
-  <p>Gib den Code ein, der auf dem iPad steht.</p>
+  <button id="scan">QR-Code scannen</button>
+  <div id="reader"></div>
+  <p>oder gib den Code ein, der auf dem iPad steht.</p>
   <input id="code" maxlength="5" autocapitalize="characters" autocomplete="off" placeholder="Code">
   <button class="main" id="connect">Verbinden</button>
 </section>
@@ -160,6 +166,21 @@ function render(){
   $('more').hidden=lobby;
   $('line').replaceChildren(...(me.cards||[]).map(card));
 }
+let scanner;
+const scanDone=async()=>{const s=scanner;scanner=null;$('scan').textContent='QR-Code scannen';try{await s?.stop();s?.clear()}catch(e){}};
+$('scan').onclick=async()=>{
+  if(scanner)return scanDone();
+  try{
+    if(!window.Html5Qrcode)await new Promise((ok,fail)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js';s.onload=ok;s.onerror=fail;document.head.append(s)});
+    scanner=new Html5Qrcode('reader');$('scan').textContent='Abbrechen';
+    await scanner.start({facingMode:'environment'},{fps:10},async text=>{
+      const found=text.match(/handy\.html\?r=([A-Z0-9]{5})\b/i);
+      if(!found)return net('Das ist kein Code zum Mitspielen.');
+      if(!scanner)return;
+      await scanDone();room=found[1].toUpperCase();$('code').value=room;connect();
+    });
+  }catch(e){scanner=null;$('scan').textContent='QR-Code scannen';net('Kamera nicht verfügbar. Bitte Zugriff erlauben.')}
+};
 $('connect').onclick=()=>{room=$('code').value.trim().toUpperCase();connect()};
 $('code').onkeydown=e=>{if(e.key=='Enter')$('connect').click()};
 $('join').onclick=()=>{const name=$('name').value.trim();if(!name)return;switching=false;send({type:'join',name}).catch(()=>{})};

@@ -47,18 +47,30 @@ const Antwort=(()=>{
   // ---------- Auswahl im Start-Bildschirm ----------
   const mode=el('div','chips');mode.id='mode';
   const lobby=el('div');lobby.id='lobby';lobby.hidden=true;
-  lobby.innerHTML='<p><span class="code"></span> <button type="button" class="link">QR-Code zeigen</button></p><p class="who" role="status"></p>';
+  lobby.innerHTML='<button type="button" class="qr" aria-label="QR-Code größer zeigen"></button><p class="code"></p><p class="who" role="status"></p>';
   const buttons=['Nur dieses Gerät','Mit Handys'].map((text,i)=>{
-    const b=el('button','',text);b.type='button';b.onclick=()=>{choose(!!i);if(i&&Netz.cfg())overlay.hidden=false};mode.append(b);return b;
+    const b=el('button','',text);b.type='button';b.onclick=()=>choose(!!i);mode.append(b);return b;
   });
-  $('s1').append(mode,lobby);
+  $('s1').append(mode);$('setup').append(lobby);
   const roomButton=el('button','link');roomButton.id='roomBtn';roomButton.hidden=true;
   const overlay=el('div');overlay.id='roomBox';overlay.hidden=true;
-  overlay.innerHTML='<div><div class="qr"></div><p class="code"></p><p>Mit der Kamera scannen, um mitzuspielen.</p><p class="who" role="status"></p><button type="button">Schließen</button></div>';
+  overlay.innerHTML='<div><div class="qr"></div><p class="code"></p><p>Mit Openster oder der Handykamera scannen.</p><p class="who" role="status"></p><button type="button">Schließen</button></div>';
   $('game').append(roomButton);document.body.append(overlay);
   roomButton.onclick=lobby.querySelector('button').onclick=()=>overlay.hidden=false;
   overlay.onclick=e=>{if(e.target==overlay||e.target.tagName=='BUTTON')overlay.hidden=true};
 
+  // derselbe Look wie auf den gedruckten Karten: runde Punkte, runde Ecken, außen Plattenrillen
+  function disc(value){
+    const m=new QRCode(document.createElement('div'),{text:value,correctLevel:QRCode.CorrectLevel.M})._oQRCode;
+    const n=m.getModuleCount(),u=31/n,o=-15.5,eye=(y,x)=>(y<7&&x<7)||(y<7&&x>=n-7)||(y>=n-7&&x<7);
+    let svg=[24,24.9,25.8,26.7,27.6].map((r,i)=>`<circle r="${r}" fill="none" stroke="#000" stroke-width="${.12+i*.07}"/>`).join('');
+    for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(m.isDark(y,x)&&!eye(y,x))svg+=`<circle cx="${o+(x+.5)*u}" cy="${o+(y+.5)*u}" r="${u*.46}"/>`;
+    for(const [x,y] of [[0,0],[n-7,0],[0,n-7]]){
+      const X=o+x*u,Y=o+y*u;
+      svg+=`<rect x="${X+u/2}" y="${Y+u/2}" width="${6*u}" height="${6*u}" rx="${1.8*u}" fill="none" stroke="#000" stroke-width="${u}"/><rect x="${X+2*u}" y="${Y+2*u}" width="${3*u}" height="${3*u}" rx="${u}"/>`;
+    }
+    return `<svg viewBox="-28.5 -28.5 57 57" role="img" aria-label="QR-Code zum Mitspielen" fill="#000">${svg}</svg>`;
+  }
   let qrLoading;
   async function drawQR(){
     if(!room)return;
@@ -66,21 +78,20 @@ const Antwort=(()=>{
     for(const e of document.querySelectorAll('#lobby .code,#roomBox .code'))e.textContent='Code '+room;
     roomButton.textContent='Code '+room;
     try{await qrLoading}catch(e){qrLoading=null;return}
-    for(const box of document.querySelectorAll('#roomBox .qr')){
+    for(const box of document.querySelectorAll('#lobby .qr,#roomBox .qr')){
       if(box.dataset.room==room)continue;
-      box.dataset.room=room;box.textContent='';
-      new QRCode(box,{text:joinURL(),width:400,height:400,correctLevel:QRCode.CorrectLevel.M});
+      box.dataset.room=room;box.innerHTML=disc(joinURL());
     }
   }
   function show(){
     buttons.forEach((b,i)=>b.setAttribute('aria-pressed',!!i==on));
-    lobby.hidden=!on;roomButton.hidden=!on||!ready;
+    lobby.hidden=!on;$('setup').classList.toggle('phones',on);roomButton.hidden=!on||!ready;
     if(!on)overlay.hidden=true;
     const names=Object.values(seats());
-    lobby.querySelector('p').hidden=!ready;
+    for(const e of lobby.querySelectorAll('.qr,.code'))e.hidden=!ready;
     overlay.querySelector('.who').textContent=names.length?'Dabei: '+names.join(', '):'';
     lobby.querySelector('.who').textContent=!Netz.cfg()?'Noch nicht eingerichtet: Es fehlt der Zugang zur Datenbank.':
-      !ready?'Verbinde …':names.length?'Dabei: '+names.join(', '):'Noch kein Handy verbunden.';
+      !ready?'Verbinde …':names.length?'Dabei: '+names.join(', '):'Mit Openster oder der Handykamera scannen.';
   }
   function choose(value){
     on=value;localStorage.handys=value?'1':'';

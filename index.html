@@ -99,6 +99,7 @@ input{border:1px solid #cfc6b6;background:#fff;color:#1f1d1b;border-radius:12px}
 </ol>
 <input id="cid" placeholder="Client ID" aria-label="Client ID">
 <button id="login">Mit Spotify verbinden</button>
+<p style="text-align:center;margin-top:22px">Nur bei jemandem mitspielen? <a href="handy.html">Hier entlang</a></p>
 </section>
 
 <section id="app" hidden>
@@ -343,8 +344,10 @@ $('disc').onclick=async()=>{
   let done=false;
   try{
     await scanner.start({facingMode:'environment'},{fps:10},async text=>{
-      const id=trackId(text);
+      const id=trackId(text),join=text.match(/handy\.html\?r=([A-Z0-9]{5})\b/i);
       if(done)return;
+      // QR-Code vom Spiel: als Mitspieler dazukommen, ohne die App zu verlassen
+      if(join){done=true;await scanner.stop();return location.href='handy.html?r='+join[1]}
       if(!id)return say('Das ist kein Spotify-Songlink.');
       done=true;
       await scanner.stop();scanner.clear();scanner=null;
