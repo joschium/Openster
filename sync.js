@@ -67,9 +67,10 @@ const Sync=(()=>{
         set('syncbase',all);
         // wer mit diesem Code dabei ist: erst wenn sich ein zweites Gerät eingetragen hat, gilt es als gekoppelt
         const me=(await Netz.signIn()).uid,devices=await Netz.get(`sync/${code}/devices`)||{};
-        if(!devices[me])await Netz.put(`sync/${code}/devices/${me}`,Date.now());
+        const mineName=name();
+        if(devices[me]?.n!==mineName)await Netz.put(`sync/${code}/devices/${me}`,{n:mineName,t:Date.now()});
         if(paired()!==code)return;
-        localStorage.setItem('syncothers',Object.keys(devices).filter(k=>k!=me).length);
+        set('syncothers',Object.entries(devices).filter(([k])=>k!=me).map(([,d])=>String(d?.n||'Unbenanntes Gerät')));
         localStorage.setItem('syncat',Date.now());problem=null;
         // eine gerade geöffnete, noch unberührte Seite zeigt die neuen Sachen sofort
         if(reload&&!touched&&!document.body.classList.contains('playing')&&!document.body.classList.contains('p-index'))location.reload();
@@ -89,7 +90,15 @@ const Sync=(()=>{
     for(const k of ['sync','syncbase','syncat','syncothers'])localStorage.removeItem(k);problem=null;tell();
     if(code)ready().then(async()=>Netz.del(`sync/${code}/devices/${(await Netz.signIn()).uid}`)).catch(()=>{});
   }
-  const others=()=>+localStorage.getItem('syncothers')||0;
+  // Namen der anderen Geräte; jedes benennt nur sich selbst
+  const others=()=>{const list=read('syncothers',[]);return Array.isArray(list)?list:[]};
+  const kind=()=>{const ua=navigator.userAgent;return /iPhone/.test(ua)?'iPhone':/iPad/.test(ua)||/Macintosh/.test(ua)&&navigator.maxTouchPoints>1?'iPad':/Android/.test(ua)?'Android-Gerät':/Macintosh/.test(ua)?'Mac':'Computer'};
+  const name=()=>localStorage.getItem('devname')||kind();
+  async function rename(value){
+    const v=value.trim().slice(0,30);
+    if(v&&v!=kind())localStorage.setItem('devname',v);else localStorage.removeItem('devname');
+    await running;await run();
+  }
 
   // Änderungen gehen nach wenigen Sekunden hinaus, Neues von anderen kommt beim Öffnen und jede Minute
   setInterval(()=>{
@@ -99,7 +108,7 @@ const Sync=(()=>{
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)run()});
   run();
 
-  return {pair,unpair,run,paired,others,clean,create:()=>pair(newCode()),problem:()=>problem,watch:f=>told.push(f),script,ready};
+  return {pair,unpair,run,paired,others,name,rename,clean,create:()=>pair(newCode()),problem:()=>problem,watch:f=>told.push(f),script,ready};
 })();
 
 // ---------- Bedienung: nur auf der Startseite ----------
@@ -135,11 +144,16 @@ if(document.body.classList.contains('p-index'))(()=>{
 #pair button.second{border:1px solid var(--edge);background:var(--tile);color:var(--ink)}
 #pair button.quiet{display:inline-block;width:auto;margin:16px 0 0;padding:4px 8px;border:0;background:transparent;color:var(--soft);font-family:inherit;font-size:13px;font-weight:400;line-height:1.4;text-decoration:underline}
 #pair button small{display:block;margin-top:2px;font-size:12.5px;font-weight:400;opacity:.7}
-#pair .qr{box-sizing:border-box;width:250px;height:250px;margin:0 auto 14px;padding:2px;border-radius:50%;background:#f4efe6;line-height:0}
+#pair .qr{box-sizing:border-box;width:min(340px,100%);aspect-ratio:1;margin:0 auto 14px;padding:2px;border-radius:50%;background:#f4efe6;line-height:0}
 #pair .qr svg{display:block;width:100%;height:100%}
 #pair .code{margin:0 0 6px;font:600 15px/1.6 ui-monospace,Menlo,monospace;letter-spacing:.5px;word-spacing:4px;user-select:all}
 #pair input{box-sizing:border-box;width:100%;margin:0;padding:14px;border:1.5px solid var(--edge);border-radius:14px;background:var(--tile);color:var(--ink);font-size:16px;font-family:ui-monospace,Menlo,monospace;text-align:center}
 #pair input:focus{outline:none;border-color:var(--gold)}
+#pair .devices{margin:0 0 14px;border:1px solid var(--edge);border-radius:14px;background:var(--tile);overflow:hidden}
+#pair .devices>*{display:flex;align-items:center;justify-content:space-between;gap:12px;box-sizing:border-box;width:100%;margin:0;padding:12px 14px;border:0;border-radius:0;background:transparent;color:var(--ink);font-family:inherit;font-size:16px;font-weight:600;line-height:1.3;text-align:left}
+#pair .devices>*+*{border-top:1px solid var(--edge)}
+#pair .devices span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pair .devices small{flex:none;margin:0;color:var(--soft);font-size:13px;font-weight:400;opacity:1}
 #pair .error{margin:0 0 14px;padding:12px;border-radius:14px;background:rgba(180,71,60,.12);color:var(--ink);font-size:14px}
 #pair pre{margin:8px 0;padding:10px;border-radius:10px;background:#1f1d1b;color:#f4efe6;font-size:11.5px;text-align:left;white-space:pre-wrap}`});
   const link=el('button',{id:'pairLink',type:'button'},icon(DEVICES)),box=el('dialog',{id:'pair'});
@@ -171,9 +185,12 @@ if(document.body.classList.contains('p-index'))(()=>{
       const ways=[button(code?'second':'big','Code anzeigen',async()=>{view='show';if(code)return draw(true);await Sync.create();draw(true)}),
         button('second','Code scannen oder eingeben',()=>go('enter'))];
       if(code&&problem)return [badge(),title('Geräte koppeln'),...trouble(problem),button('quiet','Kopplung aufheben',()=>go('leave'))];
-      const n=Sync.others();
+      const others=Sync.others(),n=others.length;
       if(code&&!n)return [badge(),title('Noch kein zweites Gerät'),text('Zeig hier den Code an und scanne ihn mit dem anderen Gerät.'),...ways,button('quiet','Abbrechen',()=>{Sync.unpair();go('start')})];
-      if(code)return [badge(true),title('Gekoppelt'),text(`Mit ${n==1?'einem weiteren Gerät':n+' weiteren Geräten'}. ${ago(+localStorage.syncat)}.`),...ways,button('quiet','Kopplung aufheben',()=>go('leave'))];
+      // womit man gekoppelt ist; das eigene Gerät lässt sich antippen und benennen
+      const list=el('div',{className:'devices'},...others.map(x=>el('div',{},el('span',{textContent:x}))),
+        el('button',{type:'button',className:'own',onclick:()=>go('name')},el('span',{textContent:Sync.name()}),el('small',{textContent:'dieses Gerät ✎'})));
+      if(code)return [badge(true),title('Gekoppelt'),text(ago(+localStorage.syncat)),list,...ways,button('quiet','Kopplung aufheben',()=>go('leave'))];
       return [badge(),title('Geräte koppeln'),text('Auf einem Gerät den Code anzeigen, auf dem anderen scannen.'),...ways];
     },
     show(){
@@ -198,6 +215,13 @@ if(document.body.classList.contains('p-index'))(()=>{
       return [title('Code übernehmen'),text(note||'Zeig auf dem anderen Gerät den Code an.'),camera,
         camera&&el('p',{textContent:'oder',style:'margin:12px 0 8px;font-size:13px'}),input];
     },
+    name(){
+      const input=el('input',{value:Sync.name(),maxLength:30,style:'font-family:inherit',autocomplete:'off',spellcheck:false,onfocus:()=>input.select()});
+      input.setAttribute('aria-label','Name dieses Geräts');
+      const save=()=>{Sync.rename(input.value).then(()=>draw(true));go('start')};
+      input.onkeydown=e=>{if(e.key=='Enter')save()};
+      return [title('Name dieses Geräts'),text('So erscheint es auf deinen anderen Geräten.'),input,button('big','Speichern',save)];
+    },
     leave(){
       return [title('Kopplung aufheben?'),text('Alles bleibt auf diesem Gerät, es wird nur nicht mehr abgeglichen.'),
         button('big','Aufheben',()=>{Sync.unpair();go('start')}),button('second','Abbrechen',()=>go('start'))];
@@ -207,7 +231,7 @@ if(document.body.classList.contains('p-index'))(()=>{
     if(!box.open)return;
     const state=JSON.stringify([view,Sync.paired(),Sync.others(),Sync.problem()?.message,view=='start'&&ago(+localStorage.syncat)]);
     // nicht neu aufbauen, während jemand tippt
-    if(!force&&(state==shown||view=='enter'))return;
+    if(!force&&(state==shown||view=='enter'||view=='name'))return;
     shown=state;
     const close=button('round x','×',()=>box.close());close.setAttribute('aria-label','Schließen');
     const back=view!='start'&&button('round back','‹',()=>go('start'));if(back)back.setAttribute('aria-label','Zurück');
@@ -217,9 +241,9 @@ if(document.body.classList.contains('p-index'))(()=>{
   link.onclick=()=>{open();Sync.run()};
   box.onclick=e=>{if(e.target!=box)return;const r=box.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)box.close()};
   // sobald sich das andere Gerät meldet, zeigt das Fenster das von selbst
-  let known=Sync.others();
-  Sync.watch(()=>{const n=Sync.others();if(n>known&&view=='show')view='start';known=n;draw()});
-  setInterval(()=>{if(box.open&&Sync.paired()&&!Sync.others())Sync.run()},2500);
+  let known=Sync.others().length;
+  Sync.watch(()=>{const n=Sync.others().length;if(n>known&&view=='show')view='start';known=n;draw()});
+  setInterval(()=>{if(box.open&&Sync.paired()&&!Sync.others().length)Sync.run()},2500);
   Sync.open=open;
   // Code aus der Kamera-App oder einem Link
   const hash=Sync.clean(location.hash.includes('koppeln=')?location.hash:'');

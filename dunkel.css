@@ -16,6 +16,7 @@ body.p-index{--bg:#161412;--fg:#d6cfc3;--hot:#c79a50}
 .p-index #pairLink{background:transparent;color:var(--d-fg)}
 .p-index #pair{--sheet:var(--d-box);--ink:var(--d-fg);--soft:var(--d-mut);--edge:var(--d-line);--tile:var(--d-card);--gold:var(--d-gold)}
 .p-index #pair button{color:var(--soft)}
+.p-index #pair .devices button{color:var(--ink)}
 .p-index #pair button.big{background:var(--d-gold);color:var(--d-ink)}
 .p-index #pair button.second{background:var(--d-card);color:var(--d-fg);border-color:var(--d-edge)}
 .p-index #pair .badge{background:var(--d-card);color:var(--d-gold);--sheet:var(--d-card)}
