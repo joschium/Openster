@@ -285,7 +285,7 @@ function render(){
       if(!(own.titleOk&&own.artistOk)&&!(r.bonus==k&&r.value>=1))lines.push(el('p','dispute','Trotzdem richtig? Am iPad deinen Namen antippen.'));
     }
     if(r.bonus==k)lines.push(el('p',null,`+${amount(r.value??1)} Token für dich`));
-    if(r.winner===k)lines.push(el('h1',null,'Du gewinnst!'));
+    if(r.winner===k||r.out?.includes(k))lines.push(el('h1',null,'Du gewinnst!'));
   }
   $('result').replaceChildren(...lines);
   $('more').hidden=lobby;

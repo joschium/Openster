@@ -156,7 +156,7 @@ const Antwort=(()=>{
     return {on:running,phase:G.phase,seats:mine,round:G.round||0,turn:G.turn,slot:G.slot!=null,lies:G.slot,bets:G.bets||[],picking:G.picking,
       players:G.players.map(p=>({name:p.name,tokens:p.tokens,cards:p.cards.map(card)})),
       answered:(G.guesses||[]).map(g=>g.k),
-      ...open&&G.song?{result:{song:card(G.song),right:G.right,thief:G.thief,bonus:G.bonus??null,value:G.value??1,winner:G.winner,
+      ...open&&G.song?{result:{song:card(G.song),right:G.right,thief:G.thief,bonus:G.bonus??null,value:G.value??1,winner:G.winner,out:G.out??null,
         guesses:(G.guesses||[]).map(g=>({k:g.k,title:g.title,artist:g.artist,year:g.year,...Antwort(g,G.song)}))}}:{}};
   }
   async function send(){

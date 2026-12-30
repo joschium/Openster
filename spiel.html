@@ -416,16 +416,16 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 #winDisc{flex:none;width:104px;height:104px}#winDisc svg{display:block;width:100%;height:100%;animation:spin 3.5s linear infinite}
 #winName{margin:0;font-size:clamp(34px,5vw,54px);line-height:1.1;letter-spacing:-.02em;overflow-wrap:anywhere}
 #winSpan{margin:6px 0 0;color:#6d675e}
-#winCards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:36px auto 28px;max-width:620px}
-#winCards .card{height:140px;animation:deal .4s ease-out both}
+#winCards{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:36px auto 28px;max-width:620px}
+#winCards .card{flex:0 0 calc((100% - 32px) / 5);min-width:0;height:140px;animation:deal .4s ease-out both}
 #ranking{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 26px;margin:0;color:#6d675e;font-size:15px}
 #ranking b{color:#1f1d1b;margin-right:6px}
 #win .acts{margin-top:28px}
 #win .acts .main{max-width:320px;margin-top:0}
 #win .acts .link{display:block;margin:10px auto 0}
 @media(orientation:landscape) and (min-width:900px){
-  #winCards{grid-template-columns:repeat(10,minmax(0,1fr));max-width:none}
-  #winCards .card{height:156px}
+  #winCards{max-width:none}
+  #winCards .card{flex-basis:calc((100% - 72px) / 10);height:156px}
 }
 @keyframes deal{from{opacity:0;transform:translateY(14px)}}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -1314,6 +1314,19 @@ async function take(){
   return p;
 }
 
+// Ist der Stapel leer, endet das Spiel: es gewinnt, wer die meisten Karten hat (bei Gleichstand mehrere)
+async function songsLeft(game){
+  const used=new Set(game.used);
+  if(game.deck.some(x=>!used.has(key(x))))return true;
+  // vielleicht ist der letzte Song schon vorgezogen; klappt das Prüfen gerade nicht, läuft das Spiel weiter
+  return !!await prepare().catch(()=>true);
+}
+function outOfSongs(){
+  const most=Math.max(...G.players.map(x=>x.cards.length)),lead=G.players.flatMap((x,k)=>x.cards.length==most?[k]:[]);
+  Object.assign(G,{phase:'won',out:lead,winner:lead[0],seen:false});
+}
+const winners=()=>G.out?G.out.map(k=>G.players[k].name).join(' & '):G.players[G.winner??G.turn].name;
+
 // Schritt 1: wer spielt. Schritt 2: was gespielt wird
 const step=n=>{$('setup').dataset.step=n;say('');scrollTo(0,0)};
 $('next').onclick=()=>step(2);
@@ -1332,6 +1345,8 @@ $('start').onclick=async()=>{
   localStorage.recent=JSON.stringify([...used,...stored('recent','[]').filter(x=>!used.includes(x))].slice(0,30));
   const deck=[...new Map([...picked].flatMap(id=>loaded.get(id)).concat([...pickedSets].flatMap(fromSet)).map(s=>[key(s),s])).values()];
   if(deck.length<names.length+10)return say('Zu wenige Songs. Wähle mehr aus.');
+  // bis jemand zehn Karten hat, braucht jede Person grob fünfzehn Songs
+  if(deck.length<names.length*15&&!confirm(`Nur ${deck.length} Songs für ${names.length==1?'eine Person':names.length+' Personen'}. Vielleicht sind sie aufgebraucht, bevor jemand ${GOAL} Karten hat. Trotzdem starten?`))return;
   const paused=stored('game','null');
   if(paused?.v==2&&paused.phase!='won'&&!confirm('Neues Spiel starten? Das pausierte Spiel wird dabei verworfen.'))return;
   $('start').disabled=true;say('Startkarten werden geprüft …');
@@ -1511,7 +1526,7 @@ async function next(){
       if(G!=game){busy=false;return}
       game.song=s;game.round=(game.round||0)+1;game.guesses=[];
     }
-    if(!game.song){say('Keine Songs mehr übrig.');render(true)}
+    if(!game.song){Object.assign(game,{slot:null,bets:[],picking:null,right:false,thief:null});outOfSongs();save();render()}
     else{
       const before=game.phase;
       game.phase='guess';playing=true;other=null;render();
@@ -1542,7 +1557,7 @@ async function joker(){
   let s;try{s=await take()}catch(e){}
   busy=false;
   if(G!=game)return;
-  if(!s){render();return say('Keine Karte mehr übrig.')}
+  if(!s){Object.assign(G,{right:false,thief:null});outOfSongs();save();return render()}
   const p=G.players[G.turn],after=p.cards.findIndex(c=>c.year>s.year),at=after<0?p.cards.length:after;
   p.tokens-=JOKER;p.cards.splice(at,0,s);G.peek=true;
   if(p.cards.length>=GOAL)Object.assign(G,{phase:'won',winner:G.turn,song:s,slot:at,right:true,thief:null});
@@ -1922,13 +1937,14 @@ function celebrate(){
   if(G.phase!='won'||G.seen)return $('win').hidden=true;
   winTimer=setTimeout(()=>{
     if(!G||G.phase!='won'||G.seen)return;
-    const p=G.players[G.winner??G.turn],years=p.cards.map(c=>c.year);
+    // bei Gleichstand gehört keine Zeitleiste allein nach vorn
+    const tie=G.out?.length>1,p=G.players[G.winner??G.turn],shown=tie?[]:p.cards,years=p.cards.map(c=>c.year);
     $('winDisc').innerHTML=DISC;
-    $('winName').textContent=`${p.name} gewinnt`;
-    $('winSpan').textContent=`${years.length} Songs von ${Math.min(...years)} bis ${Math.max(...years)} richtig eingeordnet`;
+    $('winName').textContent=`${winners()} ${tie?'gewinnen':'gewinnt'}`;
+    $('winSpan').textContent=G.out?`Alle Songs sind gespielt. ${tie?'Gleichstand mit':'Die meisten Karten:'} ${years.length==1?'1 Karte':years.length+' Karten'}`:`${years.length} Songs von ${Math.min(...years)} bis ${Math.max(...years)} richtig eingeordnet`;
     // die Karten werden nacheinander ausgelegt
-    $('winCards').replaceChildren(...p.cards.map((c,i)=>{const k=card(c);k.style.animationDelay=.15+i*.07+'s';return k}));
-    $('ranking').replaceChildren(...G.players.filter(x=>x!=p).sort((a,b)=>b.cards.length-a.cards.length).map(x=>{
+    $('winCards').replaceChildren(...shown.map((c,i)=>{const k=card(c);k.style.animationDelay=.15+i*.07+'s';return k}));
+    $('ranking').replaceChildren(...G.players.filter(x=>tie||x!=p).sort((a,b)=>b.cards.length-a.cards.length).map(x=>{
       const item=el('span');item.append(el('b','',x.name),x.cards.length==1?'1 Karte':`${x.cards.length} Karten`);return item;
     }));
     $('win').hidden=false;
@@ -1952,7 +1968,7 @@ function status(){
     G.phase!='guess'||G.slot==null?'':G.picking!=null?`${G.players[G.picking].name}: freie Stelle antippen`:
     openSlots()>0&&G.players.some((x,k)=>k!=G.turn&&x.tokens>=1&&!G.bets.some(b=>b.p==k))?'Einspruch? Jetzt Namen antippen':'';
   const text=G.phase=='shown'?G.right?`Richtig, ${p.name}!`:thief?`Falsch. ${thief} bekommt die Karte!`:`Leider falsch, ${p.name}.`:
-    G.phase=='won'?`${G.players[G.winner??G.turn].name} gewinnt!`:`${p.name} ist dran`;
+    G.phase=='won'?G.out?.length>1?'Gleichstand!':`${winners()} gewinnt!`:`${p.name} ist dran`;
   const parts=[];
   if(text){const line=el('span','',text);line.dataset.text=text;parts.push(line)}
   const chip=ask&&el('span','ask',ask);
@@ -2288,13 +2304,13 @@ function render(keepMsg){
   }else{
     // Nach dem Umdrehen liegt die neue Karte (richtig oder falsch) an der gewählten Stelle.
     // Ohne Einsortier-Lücken rücken die Karten zusammen.
-    if(G.phase!='ready'){
+    if(G.phase!='ready'&&G.song){
       if(G.right){items[G.slot].classList.add('good');turnUp(items[G.slot])}
       else if(G.thief==null||!G.moved)items.splice(G.slot,0,turnUp(hearable(card(G.song,'bad'),G.song)));
     }
     add(...items);
     // auf schmalen Karten steht nur das Jahr, dann Interpret und Titel darunter
-    if(G.phase!='ready'&&$('line').querySelector('.card')?.offsetWidth<=74)
+    if(G.phase!='ready'&&G.song&&$('line').querySelector('.card')?.offsetWidth<=74)
       $('controls').append(el('p','info',`${G.song.year}: ${G.song.artist} – ${G.song.title}`));
   }
 
@@ -2331,12 +2347,18 @@ function render(keepMsg){
     // ein neuer Song kostet die Person am Zug einen Token
     const swap=small('M5 18l9-6-9-6v12zM16 6v12h2.6V6z','Anderer Song',()=>{
       if(swap.disabled||p.tokens<1)return;
-      swap.disabled=true;p.tokens--;G.song=null;G.slot=null;G.bets=[];G.picking=null;save();next();
+      swap.disabled=true;
+      const game=G;
+      songsLeft(game).then(more=>{
+        if(G!=game)return;
+        if(!more)return say('Kein anderer Song mehr übrig.');
+        p.tokens--;G.song=null;G.slot=null;G.bets=[];G.picking=null;save();next();
+      });
     });
     const chip=el('span','chips-t');chip.append(el('u'));swap.append(chip);
     swap.disabled=p.tokens<1;swap.setAttribute('aria-label',p.tokens<1?'Anderer Song: kein Token übrig':'Anderer Song, kostet 1 Token');
   }
-  if((G.phase=='shown'||G.phase=='won')&&fixGone!=G.song){
+  if((G.phase=='shown'||G.phase=='won')&&G.song&&fixGone!=G.song){
     const box=el('details');box.id='fix';
     const input=el('input');input.type='number';input.value=G.song.year;input.setAttribute('aria-label','Richtiges Jahr');
     const ok=el('button','','Jahr ändern');ok.onclick=()=>correct(+input.value);
@@ -2357,11 +2379,17 @@ function render(keepMsg){
   }
   if(G.phase=='shown'){
   const line=el('div');line.id='after';$('controls').append(line);
-  line.append(button(`${G.players[(G.turn+1)%G.players.length].name} ist dran`,'main',()=>{
+  const onward=button(`${G.players[(G.turn+1)%G.players.length].name} ist dran`,'main',async()=>{
+    const game=G;onward.disabled=true;
+    const more=await songsLeft(game);
+    if(G!=game||G.phase!='shown')return;
+    // nichts mehr zu ziehen: Ergebnis zeigen, der letzte Song darf weiterlaufen
+    if(!more){outOfSongs();save();return render()}
     pause();
     G.players[G.turn].played=true;
     G.turn=(G.turn+1)%G.players.length;G.phase='ready';G.peek=false;G.song=null;G.slot=null;G.bets=[];G.picking=null;G.thief=null;G.winner=null;G.bonus=null;G.exact=null;save();render();
-  }));
+  });
+  line.append(onward);
   if($('fix')?.parentNode==$('controls'))$('controls').append($('fix'));
   }
   $('quit').textContent=G.phase=='won'?'Neues Spiel':'Spiel beenden';
