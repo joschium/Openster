@@ -468,7 +468,7 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
   #mitte li{display:flex;align-items:center;gap:14px}
   #mitte svg{flex:none;width:40px;height:40px;box-sizing:border-box;padding:9px;border-radius:50%;background:#1f1d1b;fill:none;stroke:#f4efe6;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   /* das Kreuz an jedem Namensschild */
-  .gone{position:absolute;z-index:21;width:38px;height:38px;margin:0;padding:0;translate:-50% -50%;border:2px solid #f4efe6;border-radius:50%;pointer-events:auto;box-shadow:0 3px 8px rgba(31,29,27,.35);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M6 6l8 8M14 6l-8 8' stroke='%231f1d1b' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") center/70% no-repeat #d9a54c}
+  .gone{position:absolute;z-index:21;width:38px;height:38px;margin:0;padding:0;translate:-50% -50%;border:2px solid #f4efe6;border-radius:50%;pointer-events:auto;box-shadow:0 3px 8px rgba(31,29,27,.35);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M6 6l8 8M14 6l-8 8' stroke='%23d9a54c' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") center/70% no-repeat #1f1d1b}
   .gone[hidden]{display:none}
   .gone::after{content:'';position:absolute;inset:-7px}
   #setup[data-step="1"].phones #mitte{display:none}
@@ -487,14 +487,14 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
   .webapp body:has(#setup[data-step="1"]:not([hidden])) .back{top:calc(56px + env(safe-area-inset-top))}
   body:has(#setup[data-step="1"]:not([hidden])) #rotate{display:none}
 }
-/* Die Namen sind das Wichtigste: große dunkle Schilder. Quer stehen Platte und Bedienung nebeneinander */
+/* Die Namen sind das Wichtigste: große goldene Schilder. Quer stehen Platte und Bedienung nebeneinander */
 @media(min-width:700px){
   #setup[data-step="1"]:not([hidden]){padding-top:112px;padding-bottom:112px}
-  #setup[data-step="1"] #names input{height:96px;font-size:30px;background:#1f1d1b;color:#f4efe6;box-shadow:0 10px 22px -7px rgba(31,29,27,.55)}
-  #setup[data-step="1"] #names input::placeholder{color:rgba(244,239,230,.66);font-weight:600}
-  #setup[data-step="1"] #names input.ready{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 22'%3E%3Crect width='14' height='22' rx='3.5' fill='%23d9a54c'/%3E%3Crect x='1.8' y='2.8' width='10.4' height='15' rx='1' fill='%231f1d1b'/%3E%3Cpath d='M4 10.6l2.2 2.2 3.8-4.2' fill='none' stroke='%23d9a54c' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='5' y='19.3' width='4' height='1.2' rx='.6' fill='%231f1d1b'/%3E%3C/svg%3E") no-repeat right 9px center/13px #1f1d1b;box-shadow:0 0 0 3px #d9a54c,0 10px 22px -7px rgba(31,29,27,.55)}
-  body:has(#setup[data-step="1"]:not([hidden])) .rider{color:#f4efe6}
-  body:has(#setup[data-step="1"]:not([hidden])) .rider.empty{color:rgba(244,239,230,.66)}
+  #setup[data-step="1"] #names input{height:96px;font-size:30px;background:#d9a54c;color:#1f1d1b;box-shadow:0 10px 22px -7px rgba(31,29,27,.45)}
+  #setup[data-step="1"] #names input::placeholder{color:rgba(31,29,27,.6);font-weight:600}
+  #setup[data-step="1"] #names input.ready{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 22'%3E%3Crect width='14' height='22' rx='3.5' fill='%231f1d1b'/%3E%3Crect x='1.8' y='2.8' width='10.4' height='15' rx='1' fill='%23d9a54c'/%3E%3Cpath d='M4 10.6l2.2 2.2 3.8-4.2' fill='none' stroke='%231f1d1b' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='5' y='19.3' width='4' height='1.2' rx='.6' fill='%23d9a54c'/%3E%3C/svg%3E") no-repeat right 9px center/13px #d9a54c;box-shadow:0 0 0 3px #1f1d1b,0 10px 22px -7px rgba(31,29,27,.45)}
+  body:has(#setup[data-step="1"]:not([hidden])) .rider{color:#1f1d1b}
+  body:has(#setup[data-step="1"]:not([hidden])) .rider.empty{color:rgba(31,29,27,.6)}
   #setup[data-step="1"] #more{width:72px;height:72px}
   #setup[data-step="1"] #go button.main{font-size:22px;padding:22px}
 }

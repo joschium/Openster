@@ -113,14 +113,14 @@ html body.p-spiel #menuBtn{color:var(--d-mut);border-color:var(--d-edge)}
 
 /* Textfelder: eingelassen, also dunkler als die Knöpfe */
 html body:is(.p-index,.p-karten,.p-mix,.p-spiel) :is(#cid,#link,#dg,#name,#title,#artist,#year,#fix input){background:#100e0c;color:var(--d-fg);border-color:var(--d-edge)}
-/* Spielstart: hier sind die Namensschilder hell, damit sie zuerst auffallen */
+/* Spielstart: hier sind die Namensschilder golden, damit sie zuerst auffallen */
 @media(min-width:700px){
-  html body.p-spiel #setup[data-step="1"] #names input{background:#ece3d0;color:#1f1d1b;box-shadow:0 10px 22px -7px #000}
-  html body.p-spiel #setup[data-step="1"] #names input::placeholder{color:#5d574e}
-  html body.p-spiel #setup[data-step="1"] #names input.ready{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 22'%3E%3Crect width='14' height='22' rx='3.5' fill='%231f1d1b'/%3E%3Crect x='1.8' y='2.8' width='10.4' height='15' rx='1' fill='%23d9a54c'/%3E%3Cpath d='M4 10.6l2.2 2.2 3.8-4.2' fill='none' stroke='%231f1d1b' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='5' y='19.3' width='4' height='1.2' rx='.6' fill='%23d9a54c'/%3E%3C/svg%3E") no-repeat right 9px center/13px #ece3d0;box-shadow:0 0 0 3px var(--d-gold),0 10px 22px -7px #000}
+  html body.p-spiel #setup[data-step="1"] #names input{background:var(--d-gold);color:#1f1d1b;box-shadow:0 10px 22px -7px #000}
+  html body.p-spiel #setup[data-step="1"] #names input::placeholder{color:rgba(31,29,27,.65)}
+  html body.p-spiel #setup[data-step="1"] #names input.ready{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 22'%3E%3Crect width='14' height='22' rx='3.5' fill='%231f1d1b'/%3E%3Crect x='1.8' y='2.8' width='10.4' height='15' rx='1' fill='%23d9a54c'/%3E%3Cpath d='M4 10.6l2.2 2.2 3.8-4.2' fill='none' stroke='%231f1d1b' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='5' y='19.3' width='4' height='1.2' rx='.6' fill='%23d9a54c'/%3E%3C/svg%3E") no-repeat right 9px center/13px var(--d-gold);box-shadow:0 0 0 3px #ece3d0,0 10px 22px -7px #000}
   html body.p-spiel:has(#setup[data-step="1"]:not([hidden])) .rider{color:#1f1d1b}
   .p-spiel #mitte ul{color:var(--d-mut)}
   .p-spiel #mitte svg{background:#ece3d0;stroke:#1f1d1b}
-  .p-spiel .gone{border-color:#161412}
-  html body.p-spiel:has(#setup[data-step="1"]:not([hidden])) .rider.empty{color:#5d574e}
+  .p-spiel .gone{border-color:var(--d-gold);background-color:#161412}
+  html body.p-spiel:has(#setup[data-step="1"]:not([hidden])) .rider.empty{color:rgba(31,29,27,.65)}
 }
