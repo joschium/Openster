@@ -235,6 +235,9 @@ label:has(#strict,#autoturn){display:flex;align-items:center;justify-content:cen
 }
 @media(min-width:700px) and (orientation:portrait){#setup{padding-bottom:60px}}
 #who{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center;min-height:40px}
+.slot .coin{display:inline-block;width:11px;height:11px;margin-inline-start:6px;vertical-align:middle;border-radius:50%;background:#f8dca0;border:1.5px solid #1f1d1b;box-sizing:border-box;text-decoration:none}
+#game .token{position:absolute;z-index:30;width:13px;height:13px;margin:-6.5px;border-radius:50%;background:#e2b055;border:1.5px solid #8a6420;box-sizing:border-box;box-shadow:0 2px 6px rgba(31,29,27,.3);pointer-events:none;text-decoration:none}
+#game .token.bit{width:6px;height:6px;margin:-3px;border:0;box-shadow:none}
 #game .ask{padding:7px 18px;border-radius:99px;background:#d9a54c;color:#1f1d1b;font-size:17px;font-weight:700;line-height:1.4;box-shadow:0 3px 10px rgba(31,29,27,.16)}
 #game .ask.new{animation:ask .35s ease-out}
 /* steht der Hinweis neben der Überschrift, braucht er sichtbar Abstand zu ihr */
@@ -1915,6 +1918,7 @@ function render(keepMsg){
   // eine Zeile pro Person mit zehn Plätzen, so sieht man den Stand auf einen Blick
   // die Liste zeigt nur so viele Plätze wie gerade nötig und wächst von rechts herein
   const cols=Math.min(GOAL,Math.max(...G.players.map(x=>x.cards.length))+1);
+  const coins=coinSpots();
   // wo die Karten jetzt liegen, bevor sich der Gegnerkasten ändert
   const old=new Map([...$('line').querySelectorAll('.card[data-key]')].map(c=>[c.dataset.key,rect(c)]));
   // die verdeckte Karte hat noch keinen Schlüssel: merken, wo sie liegt, damit sie nach dem Umdrehen mitgleitet
@@ -1926,8 +1930,10 @@ function render(keepMsg){
   $('others').replaceChildren(...G.players.map((x,k)=>{
     const row=el('div',x==p?'row now':'row'),name=el('strong'),cells=el('div','cells');
     const info=el('span','',`${x.cards.length}/${GOAL}`),chips=el('span','chips-t');
-    chips.setAttribute('aria-label',`${x.tokens} Token`);
-    if(x.tokens>4)chips.append(el('u'),`×${x.tokens}`);else for(let n=0;n<x.tokens;n++)chips.append(el('u'));
+    // ein gesetzter Token liegt auf der Zeitleiste und fehlt solange hier
+    const left=coinsOf(k);
+    chips.setAttribute('aria-label',`${left} Token`);
+    if(left>4)chips.append(el('u'),`×${left}`);else for(let n=0;n<left;n++)chips.append(el('u'));
     // Token nicht direkt neben dem Kartenstand, sonst liest man beides als eine Zahl
     name.append(el('span','',x.name),info,chips);
     const bet=G.bets.some(b=>b.p==k);
@@ -2000,6 +2006,7 @@ function render(keepMsg){
       else{
         const bet=G.bets.find(x=>x.slot==i),who=bet&&G.players[bet.p].name;
         const b=el('button',bet?'slot bet':'slot',who||'+');
+        if(bet){const u=el('u','coin');u.dataset.p=bet.p;b.append(u)}
         b.setAttribute('aria-label',(i==0?'Ganz an den Anfang':'Nach '+p.cards[i-1].year)+(who?`, belegt von ${who}`:''));
         // ein gelegter Token lässt sich durch Antippen zurücknehmen
         b.onclick=()=>G.picking==null&&bet?challenge(bet.p):place(i);
@@ -2093,6 +2100,75 @@ function render(keepMsg){
   fitText();
   placeAsk();requestAnimationFrame(placeAsk);
   slide(old);
+  coinMoves(coins);
+}
+// Token sichtbar bewegen: wandern sie den Besitzer oder auf eine Stelle, fliegen sie, werden sie verbraucht,
+// lösen sie sich auf. Verglichen wird, was zuletzt zu sehen war, egal ob am iPad oder am Handy ausgelöst
+let coinState;
+const betsShown=()=>G.phase=='guess'?G.bets:[];
+const coinsOf=k=>G.players[k].tokens-(betsShown().some(b=>b.p==k)?1:0);
+function coinSpots(){
+  const spot=e=>{const r=e&&rect(e);return r&&r.width?{x:r.left+r.width/2,y:r.top+r.height/2}:null};
+  return {
+    rows:[...$('others').children].map(row=>spot(row.querySelector('.chips-t u:last-of-type')||row.querySelector('.chips-t'))||spot(row.querySelector('strong'))),
+    slots:new Map([...$('line').querySelectorAll('.slot .coin')].map(u=>[+u.dataset.p,spot(u)])),
+    of:spot
+  };
+}
+function coin(at,cls){
+  const base=rect($('game')),u=el('u','token '+(cls||''));u.setAttribute('aria-hidden','true');
+  u.style.left=at.x-base.left+'px';u.style.top=at.y-base.top+'px';$('game').append(u);return u;
+}
+// verbraucht: der Token bläht sich auf und zerfällt in Funken
+function poof(at,delay=0){
+  const u=coin(at);
+  u.animate([{transform:'scale(1)',opacity:1},{transform:'scale(2.2)',opacity:.9,offset:.35},{transform:'scale(3)',opacity:0}],{duration:600,delay,easing:'ease-out',fill:'both'}).finished.then(()=>u.remove());
+  for(let n=0;n<7;n++){
+    const bit=coin(at,'bit'),w=n/7*Math.PI*2;
+    bit.animate([{transform:'none',opacity:0},{opacity:1,offset:.1},{transform:`translate(${Math.cos(w)*30}px,${Math.sin(w)*30}px) scale(.3)`,opacity:0}],{duration:600,delay:delay+150,easing:'cubic-bezier(.2,.7,.4,1)',fill:'both'}).finished.then(()=>bit.remove());
+  }
+}
+// unterwegs: im Bogen vom alten zum neuen Platz; das Ziel erscheint erst bei der Ankunft
+function toss(from,to,target,delay=0,done){
+  const u=coin(from),dx=to.x-from.x,dy=to.y-from.y;
+  if(target)target.style.visibility='hidden';
+  u.animate([{transform:'translate(0,0) scale(1)'},{transform:`translate(${dx*.5}px,${dy*.5-60}px) scale(2.1)`},{transform:`translate(${dx}px,${dy}px) scale(1)`}],{duration:700,delay,easing:'cubic-bezier(.45,0,.35,1)',fill:'both'})
+    .finished.then(()=>{u.remove();if(target)target.style.visibility='';done?.()});
+}
+function coinMoves(was){
+  const game=G,now={game,bets:betsShown().map(b=>b.p),counts:G.players.map((x,k)=>coinsOf(k))},last=coinState;
+  coinState=now;
+  if(!last||last.game!=game||last.counts.length!=now.counts.length||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const placed=now.bets.filter(k=>!last.bets.includes(k)),gone=last.bets.filter(k=>!now.bets.includes(k));
+  const diff=now.counts.map((n,k)=>n-last.counts[k]+(placed.includes(k)?1:0)-(gone.includes(k)&&G.phase=='guess'?1:0));
+  if(!placed.length&&!gone.length&&!diff.some(d=>d))return;
+  requestAnimationFrame(()=>{
+    if(G!=game)return;
+    const spots=coinSpots(),rowCoin=k=>$('others').children[k]?.querySelector('.chips-t u:last-of-type');
+    for(const k of placed){
+      const u=$('line').querySelector(`.slot .coin[data-p="${k}"]`),to=spots.slots.get(k);
+      if(was.rows[k]&&to)toss(was.rows[k],to,u);
+    }
+    for(const k of gone){
+      const from=was.slots.get(k);if(!from)continue;
+      if(G.phase=='guess'&&spots.rows[k])toss(from,spots.rows[k],rowCoin(k));
+      else poof(from);
+    }
+    const losers=diff.map((d,k)=>d<0?k:-1).filter(k=>k>=0);
+    diff.forEach((d,k)=>{
+      if(d<=0||!spots.rows[k])return;
+      // wandert der Token weiter, kommt er von der Person davor, sonst aus der Überschrift
+      const prev=losers.shift(),from=prev!=null?was.rows[prev]:spots.of($('who'));
+      if(from)toss(from,spots.rows[k],rowCoin(k));
+    });
+    for(const k of losers){
+      const from=was.rows[k];if(!from)continue;
+      // Joker: die Token fliegen nacheinander zur neuen Karte und lösen sich dort auf
+      const card=diff[k]<=-JOKER&&spots.of($('line').querySelector('.card.flip'));
+      if(card)for(let n=0;n<JOKER;n++)toss(from,card,null,n*110,()=>poof(card));
+      else poof(from);
+    }
+  });
 }
 // Karten, die Platz machen, gleiten im selben Takt wie der Kasten an ihren neuen Platz und wechseln dabei weich die Größe
 function slide(old){
