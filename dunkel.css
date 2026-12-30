@@ -12,6 +12,7 @@ body.p-index{--bg:#161412;--fg:#d6cfc3;--hot:#c79a50}
 .p-index input,.p-index textarea,.p-index select{background:var(--d-card);color:var(--d-fg);border:1px solid var(--d-line)}
 .p-index #target{background:none;border:0}
 .p-index #setup a{color:var(--d-gold)}
+.p-index #rulesLink{background:var(--d-card)}
 .p-index #cardsLink{background:var(--d-card);border-color:var(--d-edge)}
 .p-index #pairLink{background:transparent;color:var(--d-fg)}
 .p-index #pair{--sheet:var(--d-box);--ink:var(--d-fg);--soft:var(--d-mut);--edge:var(--d-line);--tile:var(--d-card);--gold:var(--d-gold)}

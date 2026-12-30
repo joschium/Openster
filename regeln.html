@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Openster – So wird gespielt</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+body{margin:0;background:var(--d-bg,#f4efe6);color:var(--d-fg,#1f1d1b);font:17px/1.45 system-ui,sans-serif;text-align:center;-webkit-tap-highlight-color:transparent}
+main{box-sizing:border-box;max-width:620px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 16px calc(52px + env(safe-area-inset-bottom))}
+.webapp main{padding-top:calc(56px + env(safe-area-inset-top))}
+[hidden]{display:none!important}
+button{font:inherit;font-weight:600;border:0;border-radius:99px;padding:11px 20px;background:var(--d-card,#fffdf8);color:inherit;box-shadow:0 0 0 1px rgba(31,29,27,.08),0 6px 14px -8px rgba(50,35,12,.5);cursor:pointer;touch-action:manipulation}
+button:active:not(:disabled){transform:scale(.96)}
+button:disabled{opacity:.35;cursor:default}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.back{display:inline-block;padding:9px 16px;border-radius:99px;background:var(--d-card,#fffdf8);color:inherit;box-shadow:0 3px 10px rgba(31,29,27,.14);font-size:16px;font-weight:600;text-decoration:none}
+#mode{display:flex;gap:2px;padding:3px;border-radius:99px;background:var(--d-box,#e6ded0)}
+#mode button{padding:7px 14px;background:transparent;box-shadow:none;font-size:15px}
+#mode button[aria-pressed=true]{background:var(--d-card,#fffdf8);box-shadow:0 0 0 1.5px #d9a54c}
+#step{flex:1;display:flex;flex-direction:column;justify-content:center;padding:18px 0}
+h1{margin:0 0 8px;font-size:clamp(26px,6vw,36px);line-height:1.15;letter-spacing:-.02em}
+p{margin:0 auto 10px;max-width:480px}
+.small{font-size:15px;color:var(--d-mut,#6d675e)}
+.try{min-height:1.5em;margin:12px auto 0;font-weight:700}
+.line{display:flex;align-items:center;justify-content:center;gap:6px;min-height:104px;margin:18px 0 6px}
+.card{box-sizing:border-box;flex:0 1 82px;min-width:0;aspect-ratio:4/5;border-radius:12px;background:var(--d-card,#fff);box-shadow:0 6px 14px -6px rgba(50,35,12,.45);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:clamp(18px,5vw,24px);font-weight:800}
+.card small{font-size:11px;font-weight:500;opacity:.7}
+.card.down{background:radial-gradient(circle,#d9a54c 0 16px,transparent 17px),repeating-radial-gradient(circle,#1f1d1b 0 3px,#37332d 4px,#1f1d1b 6px);color:#1f1d1b;font-size:22px}
+.card.good{box-shadow:0 0 0 3px #3f8f4f}.card.bad{box-shadow:0 0 0 3px #c0473c}
+.card.turn{animation:turn .45s ease-out}
+@keyframes turn{from{transform:rotateY(90deg)}}
+.slot{flex:none;width:clamp(34px,9vw,46px);height:80px;padding:0;border:2px dashed #bcb19b;border-radius:12px;background:transparent;box-shadow:none;font-size:22px;color:inherit}
+.slot.coined{border-style:solid;border-color:#d9a54c}
+.coin{display:inline-block;width:24px;height:24px;border-radius:50%;background:#e2b055;border:1.5px solid #8a6420;box-sizing:border-box;vertical-align:-6px}
+.coin.pop{animation:pop .45s cubic-bezier(.2,.9,.3,1.5)}
+@keyframes pop{from{transform:scale(0)}}
+.acts{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:14px}
+.gold{background:#d9a54c;color:#1f1d1b}
+.disc{width:150px;height:150px;margin:18px auto 4px;padding:0;border-radius:50%;background:radial-gradient(circle,#1f1d1b 0 4.5%,#d9a54c 5% 28%,transparent 29%),repeating-radial-gradient(circle,#1f1d1b 0 3px,#37332d 4px,#1f1d1b 6px);animation:spin 2.5s linear infinite paused}
+.disc.on{animation-play-state:running;box-shadow:0 0 0 6px #d9a54c}
+@keyframes spin{to{rotate:360deg}}
+.purse{font-size:15px;font-weight:600}
+.purse .coin{width:18px;height:18px;margin:0 2px;vertical-align:-4px}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.nav button{min-width:104px}
+#next{background:#1f1d1b;color:#f4efe6}
+#dots{display:flex;gap:7px}
+#dots i{width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.2}
+#dots i.on{opacity:1;background:#d9a54c}
+@media(prefers-color-scheme:dark){#next{background:#c79a50;color:#1b1814}}
+@media(prefers-reduced-motion:reduce){.card.turn,.coin.pop,.disc{animation:none}}
+</style>
+<link rel="stylesheet" href="dunkel.css" media="screen and (prefers-color-scheme:dark)">
+<script src="dunkel.js"></script>
+</head>
+<body class="p-regeln">
+<main>
+<div class="top">
+<a class="back" href="./">‹ Zurück</a>
+<div id="mode" role="group" aria-label="Spielart"><button data-m="cards">Mit Karten</button><button data-m="pad">Am iPad</button></div>
+</div>
+<section id="step" aria-live="polite"></section>
+<div class="nav"><button id="prev">Vorher</button><div id="dots" aria-hidden="true"></div><button id="next">Weiter</button></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const isPad=navigator.maxTouchPoints>1&&/iPad|Macintosh|Android(?!.*Mobile)/.test(navigator.userAgent);
+let mode=isPad?'pad':'cards',at=0;
+const pad=()=>mode=='pad';
+const h=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+const card=(year,title)=>{const c=h('div','card');if(year==null){c.classList.add('down');c.textContent='?'}else{c.append(String(year));if(title)c.append(h('small','',title))}return c};
+const coin=pop=>h('span',pop?'coin pop':'coin');
+const button=(text,cls,click)=>{const b=h('button',cls,text);b.type='button';b.onclick=click;return b};
+
+// Jeder Schritt füllt die Bühne und darf neu zeichnen
+const STEPS=[
+  {title:'Das Ziel',
+   text:()=>'Jede Person baut eine Zeitleiste aus Songs: links die älteren, rechts die neueren. Wer zuerst 10 Karten hat, gewinnt.',
+   draw(box){
+     const line=h('div','line');line.append(card(1987));box.append(line);
+     box.append(h('p','small',pad()?'Zum Start bekommt jede Person eine offene Karte und 2 Token.':'Zum Start bekommt jede Person eine offene Karte und 2 Token, z. B. Münzen.'));
+   }},
+  {title:'Song hören',
+   text:()=>pad()?'Wer dran ist, tippt auf Play. Titel und Interpret bleiben geheim.':'Jemand zieht eine Karte, ohne die Rückseite anzusehen, und scannt den Code über die Platte auf der Startseite. Der Song läuft, ohne Titel und Interpret zu verraten.',
+   draw(box){
+     const say=h('p','try','Tipp die Platte an.');
+     const disc=button('','disc',()=>{const on=disc.classList.toggle('on');say.textContent=on?'Der Song läuft … (hier ohne Ton)':'Pause.'});
+     disc.setAttribute('aria-label','Abspielen');box.append(disc,say);
+   }},
+  {title:'Karte einordnen',
+   text:()=>'Wann ist der Song erschienen? Wer dran ist, legt die verdeckte Karte an die passende Stelle. Probier es: Der Song klingt nach den späten Achtzigern.',
+   draw(box){
+     let where=null,open=false;
+     const line=h('div','line'),say=h('p','try'),acts=h('div','acts');box.append(line,say,acts);
+     const paint=()=>{
+       const years=[1975,1999];line.textContent='';acts.textContent='';
+       for(let i=0;i<=2;i++){
+         if(where==i){const c=card(open?1987:null,open?'Der Song':'');if(open)c.classList.add('turn',where==1?'good':'bad');line.append(c)}
+         else if(!open){const s=button('+','slot',()=>{where=i;paint()});s.setAttribute('aria-label',['Vor 1975','Zwischen 1975 und 1999','Nach 1999'][i]);line.append(s)}
+         if(i<2)line.append(card(years[i]));
+       }
+       say.textContent=open?where==1?'Richtig! 1987 liegt zwischen 1975 und 1999. Die Karte bleibt liegen.':'Falsch: Der Song ist von 1987. Die Karte kommt weg.':where==null?'Tipp auf ein +.':'Liegt sie gut? Dann umdrehen.';
+       if(open)acts.append(button('Nochmal','',()=>{where=null;open=false;paint()}));
+       else if(where!=null)acts.append(button('Umdrehen','gold',()=>{open=true;paint()}));
+     };
+     paint();
+     box.append(h('p','small','Kommt ein Jahr schon vor, passt die Karte davor und dahinter.'));
+   }},
+  {title:'Einspruch',
+   text:()=>'Anna hat ihre Karte ganz nach rechts gelegt. Du bist sicher: Der Song ist älter als 1975! Vor dem Umdrehen darfst du einen Token auf die richtige Stelle in Annas Leiste legen.',
+   draw(box){
+     let bet=null,open=false;
+     const line=h('div','line'),say=h('p','try'),acts=h('div','acts');box.append(line,say,acts);
+     const paint=()=>{
+       line.textContent='';acts.textContent='';
+       const spot=i=>{
+         if(open&&i==0&&bet==0){const c=card(1969);c.classList.add('turn','good');return c}
+         const s=button('+','slot',()=>{bet=bet==i?null:i;paint()});s.disabled=open;
+         if(bet==i){s.textContent='';s.classList.add('coined');s.append(coin(!open))}
+         s.setAttribute('aria-label',i?'Zwischen 1975 und 1999':'Vor 1975');return s;
+       };
+       const anna=card(open?1969:null);if(open)anna.classList.add('turn','bad');
+       line.append(spot(0),card(1975),spot(1),card(1999));
+       if(!(open&&bet==0))line.append(anna);
+       say.textContent=open?bet==0?'Treffer: Es war 1969. Du bekommst die Karte in deine Leiste.':'Es war 1969. Anna lag falsch, aber dein Token saß an der falschen Stelle und ist weg.':bet==null?'Tipp auf die Stelle, an die der Song gehört.':'Token liegt. Jetzt wird aufgedeckt.';
+       if(open)acts.append(button('Nochmal','',()=>{bet=null;open=false;paint()}));
+       else if(bet!=null)acts.append(button('Umdrehen','gold',()=>{open=true;paint()}));
+     };
+     paint();
+     box.append(h('p','small',(pad()?'Am iPad tippst du erst deinen Namen und dann die Stelle an (mit Handy geht es dort). ':'Wer zuerst „Einspruch“ ruft, legt zuerst. ')+'Lag Anna richtig, ist dein Token weg. Jede Stelle kann nur einmal belegt werden.'));
+   }},
+  {title:'Titel und Interpret',
+   text:()=>'Wer Titel und Interpret weiß, bekommt 1 Token. Pro Runde bekommt ihn nur eine Person: zuerst wer dran ist, sonst die schnellste andere.',
+   draw(box){
+     let got=false;
+     const purse=h('p','purse'),say=h('p','try'),acts=h('div','acts');
+     const paint=pop=>{
+       purse.textContent='Deine Token: ';for(let i=0;i<(got?3:2);i++)purse.append(coin(pop&&i==2));
+       acts.textContent='';acts.append(button(got?'Zurücknehmen':'Ich wusste es!',got?'':'gold',()=>{got=!got;paint(got)}));
+       say.textContent=got?'+1 Token':'';
+     };
+     const line=h('div','line');line.append(card(1984,'Purple Rain'));box.append(line,purse,acts,say);paint();
+     if(pad())box.append(h('p','small','Ohne Handys: nach dem Umdrehen den Namen antippen. Mit Handys tippt ihr die Antwort ein: Titel und Interpret 1 Token, mit richtigem Jahr 1½, nur der Interpret ½.'));
+   }},
+  {title:'Token ausgeben',
+   text:()=>'Wer dran ist, kann Token auch eintauschen. Probier es aus.',
+   draw(box){
+     let have=6;
+     const purse=h('p','purse'),say=h('p','try'),acts=h('div','acts');
+     const spend=(n,text)=>()=>{have-=n;paint();say.textContent=text};
+     const paint=()=>{
+       purse.textContent='Deine Token: ';for(let i=0;i<have;i++)purse.append(coin());if(!have)purse.append('keine');
+       acts.textContent='';
+       const skip=button('Anderer Song (1)','',spend(1,pad()?'Ein neuer Song läuft.':'Karte weg, neue ziehen.')),
+         joker=button('Joker-Karte (5)','',spend(5,'Eine Karte kommt ohne Raten an die richtige Stelle deiner Leiste.'));
+       skip.disabled=have<1;joker.disabled=have<5;acts.append(skip,joker);
+       if(have<6)acts.append(button('Nochmal','',()=>{have=6;say.textContent='';paint()}));
+     };
+     box.append(purse,acts,say);paint();
+     box.append(h('p','small','Ein Einspruch kostet ebenfalls 1 Token.'));
+   }},
+  {title:'Los geht’s',
+   text:()=>'Danach ist die nächste Person dran. Wer zuerst 10 Karten in der Zeitleiste hat, gewinnt.',
+   draw(box){
+     box.append(h('p','',pad()?'Sind vorher alle Songs gespielt, gewinnt, wer die meisten Karten hat. Stimmt ein Jahr nicht, lässt es sich nach dem Umdrehen unter „Jahr falsch?“ ändern.':'Ist der Stapel vorher leer, gewinnt, wer die meisten Karten hat.'));
+     const a=h('a','back',pad()?'Zum Spiel am iPad':'Karten erstellen');a.href=pad()?'spiel.html':'karten.html';
+     const acts=h('div','acts');acts.append(a);box.append(acts);
+   }}
+];
+
+function show(){
+  const s=STEPS[at],box=$('step');
+  box.textContent='';
+  box.append(h('h1','',s.title),h('p','',s.text()));
+  s.draw(box);
+  for(const b of $('mode').children)b.setAttribute('aria-pressed',b.dataset.m==mode);
+  $('prev').disabled=!at;
+  $('next').style.visibility=at<STEPS.length-1?'':'hidden';
+  $('dots').replaceChildren(...STEPS.map((x,i)=>h('i',i==at?'on':'')));
+  scrollTo(0,0);
+}
+$('mode').onclick=e=>{const m=e.target.dataset.m;if(m){mode=m;show()}};
+$('prev').onclick=()=>{at--;show()};
+$('next').onclick=()=>{at++;show()};
+show();
+</script>
+<script src="aktuell.js"></script>
+</body>
+</html>
