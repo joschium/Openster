@@ -63,7 +63,12 @@ figcaption{margin-top:6px;font-size:14px;color:var(--d-mut,#6d675e)}
 </main>
 <script>
 // die Proberunde ist für den großen Bildschirm: am Handy steht nur die Karten-Tour da
-if(Math.min(screen.width,screen.height)<600)document.getElementById('trial').remove();
+if(Math.min(screen.width,screen.height)<600){
+  // ohne die Proberunde daneben gibt es nichts, wovon sich „echte Karten“ abheben
+  const trial=document.getElementById('trial');
+  trial.nextElementSibling.querySelector('b').textContent='Tour zum Mitmachen';
+  trial.remove();
+}
 </script>
 <script src="aktuell.js"></script>
 </body>
