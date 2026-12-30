@@ -2205,7 +2205,7 @@ function poof(at,delay=0){
 // unterwegs: im Bogen vom alten zum neuen Platz; das Ziel erscheint erst bei der Ankunft. Weg und Größe sind
 // Bild für Bild auf einer weichen Kurve vorberechnet (kein Knick oben am Bogen), gezeichnet wird der Token doppelt
 // so groß und verkleinert gezeigt, damit er beim Wachsen scharf bleibt und die Grafik ihn allein bewegen kann
-const smooth=t=>t*t*t*(t*(t*6-15)+10);
+const smooth=t=>t*t*t*(t*(t*6-15)+10),APPEAR=700;
 function toss(from,to,target,delay=0,done,flat,fade){
   const u=coin(from,'fly'),dx=to.x-from.x,dy=to.y-from.y,steps=[];
   if(target)target.style.visibility='hidden';
@@ -2213,8 +2213,10 @@ function toss(from,to,target,delay=0,done,flat,fade){
   const lift=flat?0:Math.min(22,Math.hypot(dx,dy)*.12),peak=flat?1.3:1.7;
   for(let n=0;n<=48;n++){
     const t=n/48,e=smooth(t),arc=Math.sin(Math.PI*e);
-    steps.push({offset:t,opacity:fade?Math.min(1,t*7):1,transform:`translate(${dx*e}px,${dy*e-lift*arc}px) scale(${(1+(peak-1)*arc)/2})`});
+    steps.push({offset:t,transform:`translate(${dx*e}px,${dy*e-lift*arc}px) scale(${(1+(peak-1)*arc)/2})`});
   }
+  // ein neuer Token taucht vor dem Abflug langsam aus der Karte auf, statt plötzlich dazuliegen
+  if(fade)u.animate([{opacity:0,scale:'.4'},{opacity:1,scale:'1'}],{duration:APPEAR,delay:delay-APPEAR,easing:'ease-in-out',fill:'both'});
   u.animate(steps,{duration:850,delay,fill:'both'}).finished.then(()=>{u.remove();if(target)target.style.visibility='';done?.()});
 }
 // Beim Setzen wächst der Token im Flug zur Marke, dann blenden die Buchstaben ein; beim Zurücknehmen umgekehrt.
@@ -2291,7 +2293,7 @@ function coinMoves(was){
         const from=prev!=null?was.rows[prev]:now.of(source)||now.of($('who')),end=rowCoin(k);
         if(!from||!to){for(const x of [target,end])if(x)x.style.visibility='';return}
         if(source)glow(source);
-        toss(from,to,end,source?500:0,null,prev!=null,prev==null);
+        toss(from,to,end,prev!=null?0:source?900:APPEAR,null,prev!=null,prev==null);
       });
     });
     for(const k of losers){
