@@ -1606,6 +1606,17 @@ function direction(){
     }
   },800);
 }
+// die aufgedeckte Karte dreht sich nur einmal um: wird neu gezeichnet (Kasten auf, Token …),
+// läuft die Drehung höchstens dort weiter, wo sie war, statt von vorn anzufangen
+let turnedSong,turnedAt;
+function turnUp(c){
+  if(turnedSong!==G.song){turnedSong=G.song;turnedAt=performance.now()}
+  const t=performance.now()-turnedAt;
+  c.classList.toggle('flip',t<550);
+  // die Klasse gleich nach der Drehung wieder weg: ein nur umgehängtes Element spielt sie sonst nochmal ab
+  if(t<550){c.style.animationDelay=`-${t}ms`;c.onanimationend=e=>{if(e.animationName=='flip')c.classList.remove('flip')}}
+  return c;
+}
 function button(text,cls,click){const b=el('button',cls,text);b.onclick=click;$('controls').append(b);return b}
 function playButton(row,pausing,label,click){
   const b=el('button');b.id='toggle';b.setAttribute('aria-label',label);b.onclick=click;
@@ -2170,8 +2181,8 @@ function render(keepMsg){
     // Nach dem Umdrehen liegt die neue Karte (richtig oder falsch) an der gewählten Stelle.
     // Ohne Einsortier-Lücken rücken die Karten zusammen.
     if(G.phase!='ready'){
-      if(G.right)items[G.slot].classList.add('good','flip');
-      else if(G.thief==null||!G.moved)items.splice(G.slot,0,hearable(card(G.song,'bad flip'),G.song));
+      if(G.right){items[G.slot].classList.add('good');turnUp(items[G.slot])}
+      else if(G.thief==null||!G.moved)items.splice(G.slot,0,turnUp(hearable(card(G.song,'bad'),G.song)));
     }
     add(...items);
     // auf schmalen Karten steht nur das Jahr, dann Interpret und Titel darunter
@@ -2414,7 +2425,11 @@ function slide(old){
     // beim Klappen wandert auch die schon gelegte, verdeckte Karte mit
     for(const c of $('line').querySelectorAll(shifted?'.card':'.card[data-key]')){
       const turning=c.classList.contains('flip'),from=c.dataset.key?old.get(c.dataset.key)||turning&&old.get(''):old.get('');if(!from||!from.width)continue;
-      const to=rect(c),dx=from.left+from.width/2-to.left-to.width/2,dy=from.top+from.height/2-to.top-to.height/2;
+      // ohne die Drehung messen, sonst ist die Karte hochkant gestellt fast null breit und wird riesig verzerrt
+      if(turning)c.style.animationName='none';
+      const to=rect(c);
+      if(turning)c.style.animationName='';
+      const dx=from.left+from.width/2-to.left-to.width/2,dy=from.top+from.height/2-to.top-to.height/2;
       const sx=from.width/to.width,sy=from.height/to.height;
       if(Math.abs(dx)+Math.abs(dy)<1&&Math.abs(sx-1)+Math.abs(sy-1)<.02)continue;
       // beim Umdrehen gehört transform schon der Drehung, deshalb hier translate und scale
