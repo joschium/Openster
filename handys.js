@@ -122,7 +122,7 @@ const Antwort=(()=>{
     flipNext=value;
     const box=lobby.querySelector('.qr'),plate=$('mitte');
     // ist der Code noch nicht da, sieht die leere Fläche aus wie die Platte und dreht sich erst später
-    if(value&&!box.firstChild)return choose(value);
+    if(value&&!box.querySelector(':scope>:not(.cross)'))return choose(value);
     flip(value?plate:box,()=>choose(value),value?box:plate);
   }
   function choose(value){

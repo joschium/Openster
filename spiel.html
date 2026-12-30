@@ -432,27 +432,20 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
   #setup[data-step="1"] #names input{pointer-events:auto;height:64px;font-size:21px;touch-action:none}
   #setup[data-step="1"] #more{position:absolute;z-index:3;translate:-50% -50%;width:56px;height:56px;background-color:transparent;border:2px dashed #bcb19b;box-shadow:none}
   #setup[data-step="1"] #mode{order:1;margin:0}
-  #setup[data-step="1"] #mitte{order:2;flex:none;display:flex;align-items:center;justify-content:center;width:var(--platte);aspect-ratio:1;border-radius:50%;font-size:64px;color:#1f1d1b;background:radial-gradient(circle,#f4efe6 0 4%,#d9a54c 5% 28%,transparent 29%),repeating-radial-gradient(circle,#1f1d1b 0 3px,#37332d 4px,#1f1d1b 6px);transition:scale .2s}
+  #setup[data-step="1"] #mitte{order:2;flex:none;display:flex;align-items:center;justify-content:center;width:var(--platte);aspect-ratio:1;border-radius:50%;font-size:64px;color:#1f1d1b;background:radial-gradient(circle,#d9a54c 0 28%,transparent 29%),repeating-radial-gradient(circle,#1f1d1b 0 3px,#37332d 4px,#1f1d1b 6px);transition:scale .45s cubic-bezier(.3,1.3,.5,1)}
     /* über der Platte losgelassen heißt entfernen: sie wird größer, und aus dem Loch in der Mitte wird ein Kreuz */
   #setup[data-step="1"] #mitte{position:relative}
-  #setup[data-step="1"] #mitte::before,#setup[data-step="1"] #mitte::after{content:'';position:absolute;left:50%;top:50%;translate:-50% -50%;width:5.8%;height:5.8%;border-radius:99px;background:#f4efe6;transition:width .4s cubic-bezier(.3,.8,.3,1),height .4s,rotate .4s cubic-bezier(.3,.8,.3,1),background-color .3s}
+  .cross{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
   #setup[data-step="1"].drop #mitte{scale:1.12}
   /* der Hinweis weicht der größeren Platte aus */
   #setup[data-step="1"] #seatHint{transition:translate .2s}
   #setup[data-step="1"].drop #seatHint{translate:0 22px}
-  #setup[data-step="1"].drop #mitte::before,#setup[data-step="1"].drop #mitte::after{width:36%;height:4.6%;background:#1f1d1b}
-  #setup[data-step="1"].drop #mitte::before{rotate:45deg}
-  #setup[data-step="1"].drop #mitte::after{rotate:-45deg}
   #setup[data-step="1"].drop #names input.moving{scale:.3;opacity:0}
   /* mit Handys dasselbe auf dem QR-Code: der Code tritt zurück, ein Kreuz wächst heraus */
-  #setup[data-step="1"] #lobby .qr{position:relative;transition:scale .2s}
-  #setup[data-step="1"] #lobby .qr>*{transition:opacity .2s}
-  #setup[data-step="1"] #lobby .qr::before,#setup[data-step="1"] #lobby .qr::after{content:'';position:absolute;left:50%;top:50%;translate:-50% -50%;width:0;height:4.6%;border-radius:99px;background:#1f1d1b;opacity:0;transition:width .4s cubic-bezier(.3,.8,.3,1),rotate .4s cubic-bezier(.3,.8,.3,1),opacity .2s}
+  #setup[data-step="1"] #lobby .qr{position:relative;transition:scale .45s cubic-bezier(.3,1.3,.5,1)}
+  #setup[data-step="1"] #lobby .qr>:not(.cross){transition:opacity .25s}
   #setup[data-step="1"].drop #lobby .qr{scale:1.12}
-  #setup[data-step="1"].drop #lobby .qr>*{opacity:.12}
-  #setup[data-step="1"].drop #lobby .qr::before,#setup[data-step="1"].drop #lobby .qr::after{width:46%;opacity:1}
-  #setup[data-step="1"].drop #lobby .qr::before{rotate:45deg}
-  #setup[data-step="1"].drop #lobby .qr::after{rotate:-45deg}
+  #setup[data-step="1"].drop #lobby .qr>:not(.cross){opacity:0}
   #setup[data-step="1"] #lobby .who{transition:translate .2s}
   #setup[data-step="1"].drop #lobby .who{translate:0 22px;font-size:0;font-weight:700}
   #setup[data-step="1"].drop #lobby .who::after{content:attr(data-gone);font-size:15px}
@@ -468,7 +461,7 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
   #setup[data-step="1"]:has(#resume:not([hidden])){--weiter:40px}
   .webapp #setup[data-step="1"]{--platte:max(150px,min(360px,calc(100dvh - 470px - var(--weiter,0px) - env(safe-area-inset-top) - env(safe-area-inset-bottom)),80vw))}
   #setup[data-step="1"] #lobby .qr{width:var(--platte);aspect-ratio:1}
-  #lobby button.qr:empty{pointer-events:none;background:radial-gradient(circle,#f4efe6 0 4%,#d9a54c 5% 28%,transparent 29%),repeating-radial-gradient(circle,#1f1d1b 0 3px,#37332d 4px,#1f1d1b 6px)}
+  #lobby button.qr:not(:has(>:not(.cross))){pointer-events:none;background:radial-gradient(circle,#f4efe6 0 4%,#d9a54c 5% 28%,transparent 29%),repeating-radial-gradient(circle,#1f1d1b 0 3px,#37332d 4px,#1f1d1b 6px)}
   #setup[data-step="1"].phones #seatHint{display:none}
   /* in beiden Ansichten dieselben Abstände, damit beim Umdrehen nichts springt */
   #setup[data-step="1"] #seatHint{order:3;display:block;margin:0;font-size:15px;color:#6d675e}
@@ -702,6 +695,55 @@ function glide(change){
 // iOS setzt Schrift in gedrehten und bewegten Eingabefeldern unzuverlässig (verschwindet, verrutscht). Darum
 // zeichnen wir die Namen selbst darüber; nur das Feld, in das gerade getippt wird, zeigt seine eigene Schrift
 const tags=new Map();
+// Zum Entfernen verwandelt sich das Loch der Platte fließend in ein Kreuz; beim QR-Code zieht sich
+// das Quadrat des Codes zu einem Kreuz zusammen. Eine Feder treibt beides, so ist auch das Zurück weich
+const cross={p:0,v:0,to:0,run:0};
+function outline(p,square){
+  const cap=(t,a,w)=>{const c=Math.abs(Math.cos(t)),n=Math.abs(Math.sin(t));return n>1e-6&&w/n*c<=a?w/n:a*c+Math.sqrt(Math.max(0,w*w-a*a*n*n))};
+  const q=Math.max(0,p),a=(square?27:12.5)*q,w=square?4.4:3.2-.4*Math.min(1,q),soft=5*Math.min(1,a/8);
+  let d='';
+  for(let i=0;i<240;i++){
+    const t=i/240*Math.PI*2,turned=t-Math.min(q,1.15)*Math.PI/4;
+    const x=cap(turned,a,w),y=cap(turned+Math.PI/2,a,w),h=soft?Math.max(soft-Math.abs(x-y),0)/soft:0;
+    let r=Math.max(x,y)+h*h*soft/4;
+    if(square){const side=29/Math.max(Math.abs(Math.cos(t)),Math.abs(Math.sin(t)));r=side+(r-side)*Math.min(1,q)}
+    d+=(i?'L':'M')+(r*Math.cos(t)).toFixed(2)+' '+(r*Math.sin(t)).toFixed(2);
+  }
+  return d+'Z';
+}
+function shape(host,square){
+  if(!host)return;
+  let svg=host.querySelector(':scope>.cross');
+  if(!svg){
+    svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('class','cross');svg.setAttribute('viewBox','-50 -50 100 100');svg.setAttribute('aria-hidden','true');
+    svg.append(document.createElementNS(svg.namespaceURI,'path'));host.append(svg);
+  }
+  svg.firstChild.setAttribute('d',outline(cross.p,square));
+  svg.firstChild.setAttribute('fill',square?'#1f1d1b':'#f4efe6');
+  svg.style.opacity=square?Math.max(0,Math.min(1,cross.p*2.2)):1;
+}
+function drawCross(){
+  const phones=$('setup').classList.contains('phones');
+  shape($('mitte'),false);
+  // ohne Code sieht die Fläche noch wie die Platte aus und verwandelt sich auch so
+  const qr=phones&&document.querySelector('#lobby .qr');
+  if(qr)shape(qr,!!qr.querySelector(':scope>:not(.cross)'));
+}
+function setCross(on){
+  cross.to=on?1:0;
+  if(cross.run||cross.p==cross.to)return;
+  let last=performance.now();
+  const step=now=>{
+    let dt=Math.min(.05,(now-last)/1000);last=now;
+    for(;dt>0;dt-=.008){const h=Math.min(dt,.008);cross.v+=((cross.to-cross.p)*150-cross.v*19)*h;cross.p+=cross.v*h}
+    const done=Math.abs(cross.to-cross.p)<.002&&Math.abs(cross.v)<.02;
+    if(done){cross.p=cross.to;cross.v=0}
+    drawCross();
+    cross.run=done?0:requestAnimationFrame(step);
+  };
+  cross.run=requestAnimationFrame(step);
+}
 function drawNames(){
   const on=!$('setup').hidden&&edges();
   for(const [plate,tag] of tags)if(!plate.isConnected){tag.remove();tags.delete(plate)}
@@ -726,6 +768,7 @@ function drawNames(){
   requestAnimationFrame(drawNames);
 }
 requestAnimationFrame(drawNames);
+drawCross();
 function order(){glide(sortPlates)}
 function sortPlates(){
   const sorted=SIDES.flatMap(onSide);
@@ -761,6 +804,7 @@ function movable(plate){
       if(over)for(const e of [$('seatHint'),document.querySelector('#lobby .who')])
         if(e)e.dataset.gone=plate.value.trim()?'Loslassen: '+plate.value.trim()+' entfernen':'Loslassen zum Entfernen';
       $('setup').classList.toggle('drop',over&&plates().length>2);
+      setCross(over&&plates().length>2);
       $('setup').classList.toggle('keep',over&&plates().length<=2);
     };
     plate.onpointerup=plate.onpointercancel=u=>{
@@ -768,6 +812,7 @@ function movable(plate){
       if(!moved)return;
       const over=middle(to(u));
       $('setup').classList.remove('drop','keep');
+      setCross(false);
       const drop=()=>{plate.classList.remove('moving');plate.style.translate=''};
       if(u.type!='pointerup')return glide(()=>{drop();layoutTable()});
       const p=to(u);
