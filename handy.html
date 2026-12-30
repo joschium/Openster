@@ -34,7 +34,8 @@ header i{display:inline-block;width:12px;height:12px;margin-left:4px;border-radi
 #mini .year small{font-size:12px;font-weight:400;opacity:.65}
 #mini .here{min-height:44px;background:#26231f;border:2px solid var(--gold);color:#e8c27a}
 #mini .bet{min-height:44px;background:rgba(217,165,76,.16);border:1.5px solid var(--line)}
-#mini .bet.own{border:2px solid var(--gold)}
+#mini .bet.own{border:2px solid var(--gold);position:relative;padding:6px 40px;box-shadow:none;color:inherit;background:rgba(217,165,76,.16)}
+#mini .undo{position:absolute;right:14px;opacity:.6}
 #mini button.free{min-height:44px;padding:6px;border:2px dashed var(--gold);background:transparent;box-shadow:none;color:inherit}
 #mini u{display:flex;flex:none;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 5px;box-sizing:border-box;border-radius:99px;background:#d9a54c;border:1.5px solid #8a6420;color:#1f1d1b;font-size:13px;font-weight:700;text-decoration:none}
 #einspruch{font-size:22px;padding:20px}
@@ -73,8 +74,7 @@ header #leave span{color:inherit;font-weight:700}
   <header><button id="leave" title="Name wechseln"><span id="me"></span> ✎</button><span id="tokens"></span></header>
   <h1 id="status"></h1>
   <button class="main" id="einspruch" hidden>Einspruch!</button>
-  <button id="withdraw" hidden>Einspruch zurücknehmen</button>
-  <p id="where" hidden></p>
+  <p id="where" hidden>Wohin gehört die Karte?</p>
   <div id="mini" hidden></div>
   <button id="cancel" hidden>Doch nicht</button>
   <button id="joker" hidden>Joker-Karte für 5 Token</button>
@@ -171,19 +171,21 @@ function timeline(k,picking){
   const turn=state.players[state.turn],at=state.lies,bets=state.bets||[];
   // wer selbst dran ist, schaut aufs iPad: dort liegt die eigene Zeitleiste
   const on=state.turn!=k&&state.phase=='guess'&&at!=null&&turn.cards?.length>0;
-  $('mini').hidden=$('where').hidden=!on;
+  $('mini').hidden=!on;$('where').hidden=!on||!picking;
   if(!on){miniSeen='';$('mini').replaceChildren();return}
   const seen=JSON.stringify([round,state.turn,at,bets,picking,k,turn.cards,state.players.map(x=>x.name)]);
   if(seen==miniSeen)return;
   miniSeen=seen;
   const keyed=(e,key)=>{e.dataset.key=key;return e};
-  $('where').textContent=picking?'Wohin gehört die Karte?':`Zeitleiste von ${turn.name}`;
   const list=[];
   for(let i=0;i<=turn.cards.length;i++){
     const b=bets.find(x=>x.slot==i);
     if(i===at)list.push(keyed(el('div','here',`? Karte von ${turn.name}`),'here'));
     else if(b){
-      const row=el('div',b.p==k?'bet own':'bet');row.append(el('u',null,initials(b.p)),b.p==k?'Dein Einspruch':state.players[b.p].name);list.push(keyed(row,'bet'+b.p));
+      // der eigene Einspruch lässt sich durch Antippen zurücknehmen
+      const own=b.p==k,row=el(own?'button':'div',own?'bet own':'bet');row.append(el('u',null,initials(b.p)),own?'Dein Einspruch':state.players[b.p].name);
+      if(own){row.append(el('span','undo','✕'));row.setAttribute('aria-label','Einspruch zurücknehmen');row.onclick=()=>{row.disabled=true;send({type:'withdraw',round}).catch(()=>{row.disabled=false})}}
+      list.push(keyed(row,'bet'+b.p));
     }else if(picking){
       const x=el('button','free','Hierhin');
       x.setAttribute('aria-label',i==0?`Vor ${turn.cards[0].year}`:`Nach ${turn.cards[i-1].year}`);
@@ -227,7 +229,6 @@ function render(){
   $('einspruch').disabled=state.picking!=null;
   $('einspruch').textContent=state.picking!=null&&!picking?`${state.players[state.picking].name} war schneller …`:'Einspruch!';
   $('cancel').hidden=!picking;
-  $('withdraw').hidden=!bet||mine;$('withdraw').disabled=false;
   timeline(k,picking);
   $('joker').hidden=!(state.phase=='ready'&&mine&&me.tokens>=5);$('joker').disabled=false;
   const answered=(state.answered||[]).includes(k);
@@ -269,7 +270,6 @@ $('scan').onclick=async()=>{
 $('join').onclick=()=>{const name=$('name').value.trim();if(!name)return;switching=false;send({type:'join',name}).catch(()=>{})};
 $('joker').onclick=()=>{$('joker').disabled=true;send({type:'joker',round}).catch(()=>{})};
 $('einspruch').onclick=()=>send({type:'bet',round}).catch(()=>{});
-$('withdraw').onclick=()=>{$('withdraw').disabled=true;send({type:'withdraw',round}).catch(()=>{$('withdraw').disabled=false})};
 $('cancel').onclick=()=>send({type:'cancel',round}).catch(()=>{});
 $('leave').onclick=()=>{switching=true;render()};
 $('guess').onsubmit=e=>{
