@@ -1248,9 +1248,10 @@ addEventListener('resize',()=>{
   if(wide==spotsWide)return;
   spotsWide=wide;settling=true;
   const old=spots;
-  // erst wenn Karten und Kasten ihre neue Größe haben
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  // noch im selben Bild alles neu ausmessen und losgleiten, sonst blitzt es kurz am Ziel auf
+  (()=>{
     settling=false;
+    if(G&&!$('game').hidden)fit();
     if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
     const now=whereabouts();
     for(const [key,to] of now){
@@ -1260,7 +1261,7 @@ addEventListener('resize',()=>{
       if(Math.abs(dx)+Math.abs(dy)>2)to.e.animate([{translate:`${dx}px ${dy}px`},{translate:'0px 0px'}],{duration:650,easing:'cubic-bezier(.3,.7,.25,1)',composite:'add'});
     }
     spots=now;
-  }));
+  })();
 });
 
 // zurück zum Start: das Spiel bleibt gespeichert und lässt sich fortsetzen
@@ -1627,7 +1628,8 @@ function status(){
   const parts=[];
   if(text)parts.push(el('span','',text));
   const chip=ask&&el('span','ask',ask);
-  if(chip&&ask!=asked)chip.classList.add('new');
+  // nur einmal aufploppen, auch wenn der Hinweis später den Platz wechselt
+  if(chip&&ask!=asked){chip.classList.add('new');chip.onanimationend=()=>chip.classList.remove('new')}
   // immer direkt unter dem Gegnerkasten
   asked=ask;$('who').replaceChildren(...parts);$('askRow').replaceChildren(...chip?[chip]:[]);
   $('askRow').classList.remove('side');
@@ -1636,11 +1638,15 @@ function status(){
 // quer schwebt der Hinweis unter dem Kasten; reicht der Platz bis zur Zeitleiste nicht, steht er neben dem Text
 function placeAsk(){
   const row=$('askRow'),box=$('others'),game=$('game');
-  if(upright()){row.classList.remove('side');row.style.left=row.style.top='';return}
+  if(upright()){row.classList.remove('side');row.style.left=row.style.top=row.style.visibility='';return}
   const chip=row.firstChild||$('who').querySelector('.ask');
   if(!chip||game.hidden)return;
   if(chip.parentNode!=row)row.append(chip);
   row.classList.add('side');
+  // solange der Kasten noch aufklappt, warten: danach ruft fit() hier wieder an
+  const growing=box.getAnimations().some(a=>a.effect.getKeyframes().some(k=>k.width));
+  row.style.visibility=growing?'hidden':'';
+  if(growing)return;
   const within=e=>{let x=0,y=0;for(;e&&e!=game;e=e.offsetParent){x+=e.offsetLeft;y+=e.offsetTop}return [x,y]};
   const [x,y]=within(box),top=y+box.offsetHeight+8;
   row.style.top=top+'px';
