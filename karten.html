@@ -22,7 +22,7 @@ button{background:#1f1d1b;color:#fff;font-weight:700}
 .back b{font-size:30pt;line-height:1.2}
 .back span,.back em{font-size:10pt;direction:ltr}
 @media screen and (max-width:700px){#out{zoom:.5}}
-@media screen{.warn{background:#ffe27a}}
+@media screen{.warn{background:#f7e4b9;box-shadow:inset 0 0 0 2px #d9a54c!important}}
 @media print{small{display:none}#ui{display:none}.page{margin-bottom:0}}
 @media screen{body{background:#f4efe6;color:#1f1d1b}#ui a{color:#1f1d1b}:is(#ui,#foot) button{background:#1f1d1b;color:#1f1d1b;border-color:#1f1d1b}.page{background:#fff;color:#000}}
 #ui{padding-top:36px}
@@ -103,7 +103,7 @@ a.zurueck{display:inline-block;margin-top:40px;padding:9px 16px;border:1.5px sol
 <details id="setbox" hidden><summary>Gespeicherte Karten</summary><div id="sets"></div></details>
 <details id="dgbox">
 <summary><span>Jahreszahlen prüfen<span id="rec"> (empfohlen)</span><small id="dgstate"></small></span></summary>
-<p>Spotify nennt manchmal ein zu spätes Jahr, z. B. bei Best-of-Alben. Die App sucht nach einem früheren und markiert solche Karten gelb. Es gibt zwei Wege:</p>
+<p>Spotify nennt manchmal ein zu spätes Jahr, z. B. bei Best-of-Alben. Die App sucht nach einem früheren und markiert solche Karten golden. Es gibt zwei Wege:</p>
 <p><b>Wikipedia</b><br>Geht sofort, findet aber nicht jeden Song.</p>
 <button id="onlywd">Nur mit Wikipedia prüfen</button>
 <p><b>Zusätzlich Discogs</b><br>Eine große Musikdatenbank, die mehr Songs kennt. Dafür einmal einrichten:</p>
@@ -339,7 +339,7 @@ async function check(){
   if(me!=run)return;
   $('stop').hidden=true;
   if(saved)store();
-  say(stopped?`${total} Karten fertig. Prüfung abgebrochen.`:`${total} Karten geprüft. ${open} gelb markierte bitte ansehen.`);
+  say(stopped?`${total} Karten fertig. Prüfung abgebrochen.`:`${total} Karten geprüft. ${open} golden markierte bitte ansehen.`);
 }
 
 async function build(id,isAlbum){
