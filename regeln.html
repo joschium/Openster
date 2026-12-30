@@ -66,7 +66,7 @@ p{margin:0 auto 10px;max-width:480px}
 <script>
 const $=id=>document.getElementById(id);
 const isPad=navigator.maxTouchPoints>1&&/iPad|Macintosh|Android(?!.*Mobile)/.test(navigator.userAgent);
-let mode=isPad?'pad':'cards',at=0;
+let mode=isPad&&!/[?&]karten\b/.test(location.search)?'pad':'cards',at=0;
 const pad=()=>mode=='pad';
 const h=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
 const card=(year,title)=>{const c=h('div','card');if(year==null){c.classList.add('down');c.textContent='?'}else{c.append(String(year));if(title)c.append(h('small','',title))}return c};
@@ -80,6 +80,8 @@ const STEPS=[
    draw(box){
      const line=h('div','line');line.append(card(1987));box.append(line);
      box.append(h('p','small','Zum Start bekommt jede Person eine offene Karte und 2 Token, z. B. Münzen.'));
+     const a=h('a','back gold','Tour durch die App');a.href='karten.html?tour';
+     const acts=h('div','acts');acts.append(a);box.append(acts);
    }},
   {title:'Song hören',
    text:()=>'Jemand zieht eine Karte, ohne die Rückseite anzusehen, und scannt den Code über die Platte auf der Startseite. Der Song läuft, ohne Titel und Interpret zu verraten.',
@@ -170,7 +172,7 @@ const STEPS=[
 
 // am iPad: eine Proberunde im echten Spiel statt einzelner Seiten
 const TOUR={title:'Proberunde',
-  text:()=>'Spielt eine Runde im echten Spiel, ohne Ton. Sprechblasen erklären Schritt für Schritt, was zu tun ist.',
+  text:()=>'Spielt eine Runde im echten Spiel, mit Ton, wenn Spotify verbunden ist. Sprechblasen erklären Schritt für Schritt, was zu tun ist.',
   draw(box){
     const a=h('a','back gold','Proberunde starten');a.href='spiel.html?tour';
     const acts=h('div','acts');acts.append(a);box.append(acts);
