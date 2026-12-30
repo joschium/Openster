@@ -435,12 +435,14 @@ async function checkRejoin(){
   let running=false;
   if(localStorage.joined&&Date.now()-localStorage.joinedAt<6*36e5&&Netz.cfg())try{
     const state=JSON.parse(await Netz.get(`rooms/${localStorage.joined}/state`)||'null');
-    running=!!state&&state.phase!='won'&&state.seats?.[(await Netz.signIn()).uid]!=null;
+    // nur solange das Spiel auf dem iPad offen ist und sich dort eben noch gemeldet hat
+    running=!!state?.on&&Date.now()-state.at<60000&&state.seats?.[(await Netz.signIn()).uid]!=null;
   }catch(e){}
   link.hidden=!running;
 }
 addEventListener('pageshow',checkRejoin);
 document.addEventListener('visibilitychange',checkRejoin);
+setInterval(checkRejoin,10000);
 </script>
 <script src="aktuell.js"></script>
 </body>

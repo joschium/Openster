@@ -156,11 +156,13 @@ const Antwort=(()=>{
   // der laufende Song geht erst nach dem Umdrehen hinaus, damit niemand spicken kann
   function snapshot(){
     const names=G?G.players.map(p=>p.name):lobbyNames(),mine={};
+    // läuft das Spiel gerade sichtbar auf dem iPad? Nur dann bietet das Handy „Zurück zum Spiel“ an
+    const running=!!G&&!$('game').hidden&&!document.hidden&&G.phase!='won';
     for(const [uid,name] of Object.entries(seats())){const k=names.findIndex(n=>same(n,name));if(k>=0)mine[uid]=k}
-    if(!G)return {phase:'lobby',seats:mine,players:names.map(name=>({name}))};
+    if(!G)return {on:false,phase:'lobby',seats:mine,players:names.map(name=>({name}))};
     const card=c=>({year:c.year,artist:c.artist,title:short(c.title)});
     const open=G.phase=='shown'||G.phase=='won';
-    return {phase:G.phase,seats:mine,round:G.round||0,turn:G.turn,slot:G.slot!=null,at:G.slot,bets:G.bets||[],picking:G.picking,
+    return {on:running,phase:G.phase,seats:mine,round:G.round||0,turn:G.turn,slot:G.slot!=null,at:G.slot,bets:G.bets||[],picking:G.picking,
       players:G.players.map(p=>({name:p.name,tokens:p.tokens,cards:p.cards.map(card)})),
       answered:(G.guesses||[]).map(g=>g.k),
       ...open&&G.song?{result:{song:card(G.song),right:G.right,thief:G.thief,bonus:G.bonus??null,winner:G.winner,
@@ -171,10 +173,15 @@ const Antwort=(()=>{
     const next=JSON.stringify(snapshot());
     if(next==sent)return;
     sent=next;
-    try{await Netz.put(`rooms/${room}/state`,next)}
+    // mit Uhrzeit: bleibt das Lebenszeichen aus, gilt das Spiel als beendet
+    try{await Netz.put(`rooms/${room}/state`,JSON.stringify({...JSON.parse(next),at:Date.now()}))}
     catch(e){sent=null;say('Die Handys sind gerade nicht erreichbar.');clearTimeout(timer);timer=setTimeout(send,3000)}
   }
   window.netSync=()=>{if(on&&ready){clearTimeout(timer);timer=setTimeout(send,120)}};
+  setInterval(()=>{if(!document.hidden&&!$('game').hidden){sent=null;netSync()}},20000);
+  // beim Weglegen sofort melden, für einen Zeitgeber ist es dann oft zu spät
+  document.addEventListener('visibilitychange',()=>send());
+  addEventListener('pagehide',()=>send());
 
   // ---------- Wünsche der Handys ----------
   const done=new Set();

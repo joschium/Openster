@@ -81,7 +81,7 @@ header #leave span{color:inherit;font-weight:700}
 const $=id=>document.getElementById(id);
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
 const net=t=>$('net').textContent=t||'';
-let room=(new URLSearchParams(location.search).get('r')||localStorage.joined||'').toUpperCase(),uid,state,stream,switching=false;
+let room=(new URLSearchParams(location.search).get('r')||localStorage.joined||'').toUpperCase(),uid,state,stream,switching=false,shown;
 let round,sentGuess=null,asked=0,lock;
 
 async function send(action){
@@ -96,9 +96,12 @@ async function connect(){
     uid=(await Netz.signIn()).uid;
     if(!await Netz.get(`rooms/${room}/host`)){room='';show();return net('Diesen Code gibt es nicht.')}
     localStorage.joined=room;
-    stream?.close();greeted=false;
+    stream?.close();greeted=false;shown=null;
     stream=Netz.listen(`rooms/${room}/state`,raw=>{
       try{state=JSON.parse(raw||'null')}catch(e){state=null}
+      // das regelmäßige Lebenszeichen des iPads ändert nur die Uhrzeit: dann nichts neu aufbauen
+      const seen=state&&JSON.stringify({...state,at:0}),same=seen&&seen==shown;shown=seen;
+      if(same){if(state.seats?.[uid]!=null)localStorage.joinedAt=Date.now();return}
       // damit die Startseite „Zurück zum Spiel“ anbieten kann
       if(state?.seats?.[uid]!=null)localStorage.joinedAt=Date.now();
       net(state?'':'Warte auf das iPad …');render();
