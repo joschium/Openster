@@ -210,7 +210,7 @@ function cards(){
     {at:'#out .page.back .card',use:true,title:'Deine Karten',text:'Jede Karte bekommt vorne einen QR-Code und hinten Interpret, Jahr und Titel. Hier siehst du vier Beispiele für Rückseiten. Probier es aus: Jeden Text kannst du antippen und ändern.',next:'Weiter',
       enter:()=>{render(demo);$('pickbox').open=false}},
     {at:'#dgbox summary',title:'Jahre prüfen',text:'Spotify nennt manchmal ein zu spätes Jahr. Hier kannst du die Jahre nachschlagen lassen. Fragliche Karten werden golden markiert.',next:'Weiter'},
-    {at:'#out .card.warn',use:true,title:'Goldene Karten',text:'Ist ein Jahr fraglich, wird die Karte golden. Tipp auf das vorgeschlagene Jahr, um es zu übernehmen, oder auf ✓, wenn das jetzige stimmt. Mit „Googeln“ kannst du selbst nachschauen.',next:'Weiter',
+    {at:'#out .page.back .card:nth-child(2)',use:true,title:'Goldene Karten',text:'Ist ein Jahr fraglich, wird die Karte golden. Tipp auf das vorgeschlagene Jahr, um es zu übernehmen, oder auf ✓, wenn das jetzige stimmt. Mit „Googeln“ kannst du selbst nachschauen.',next:'Weiter',
       enter:()=>{const c=q('.back .card')[1];c.querySelector('b').textContent=2004;mark(c,{best:1983,src:'Wikipedia'})}},
     {at:'#print',title:'Drucken',text:'Speichere die Karten als PDF und drucke sie beidseitig, an der langen Kante gespiegelt. Dann ausschneiden.',next:'Weiter zum Abspielen',
       leave:()=>location.href='./?tour'}
