@@ -483,6 +483,9 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
   .playing #game:has(#line.veiled) :is(#stage,#who,#controls){transform:translateX(calc(-50% - 10px))}
 }
 #line.veiled{opacity:0;visibility:hidden}
+#line>:is(.card,.slot):not(.drag){transition:translate .25s cubic-bezier(.3,.7,.3,1),background-color .2s,border-color .2s}
+#stage .card.drag,#line .card.drag{transition:scale .2s}
+#line>.slot.aim{background:rgba(217,165,76,.3);border-color:#b98a35}
 #who.arrive>span:first-child{position:relative;z-index:15;pointer-events:none;display:inline-block;padding:4px 16px;margin:-4px -16px;border-radius:99px;white-space:nowrap;animation:arrive 1.8s cubic-bezier(.3,.7,.2,1) var(--wait,0s) both}
 @keyframes arrive{0%{opacity:0;scale:1.6}
   16%,62%{opacity:1;scale:2;background:#1f1d1b;color:#f4efe6;box-shadow:0 0 0 1px #d9a54c,0 12px 30px rgba(0,0,0,.3)}}
@@ -1556,6 +1559,24 @@ const vertical=()=>getComputedStyle($('line')).flexDirection=='column';
 const after=(card,event)=>{const r=rect(card),e=point(event);return vertical()?e.clientY>r.top+r.height/2:e.clientX>r.left+r.width/2};
 // Fragezeichen oder Stapel antippen: Song starten (oder anhalten). Die ziehbare Karte regelt das selbst
 $('stage').onclick=e=>{if(!e.target.closest('.drag'))$('toggle')?.click()};
+// schwebt die Karte über der Zeitleiste, rücken die Nachbarn zur Seite und zeigen, wo sie landen würde
+function makeRoom(c,event){
+  const line=$('line');
+  const items=[...line.children].filter(k=>k!=c&&k.matches('.card,.slot'));
+  const at=event&&items.filter(k=>k.matches('.card:not(.hidden)')&&after(k,event)).length;
+  const card=line.querySelector('.card:not(.hidden)');
+  const gap=card?Math.min(48,(vertical()?card.offsetHeight:card.offsetWidth)*.32):20;
+  // die gezogene Karte wird dabei etwas kleiner, damit man die Lücke darunter sieht
+  c.style.scale=event?'.74':'';
+  if(event)document.querySelectorAll('.dir').forEach(k=>k.remove());
+  let n=0;
+  for(const k of items){
+    const card=k.matches('.card:not(.hidden)'),side=!event?0:n<at?-1:card||n>at?1:0;
+    k.classList.toggle('aim',!!event&&!card&&n==at);
+    k.style.translate=side?(vertical()?`0 ${side*gap}px`:`${side*gap}px 0`):'';
+    if(card)n++;
+  }
+}
 // verdeckte Karte mit dem Finger in die Zeitleiste ziehen
 function draggable(c){
   c.classList.add('drag');
@@ -1568,7 +1589,12 @@ function draggable(c){
       const m=point(event);
       moved||=Math.hypot(m.clientX-x,m.clientY-y)>8;
       // nach einem Einspruch liegt die Karte fest
-      if(moved&&G.picking==null&&!G.bets.length)c.style.transform=`translate(${m.clientX-x}px,${m.clientY-y}px)`;
+      if(!moved||G.picking!=null||G.bets.length)return;
+      c.style.transform=`translate(${m.clientX-x}px,${m.clientY-y}px)`;
+      const u=point(event),line=rect($('line')),pile=rect($('stage'));
+      const near=vertical()?u.clientX>line.left-90&&u.clientX<line.right+90:u.clientY>line.top-90&&u.clientY<line.bottom+90;
+      const home=u.clientX>pile.left&&u.clientX<pile.right&&u.clientY>pile.top&&u.clientY<pile.bottom;
+      makeRoom(c,near&&!home?event:null);
     };
     c.onpointerup=c.onpointercancel=event=>{
       c.onpointermove=c.onpointerup=c.onpointercancel=null;
@@ -1582,8 +1608,11 @@ function draggable(c){
       }
       if(moved&&event.type=='pointerup'&&near&&!home&&G.picking==null&&!G.bets.length){
         const cards=[...$('line').querySelectorAll('.card:not(.hidden)')];
-        return place(cards.filter(k=>after(k,event)).length,from);
+        const spot=cards.filter(k=>after(k,event)).length;
+        makeRoom(c,null);
+        return place(spot,from);
       }
+      makeRoom(c,null);
       c.style.transform='';
       if(moved)fly(c,from);
       else if(event.type=='pointerup'&&c.parentNode==$('line'))flip(c);
@@ -1658,7 +1687,6 @@ function status(){
   placeAsk();
 }
 // quer schwebt der Hinweis unter dem Kasten; reicht der Platz bis zur Zeitleiste nicht, steht er neben dem Text
-let following;
 function placeAsk(){
   const row=$('askRow'),box=$('others'),game=$('game');
   if(upright()){row.classList.remove('side');row.style.left=row.style.top='';return}
@@ -1671,13 +1699,6 @@ function placeAsk(){
     row.style.top=y+h+8+'px';
     row.style.left=Math.max(0,Math.min(x+w/2-row.offsetWidth/2,game.clientWidth-row.offsetWidth))+'px';
   };
-  // solange der Kasten noch aufklappt, fährt der Hinweis an seiner Unterkante mit
-  if(box.getAnimations().some(a=>a.effect.getKeyframes().some(k=>k.width))){
-    const now=rect(box),base=rect(game);
-    put(now.left-base.left,now.top-base.top,now.width,now.height);
-    cancelAnimationFrame(following);following=requestAnimationFrame(placeAsk);
-    return;
-  }
   const [x,y]=within(box),top=y+box.offsetHeight+8;
   put(x,y,box.offsetWidth,box.offsetHeight);
   if(top+row.offsetHeight>within($('line'))[1]-2){row.classList.remove('side');$('who').append(chip)}
@@ -1771,34 +1792,37 @@ function faceTurn(){
 }
 // Kasten, Zeitleiste und Kartenstapel bewegen sich beim Zugwechsel im selben Takt
 const MOVE={duration:700,easing:'cubic-bezier(.4,0,.2,1)'};
-// wechselt der Gegnerkasten Größe oder Platz, gleitet er dorthin, statt umzuspringen
+// Wechselt der Gegnerkasten Größe oder Platz, gleitet er dorthin. Bewegt werden dafür nur Abbilder per
+// transform: das rechnet die Grafik allein, ohne neues Layout, und ruckelt auch nicht, während Spotify lädt.
+// Der echte Kasten steht sofort an seinem Platz und wird erst am Ende wieder sichtbar.
 function glideBox(){
   const box=$('others');
   if($('game').hidden||!box.offsetWidth||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
-  const small=box.classList.contains('compact'),from=rect(box),ghost=small?null:box.cloneNode(true);
+  const small=box.classList.contains('compact'),from=rect(box),before=box.cloneNode(true);
   requestAnimationFrame(()=>{
     if($('game').hidden||box.classList.contains('compact')==small)return;
-    const to=rect(box);
-    // wieder aufgeklappt wird der Kasten selbst breiter: die rechte Kante führt ihn vom alten Platz mit
-    if(small){
-      const full=box.offsetHeight,start={width:from.width+'px',height:from.height+'px',marginBottom:(parseFloat(getComputedStyle(box).marginBottom)+full-from.height)+'px',overflow:'hidden'};
-      const end={width:box.offsetWidth+'px',height:full+'px',marginBottom:getComputedStyle(box).marginBottom,overflow:'hidden'};
-      const kept=box.style.cssText;Object.assign(box.style,start);
-      const at=rect(box);box.style.cssText=kept;
-      box.animate([{...start,translate:`${from.left+from.width-at.left-at.width}px ${from.top-at.top}px`},{...end,translate:'0 0'}],MOVE)
-        // während des Aufklappens ist der Kasten noch klein: danach alles neu ausmessen
-        .onfinish=()=>{if(G)fit()};
-      return;
-    }
-    // beim Zuklappen wird das alte Bild selbst schmaler und rückt an den neuen Platz, erst am Ende übernimmt der kleine Kasten
-    ghost.setAttribute('aria-hidden','true');
-    const place=r=>({left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
-    Object.assign(ghost.style,place(from),{position:'fixed',margin:0,zIndex:5,overflow:'hidden',pointerEvents:'none'});
-    $('game').append(ghost);
-    // die Karten im alten Bild blenden unterwegs aus, getauscht wird erst, wenn beide deckungsgleich sind
-    for(const cells of ghost.querySelectorAll('.cells'))cells.animate([{opacity:1},{opacity:0,offset:.7},{opacity:0}],{...MOVE,fill:'forwards'});
-    box.animate([{opacity:0},{opacity:0,offset:.92},{opacity:1}],MOVE);
-    ghost.animate([{...place(from),opacity:1},{opacity:1,offset:.92},{...place(to),opacity:0}],{...MOVE,fill:'forwards'}).onfinish=()=>ghost.remove();
+    for(const old of document.querySelectorAll('.glide'))old.remove();
+    box.getAnimations().forEach(a=>a.cancel());
+    const to=rect(box),wide=small?box.cloneNode(true):before,w=small?to:from,n=small?from:to;
+    // ein Fenster in der Größe des breiten Kastens schneidet rechts und unten ab, das Abbild darin hält links dagegen
+    const win=el('div','glide');
+    win.setAttribute('aria-hidden','true');
+    Object.assign(win.style,{position:'fixed',left:w.left+'px',top:w.top+'px',width:w.width+'px',height:w.height+'px',
+      overflow:'hidden',borderRadius:'16px',zIndex:5,pointerEvents:'none',willChange:'transform,opacity'});
+    Object.assign(wide.style,{position:'absolute',left:0,top:0,width:w.width+'px',height:w.height+'px',margin:0,willChange:'transform'});
+    win.append(wide);$('game').append(win);
+    const dw=w.width-n.width,dh=w.height-n.height;
+    const closed={win:`translate3d(${n.left+n.width-w.left-w.width}px,${n.top-w.top-dh}px,0)`,box:`translate3d(${dw}px,${dh}px,0)`};
+    const open={win:'translate3d(0,0,0)',box:'translate3d(0,0,0)'};
+    const [start,end]=small?[closed,open]:[open,closed];
+    const timing={...MOVE,fill:'both'};
+    // die kleinen Karten blenden unterwegs ein oder aus
+    for(const cells of wide.querySelectorAll('.cells'))cells.animate(small?[{opacity:0},{opacity:0,offset:.25},{opacity:1}]:[{opacity:1},{opacity:0,offset:.7},{opacity:0}],timing);
+    wide.animate([{transform:start.box},{transform:end.box}],timing);
+    // getauscht wird nach der Uhr und erst ganz am Ende, sonst sieht man kurz beide übereinander
+    box.animate([{opacity:0},{opacity:0,offset:.85},{opacity:1}],{duration:MOVE.duration});
+    win.animate([{opacity:1},{opacity:1,offset:.85},{opacity:0}],{duration:MOVE.duration,fill:'both'});
+    win.animate([{transform:start.win},{transform:end.win}],timing).onfinish=()=>win.remove();
   });
 }
 function render(keepMsg){
@@ -1862,11 +1886,11 @@ function render(keepMsg){
   $('controls').textContent='';$('stage').textContent='';$('fix')?.remove();
   if(!keep)$('line').textContent='';
   centerStage();
-  // nur verschieben und beschneiden statt die Breite zu animieren: das läuft ohne neues Layout und damit flüssig
+  // nur verschieben statt die Breite zu animieren: das läuft ohne neues Layout und damit flüssig
   if(!matchMedia('(prefers-reduced-motion:reduce)').matches){
     const timing=MOVE;
     const d=$('others').offsetWidth-before,dx=stageWas-rect($('stage')).left;
-    if(grew&&!opened&&before&&d>0)$('others').animate([{transform:`translateX(${d}px)`,clipPath:`inset(0 ${d}px 0 0 round 16px)`},{transform:'none',clipPath:'inset(0 0 0 0 round 16px)'}],timing);
+    if(grew&&!opened&&before&&d>0)$('others').animate([{transform:`translateX(${d}px)`},{transform:'none'}],timing);
     if(stageWas&&before&&Math.abs(dx)>1&&!vertical())$('stage').animate([{transform:`translateX(${dx}px)`},{transform:'none'}],timing);
   }
   status();
@@ -1989,7 +2013,7 @@ function slide(old,unveil){
     if(!G||$('game').hidden)return;
     sizeLine();
     if(unveil){
-      if(!$('line').classList.contains('veiled'))$('line').animate([{translate:upright()?'-70px 0':'0 30px',opacity:0},{translate:'0 0',opacity:1}],MOVE);
+      if(!$('line').classList.contains('veiled'))$('line').animate([{transform:upright()?'translate3d(-70px,0,0)':'translate3d(0,30px,0)',opacity:0},{transform:'translate3d(0,0,0)',opacity:1}],MOVE);
       return;
     }
     for(const c of $('line').querySelectorAll('.card[data-key]:not(.flip)')){
