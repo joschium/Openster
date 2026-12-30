@@ -51,7 +51,7 @@ const Antwort=(()=>{
   const buttons=['Nur dieses Gerät','Mit Handys'].map((text,i)=>{
     const b=el('button','',text);b.type='button';b.onclick=()=>choose(!!i);mode.append(b);return b;
   });
-  $('s1').prepend(mode);$('s2').prepend(lobby);
+  $('s1').prepend(mode);$('s1').after(lobby);
   const roomButton=el('button','link','QR-Code');roomButton.id='roomBtn';roomButton.hidden=true;
   const overlay=el('div');overlay.id='roomBox';overlay.hidden=true;
   overlay.innerHTML='<div><div class="qr"></div><p>Mit Openster oder der Handykamera scannen.</p><p class="who" role="status"></p><button type="button">Schließen</button></div>';

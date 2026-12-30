@@ -90,6 +90,10 @@ html body.p-spiel #names input.ready{background:url("data:image/svg+xml,%3Csvg x
 .p-karten .page .card.warn{background:#dfc58e}
 .p-spiel #setup #s2 .chips>[aria-pressed=true],.p-spiel #setup #saved>[aria-pressed=true]{background:var(--d-on)!important;box-shadow:0 0 0 1.5px var(--d-gold)}
 .p-spiel #more,.p-spiel #less{background-color:var(--d-card)}
-.p-spiel #count,.p-spiel #opts label,.p-spiel #setup #s2 .chips>#mixlink{color:var(--d-mut)}
+.p-spiel #count,.p-spiel #opts label,.p-spiel #turnOpt,.p-spiel #setup #s2 .chips>#mixlink{color:var(--d-mut)}
 
 .p-spiel #hint{background:var(--d-on);box-shadow:0 0 0 1.5px var(--d-gold)}
+
+.p-spiel #menu{background:var(--d-box);color:var(--d-fg);box-shadow:0 0 0 1px var(--d-line),0 14px 40px #000}
+html body.p-spiel #menuBtn{color:var(--d-mut);border-color:var(--d-edge)}
+.p-spiel #others .peek{color:var(--d-fg);background:transparent}

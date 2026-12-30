@@ -258,7 +258,7 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 /* Startseite: links der Tisch mit der Runde, rechts was gespielt wird */
 #setup h2{margin:0 0 10px;font-size:24px;letter-spacing:-.01em}
 #setup #s1>h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-#s1{display:grid;grid-template-columns:1fr auto auto auto 1fr;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:'mode mode mode mode mode' 't t t t t' '. less count more .';gap:8px;align-items:center}
+#s1{display:grid;grid-template-columns:1fr auto auto auto 1fr;grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:'mode mode mode mode mode' 't t t t t' '. less count more .' 'turn turn turn turn turn';gap:8px;align-items:center}
 #mode{grid-area:mode;justify-self:center;display:inline-flex;gap:0;margin:0;padding:3px;border-radius:99px;background:rgba(140,122,92,.16)}
 #mode button{width:auto;margin:0;padding:7px 18px;border:0;border-radius:99px;font-size:14px;background:transparent;box-shadow:none}
 #mode button[aria-pressed=true]{background:#fffdf8;color:#1f1d1b;box-shadow:0 0 0 2px #d9a54c}
@@ -275,6 +275,10 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 #more,#less{width:34px;height:34px;margin:0;padding:0;border-radius:50%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 4v12M4 10h12' stroke='%23857c6c' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") center/55% no-repeat #fffdf8}
 #more{grid-area:more}#less{grid-area:less;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4 10h12' stroke='%23857c6c' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E")}
 #less[hidden]{display:block!important;visibility:hidden}
+#turnOpt{grid-area:turn;justify-self:center;display:flex;align-items:center;gap:8px;margin:0;min-height:36px;font-size:13.5px;color:#6d675e}
+#setup #turnOpt input{width:19px;height:19px;border-radius:6px}
+#setup #turnOpt input::after{width:5px;height:9px;margin-top:-2px}
+#setup #turnOpt.same{visibility:hidden}
 #count{grid-area:count;font-size:14px;color:#6d675e;padding:0 4px}
 #opts{display:flex;flex-wrap:wrap;gap:0 22px}
 #opts label{display:flex;align-items:center;gap:8px;margin:0;min-height:36px;font-size:13.5px;color:#6d675e}
@@ -373,6 +377,48 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 @keyframes fade{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){#win,#winDisc svg,#winCards .card{animation:none!important}}
 [hidden]{display:none!important}
+/* Spielstart in zwei Schritten */
+#setup[data-step="1"] :is(#s2,#start),#setup[data-step="2"] :is(#s1,#lobby,#next,#resume){display:none}
+@media(orientation:landscape) and (min-width:900px){
+  #setup[data-step]:not([hidden]){grid-template-columns:minmax(0,1fr);grid-template-areas:'left' 'go';justify-items:center}
+  #setup[data-step="2"]:not([hidden]){grid-template-areas:'music' 'go'}
+  #setup[data-step="1"] #left{width:100%;max-width:640px}
+  #setup.phones[data-step="1"] #left{flex-direction:row;align-items:center;gap:36px;max-width:940px}
+  #setup.phones[data-step="1"] #s1{align-self:stretch}
+  #setup[data-step="1"] #lobby{flex:none;width:250px;flex-direction:column;text-align:center;margin:0}
+  #setup[data-step="2"] #left{display:contents}
+  #setup[data-step] #s2{width:100%;max-width:780px}
+  #setup[data-step] #go{width:100%;max-width:440px}
+}
+@media(orientation:portrait) and (min-width:700px){#setup[data-step="1"]:not([hidden]){justify-content:center}}
+/* die Playlists stehen in der Mitte, auch wenn es nur wenige sind */
+@media(orientation:landscape) and (min-width:900px){#setup[data-step="2"]:not([hidden]){grid-template-rows:minmax(0,auto) auto;align-content:center}}
+@media(orientation:portrait) and (min-width:700px){#setup[data-step="2"]:not([hidden]){justify-content:center;min-height:calc(100dvh - 210px)}}
+/* im Spiel */
+#line:not(.veiled){transition:opacity .5s ease}
+/* hochkant steht der Stapel in der Mitte, bis die Zeitleiste links dazukommt */
+@media(orientation:portrait) and (min-width:700px){
+  .playing :is(#stage,#who,#controls){transition:transform .45s cubic-bezier(.25,.8,.3,1)}
+  .playing #game:has(#line.veiled) :is(#stage,#who,#controls){transform:translateX(calc(-50% - 10px))}
+}
+#line.veiled{opacity:0;visibility:hidden}
+#intro{position:fixed;inset:0;z-index:15;display:flex;align-items:center;justify-content:center;pointer-events:none}
+#intro p{margin:0;padding:22px 44px;border-radius:99px;background:#1f1d1b;color:#f4efe6;box-shadow:0 0 0 2px #d9a54c,0 18px 50px rgba(0,0,0,.35);font-size:clamp(28px,5vw,48px);font-weight:800;text-align:center;max-width:80vw;overflow-wrap:anywhere;animation:intro 1.5s ease both}
+@keyframes intro{0%{opacity:0;scale:.92}14%,78%{opacity:1;scale:1}100%{opacity:0}}
+#others .peek{width:auto;align-self:center;margin:2px auto 0;padding:5px 14px;min-height:30px;border:0;border-radius:99px;background:transparent;box-shadow:none;font-size:12px;font-weight:600;opacity:.6}
+#others.compact .cells{display:none}
+#others.compact .row{grid-template-columns:var(--nw,92px)}
+/* alles Seltene liegt hinter einem Knopf in der Ecke */
+#menuBtn{display:none;position:fixed;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:13;width:44px;height:44px;margin:0;padding:0;border:1px solid rgba(140,122,92,.4);border-radius:50%;background:radial-gradient(circle,currentColor 2.2px,transparent 2.8px) center/9px 9px repeat-x content-box;color:#6d675e;cursor:pointer}
+html body.playing #menuBtn{display:block;width:44px;padding:0 8.5px}
+#menu{position:fixed;right:12px;bottom:calc(62px + env(safe-area-inset-bottom));z-index:13;display:flex;flex-direction:column;gap:2px;width:260px;box-sizing:border-box;padding:8px;border-radius:18px;background:#fffdf8;color:#1f1d1b;box-shadow:0 0 0 1px rgba(140,122,92,.3),0 14px 40px rgba(31,29,27,.25)}
+html body #menu>*{position:static!important;transform:none!important;margin:0!important;opacity:1!important;box-sizing:border-box;width:100%;height:auto;min-height:46px;padding:8px 14px!important;border:0!important;border-radius:12px;background:transparent;box-shadow:none;color:inherit;font-size:15px;font-weight:600;text-align:left;text-decoration:none}
+#menu #speaker{display:flex;align-items:center;gap:10px}
+#menu #dev2{flex:1;min-width:0;max-width:none;font-size:15px}
+#menu #theme{display:flex;align-items:center;gap:10px}
+#menu #theme::after{content:'Hell oder dunkel'}
+.webapp.upside body.playing #menuBtn{bottom:calc(34px + env(safe-area-inset-top))}
+.webapp.upside body.playing #menu{bottom:calc(86px + env(safe-area-inset-top))}
 </style>
 <link rel="stylesheet" href="stil.css" media="screen">
 <link rel="stylesheet" href="dunkel.css" media="screen and (prefers-color-scheme:dark)">
@@ -382,12 +428,13 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 <a class="back" href="./">‹ Zurück</a>
 
 <p id="rotate">Im Querformat spielt es sich besser</p>
-<section id="setup">
+<section id="setup" data-step="1">
 <div id="left">
 <div id="s1">
 <h2>Mitspielende</h2>
 <div id="names"><input placeholder="Name 1"><input placeholder="Name 2"></div>
 <button id="less" aria-label="Eine Person weniger" hidden></button><span id="count">Personen</span><button id="more" aria-label="Eine Person mehr"></button>
+<label id="turnOpt"><input type="checkbox" id="autoturn"> Bild zur Person am Zug drehen</label>
 </div>
 <div id="s3">
 <h2>Abspielen auf</h2>
@@ -402,12 +449,12 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 <div id="savedBox" hidden><h2>Gespeicherte Karten</h2><div class="chips" id="saved"></div></div>
 </div>
 <div id="opts">
-<label><input type="checkbox" id="autoturn"> Bild zur Person drehen</label>
 <label><input type="checkbox" id="strict" checked> Nur bestätigte Jahre</label>
 </div>
 </div>
 <div id="go">
 <p id="hint" role="status"></p>
+<button class="main" id="next">Weiter</button>
 <button class="main" id="start">Spiel starten</button>
 <button class="link" id="resume" hidden>Pausiertes Spiel fortsetzen</button>
 </div>
@@ -510,6 +557,8 @@ function layoutTable(){
     if(top<t.cy)e.dataset.top=1;else delete e.dataset.top;
     e.placeholder='Name '+(i+1);
   });
+  // drehen lohnt sich nur, wenn auf beiden Seiten jemand sitzt
+  $('turnOpt').classList.toggle('same',new Set(list.map(e=>!!e.dataset.top)).size<2);
 }
 const at=e=>[parseFloat(e.style.left),parseFloat(e.style.top)];
 const hits=(t,a,b)=>Math.abs(a[0]-b[0])<t.pw-4&&Math.abs(a[1]-b[1])<PH-4;
@@ -883,6 +932,14 @@ async function take(){
   return p;
 }
 
+// Schritt 1: wer spielt. Schritt 2: was gespielt wird
+const step=n=>{$('setup').dataset.step=n;say('');scrollTo(0,0)};
+$('next').onclick=()=>step(2);
+document.querySelector('.back').addEventListener('click',e=>{if($('setup').dataset.step=='2'){e.preventDefault();step(1)}});
+// nach einem Abstecher zum Mix geht es bei den Playlists weiter
+$('mixlink').addEventListener('click',()=>sessionStorage.step='2');
+if(sessionStorage.step){delete sessionStorage.step;$('setup').dataset.step=2}
+
 $('start').onclick=async()=>{
   if(!localStorage.refresh)return say('Verbinde dich zuerst auf der Openster-Startseite mit Spotify.');
   if(!picked.size&&!pickedSets.size)return say('Wähle eine Playlist oder gespeicherte Karten.');
@@ -907,7 +964,7 @@ $('quit').onclick=()=>{
   if(G.phase!='won'&&!confirm('Spiel beenden?'))return;
   pause();clearTimeout(winTimer);$('win').hidden=true;delete localStorage.game;delete sessionStorage.ingame;facing=null;G=null;ahead=null;waiting=false;
   document.body.classList.remove('playing');
-  $('game').hidden=true;$('setup').hidden=false;$('resume').hidden=true;$('open').hidden=true;say('');window.netSync?.();
+  $('game').hidden=true;$('setup').hidden=false;$('setup').dataset.step=1;$('resume').hidden=true;$('open').hidden=true;say('');window.netSync?.();
 };
 
 const setUpside=on=>{document.documentElement.classList.toggle('upside',on);sessionStorage.upside=on?'1':''};
@@ -919,7 +976,7 @@ $('back').onclick=()=>{
   delete sessionStorage.ingame;pause();clearTimeout(winTimer);save();facing=null;G=null;ahead=null;waiting=false;busy=false;flipping=false;
   document.querySelectorAll('.dir').forEach(x=>x.remove());
   document.body.classList.remove('playing');
-  $('win').hidden=true;$('game').hidden=true;$('setup').hidden=false;$('open').hidden=true;$('resume').hidden=false;$('start').disabled=false;say('');
+  $('win').hidden=true;$('game').hidden=true;$('setup').hidden=false;$('setup').dataset.step=1;$('open').hidden=true;$('resume').hidden=false;$('start').disabled=false;say('');
   scrollTo(0,0);window.netSync?.();
 };
 
@@ -960,7 +1017,7 @@ async function joker(){
   if(G!=game)return;
   if(!s){render();return say('Keine Karte mehr übrig.')}
   const p=G.players[G.turn],after=p.cards.findIndex(c=>c.year>s.year),at=after<0?p.cards.length:after;
-  p.tokens-=JOKER;p.cards.splice(at,0,s);
+  p.tokens-=JOKER;p.cards.splice(at,0,s);G.peek=true;
   if(p.cards.length>=GOAL)Object.assign(G,{phase:'won',winner:G.turn,song:s,slot:at,right:true,thief:null});
   else prepare();
   save();render();
@@ -1271,7 +1328,7 @@ function status(){
     G.phase!='guess'||G.slot==null?'':G.picking!=null?`${G.players[G.picking].name}: freie Stelle antippen`:
     openSlots()>0&&G.players.some((x,k)=>k!=G.turn&&x.tokens>0&&!G.bets.some(b=>b.p==k))?'Einspruch? Jetzt Namen antippen':'';
   const text=G.phase=='shown'?G.right?`Richtig, ${p.name}!`:thief?`Falsch. ${thief} bekommt die Karte!`:`Leider falsch, ${p.name}.`:
-    G.phase=='won'?`${G.players[G.winner??G.turn].name} gewinnt!`:ask&&!below?'':/\d$/.test(p.name)?`Zeitleiste von ${p.name}`:`${p.name}${/[sßxz]$/i.test(p.name)?'’':'s'} Zeitleiste`;
+    G.phase=='won'?`${G.players[G.winner??G.turn].name} gewinnt!`:G.phase=='ready'&&!G.peek?`${p.name} ist dran`:ask&&!below?'':/\d$/.test(p.name)?`Zeitleiste von ${p.name}`:`${p.name}${/[sßxz]$/i.test(p.name)?'’':'s'} Zeitleiste`;
   const parts=[];
   if(text)parts.push(el('span','',text));
   const chip=ask&&el('span','ask',ask);
@@ -1319,6 +1376,30 @@ let refitting=0;
 const refit=()=>refitting||=requestAnimationFrame(()=>{refitting=0;if(G&&!$('game').hidden&&upright()!=wasUpright)status();nameWidth();centerStage();sizeLine();placeFix();fitText()});
 addEventListener('resize',refit);
 new ResizeObserver(refit).observe($('line'));
+// zum Zugbeginn kurz groß: wer ist dran
+let introTurn=null;
+function intro(p){
+  if(G.phase!='ready'){introTurn=null;$('intro')?.remove();return}
+  if(introTurn==G.turn)return;introTurn=G.turn;
+  $('intro')?.remove();
+  const box=el('div'),name=el('p','',`${p.name} ist dran`);box.id='intro';box.setAttribute('aria-hidden','true');
+  box.append(name);name.onanimationend=()=>box.remove();$('game').append(box);
+}
+// während des Songs zeigt der Kasten nur den Stand; die Zeitleisten kommen beim Aufdecken und zwischen den Zügen
+let peek=null,peekKey,wasOpen=true;
+function fold(){
+  const box=$('others'),key=G.turn+'/'+G.phase;
+  if(key!=peekKey){peek=null;peekKey=key}
+  const open=peek??G.phase!='guess';
+  const more=el('button','peek',open?'Nur den Stand zeigen':'Zeitleisten zeigen');
+  more.onclick=()=>{peek=!open;render(true)};box.append(more);
+  box.classList.remove('compact');box.style.marginBottom='';
+  const full=box.offsetHeight;
+  // der freie Platz bleibt reserviert, damit darunter nichts springt
+  if(!open){box.classList.add('compact');box.style.marginBottom=Math.max(0,full-box.offsetHeight)+'px'}
+  const opened=open&&!wasOpen;wasOpen=open;return opened;
+}
+
 // liegt das iPad flach, dreht sich das Bild bei jedem Zug zur richtigen Tischseite
 let facing;
 function faceTurn(){
@@ -1373,6 +1454,7 @@ function render(keepMsg){
     row.append(name,cells);return row;
   }));
   nameWidth();
+  const opened=fold();
   // ändert sich an der Zeitleiste nichts (z. B. wenn der Song anläuft), bleibt sie stehen,
   // damit laufende Bewegungen nicht neu ansetzen
   const sig=[JSON.stringify(G.bets),G.picking,G.turn,G.phase,G.slot,G.right,G.song?.uri,G.song?.year,p.cards.map(c=>c.year+c.title),innerWidth].join('|');
@@ -1387,10 +1469,13 @@ function render(keepMsg){
   if(!matchMedia('(prefers-reduced-motion:reduce)').matches){
     const timing={duration:550,easing:'cubic-bezier(.25,.8,.3,1)'};
     const d=$('others').offsetWidth-before,dx=stageWas-rect($('stage')).left;
-    if(grew&&before&&d>0)$('others').animate([{transform:`translateX(${d}px)`,clipPath:`inset(0 ${d}px 0 0 round 16px)`},{transform:'none',clipPath:'inset(0 0 0 0 round 16px)'}],timing);
+    if((grew||opened)&&before&&d>0)$('others').animate([{transform:`translateX(${d}px)`,clipPath:`inset(0 ${d}px 0 0 round 16px)`},{transform:'none',clipPath:'inset(0 0 0 0 round 16px)'}],timing);
     if(stageWas&&before&&Math.abs(dx)>1&&!vertical())$('stage').animate([{transform:`translateX(${dx}px)`},{transform:'none'}],timing);
   }
   status();
+  // vor dem ersten Play bleibt die Zeitleiste noch weg, nach der Joker-Karte sieht man sie
+  $('line').classList.toggle('veiled',G.phase=='ready'&&!G.peek);
+  intro(p);
 
   $('line').classList.toggle('full',p.cards.length-(G.right&&(G.phase=='shown'||G.phase=='won')?1:0)>4);
   sizeLine();
@@ -1492,7 +1577,7 @@ function render(keepMsg){
   line.append(button(`${G.players[(G.turn+1)%G.players.length].name} ist dran`,'main',()=>{
     pause();
     G.players[G.turn].played=true;
-    G.turn=(G.turn+1)%G.players.length;G.phase='ready';G.song=null;G.slot=null;G.bets=[];G.picking=null;G.thief=null;G.winner=null;G.bonus=null;save();render();
+    G.turn=(G.turn+1)%G.players.length;G.phase='ready';G.peek=false;G.song=null;G.slot=null;G.bets=[];G.picking=null;G.thief=null;G.winner=null;G.bonus=null;save();render();
   }));
   if($('fix')?.parentNode==$('controls'))$('controls').append($('fix'));
   }
@@ -1512,6 +1597,27 @@ if(localStorage.refresh){loadDevices();loadPlaylists();startPlayer()}else say('V
 <script src="netz-config.js"></script>
 <script src="netz.js"></script>
 <script src="handys.js"></script>
+<script>
+// Menü im Spiel: Lautsprecher, Drehen, QR-Code, Hell/Dunkel und Beenden
+addEventListener('DOMContentLoaded',()=>{
+  const menu=document.createElement('div'),btn=document.createElement('button');
+  menu.id='menu';menu.hidden=true;btn.id='menuBtn';btn.type='button';btn.setAttribute('aria-label','Menü');
+  const show=on=>{menu.hidden=!on;btn.setAttribute('aria-expanded',on)};
+  show(false);document.body.append(menu,btn);
+  menu.append(...['speaker','turn','roomBtn','quit'].map($).filter(Boolean));
+  // der Hell/Dunkel-Knopf steht außerhalb des Spiels wieder in seiner Ecke
+  const place=()=>{
+    const theme=$('theme'),playing=document.body.classList.contains('playing');
+    if(theme&&playing&&theme.parentNode!=menu)menu.insertBefore(theme,$('quit'));
+    else if(theme&&!playing&&theme.parentNode==menu)document.body.append(theme);
+    if(!playing)show(false);
+  };
+  new MutationObserver(place).observe(document.body,{attributes:true,attributeFilter:['class']});place();
+  btn.onclick=()=>show(menu.hidden);
+  document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target)&&e.target!=btn)show(false)},true);
+  menu.addEventListener('click',e=>{if(e.target.closest('#turn,#quit,#roomBtn'))show(false)});
+});
+</script>
 <script src="aktuell.js"></script>
 </body>
 </html>
