@@ -240,6 +240,8 @@ label:has(#strict,#autoturn){display:flex;align-items:center;justify-content:cen
 #game .token{position:absolute;z-index:30;width:13px;height:13px;margin:-6.5px;border-radius:50%;background:#e2b055;border:1.5px solid #8a6420;box-sizing:border-box;box-shadow:0 2px 6px rgba(31,29,27,.3);pointer-events:none;text-decoration:none}
 /* dieselbe Marke unterwegs: sie wächst im Flug aus dem kleinen Token */
 #game .token.big{margin:0;min-width:0;max-width:none;overflow:hidden;box-sizing:border-box;will-change:transform}
+#game .token.fly{width:26px;height:26px;margin:-13px;border-width:3px;box-shadow:0 4px 12px rgba(31,29,27,.3);will-change:transform,opacity}
+#game .halo{position:absolute;z-index:1;pointer-events:none;box-shadow:0 0 0 3px rgba(226,176,85,.95),0 0 26px 7px rgba(226,176,85,.65);will-change:opacity}
 #game .token.bit{width:6px;height:6px;margin:-3px;border:0;box-shadow:none}
 #game .ask{padding:7px 18px;border-radius:99px;background:#d9a54c;color:#1f1d1b;font-size:17px;font-weight:700;line-height:1.4;box-shadow:0 3px 10px rgba(31,29,27,.16)}
 #game .ask.new{animation:ask .35s ease-out}
@@ -2200,14 +2202,20 @@ function poof(at,delay=0){
     bit.animate([{transform:'none',opacity:0},{opacity:1,offset:.1},{transform:`translate(${Math.cos(w)*30}px,${Math.sin(w)*30}px) scale(.3)`,opacity:0}],{duration:600,delay:delay+150,easing:'cubic-bezier(.2,.7,.4,1)',fill:'both'}).finished.then(()=>bit.remove());
   }
 }
-// unterwegs: im Bogen vom alten zum neuen Platz; das Ziel erscheint erst bei der Ankunft
-function toss(from,to,target,delay=0,done,flat){
-  const u=coin(from),dx=to.x-from.x,dy=to.y-from.y;
+// unterwegs: im Bogen vom alten zum neuen Platz; das Ziel erscheint erst bei der Ankunft. Weg und Größe sind
+// Bild für Bild auf einer weichen Kurve vorberechnet (kein Knick oben am Bogen), gezeichnet wird der Token doppelt
+// so groß und verkleinert gezeigt, damit er beim Wachsen scharf bleibt und die Grafik ihn allein bewegen kann
+const smooth=t=>t*t*t*(t*(t*6-15)+10);
+function toss(from,to,target,delay=0,done,flat,fade){
+  const u=coin(from,'fly'),dx=to.x-from.x,dy=to.y-from.y,steps=[];
   if(target)target.style.visibility='hidden';
   // zwischen zwei Personen liegt wenig Weg: dort kaum Bogen und kaum größer
-  const lift=flat?0:Math.min(22,Math.hypot(dx,dy)*.12);
-  u.animate([{transform:'translate(0,0) scale(1)'},{transform:`translate(${dx*.5}px,${dy*.5-lift}px) scale(${flat?1.3:1.7})`},{transform:`translate(${dx}px,${dy}px) scale(1)`}],{duration:700,delay,easing:'cubic-bezier(.45,0,.35,1)',fill:'both'})
-    .finished.then(()=>{u.remove();if(target)target.style.visibility='';done?.()});
+  const lift=flat?0:Math.min(22,Math.hypot(dx,dy)*.12),peak=flat?1.3:1.7;
+  for(let n=0;n<=48;n++){
+    const t=n/48,e=smooth(t),arc=Math.sin(Math.PI*e);
+    steps.push({offset:t,opacity:fade?Math.min(1,t*7):1,transform:`translate(${dx*e}px,${dy*e-lift*arc}px) scale(${(1+(peak-1)*arc)/2})`});
+  }
+  u.animate(steps,{duration:850,delay,fill:'both'}).finished.then(()=>{u.remove();if(target)target.style.visibility='';done?.()});
 }
 // Beim Setzen wächst der Token im Flug zur Marke, dann blenden die Buchstaben ein; beim Zurücknehmen umgekehrt.
 // Bewegt und vergrößert wird nur per transform, das rechnet die Grafik allein: ohne Stufen und ohne Ruckeln
@@ -2236,13 +2244,16 @@ function songCard(){
   const cell=row?.querySelectorAll('.cells span')[i];
   return cell?.offsetWidth?cell:row;
 }
-// kurz golden: von hier kommt der neue Token
+// kurz golden: von hier kommt der neue Token. Ein eigener Schein über der Karte, von dem nur die Deckkraft
+// wechselt: den Schatten der Karte selbst müsste das iPad in jedem Bild neu zeichnen, und das ruckelt
 function glow(card){
-  const rest=getComputedStyle(card).boxShadow,base=rest=='none'?'0 0 0 0 transparent':rest;
-  // sanft an- und wieder abschwellen: je Abschnitt weich, nicht nur über das Ganze
-  const soft='cubic-bezier(.45,0,.55,1)';
-  card.animate([{boxShadow:base,easing:soft},{boxShadow:'0 0 0 3px rgba(226,176,85,.95),0 0 26px 7px rgba(226,176,85,.65)',offset:.45,easing:soft},{boxShadow:base}],{duration:1700});
+  const r=rect(card),base=rect($('game')),h=el('div','halo'),soft='cubic-bezier(.45,0,.55,1)';
+  Object.assign(h.style,{left:r.left-base.left+'px',top:r.top-base.top+'px',width:r.width+'px',height:r.height+'px',borderRadius:getComputedStyle(card).borderRadius});
+  $('game').append(h);
+  h.animate([{opacity:0,easing:soft},{opacity:1,offset:.42,easing:soft},{opacity:0}],{duration:1700,fill:'both'}).finished.then(()=>h.remove());
 }
+// erst wenn eine Karte an ihrem Platz angekommen ist, leuchtet sie, und der Token startet genau dort
+const arrived=e=>Promise.allSettled(e.getAnimations().filter(a=>a.effect.getTiming().iterations!=Infinity).map(a=>a.finished));
 function coinMoves(was){
   const game=G,now={game,bets:betsShown().map(b=>b.p),counts:G.players.map((x,k)=>coinsOf(k))},last=coinState;
   coinState=now;
@@ -2269,9 +2280,15 @@ function coinMoves(was){
     diff.forEach((d,k)=>{
       if(d<=0||!spots.rows[k])return;
       // wandert der Token weiter, kommt er von der Person davor, sonst von der gerade aufgedeckten Karte
-      const prev=losers.shift(),card=prev==null&&songCard(),from=prev!=null?was.rows[prev]:spots.of(card)||spots.of($('who'));
-      if(card)glow(card);
-      if(from)toss(from,spots.rows[k],rowCoin(k),card?550:0,null,prev!=null);
+      const prev=losers.shift(),card=prev==null&&songCard(),target=rowCoin(k);
+      if(prev!=null){if(was.rows[prev])toss(was.rows[prev],spots.rows[k],target,0,null,true);return}
+      if(!card){const from=spots.of($('who'));if(from)toss(from,spots.rows[k],target,0,null,false,true);return}
+      if(target)target.style.visibility='hidden';
+      arrived(card).then(()=>{
+        const from=G==game&&card.isConnected&&spots.of(card);
+        if(!from){if(target)target.style.visibility='';return}
+        glow(card);toss(from,spots.rows[k],target,500,null,false,true);
+      });
     });
     for(const k of losers){
       const from=was.rows[k];if(!from)continue;
