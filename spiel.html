@@ -440,7 +440,7 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
   #setup[data-step="1"] #names input{pointer-events:auto;height:64px;font-size:21px;touch-action:none}
   #setup[data-step="1"] #more{position:absolute;z-index:3;translate:-50% -50%;width:56px;height:56px;background-color:transparent;border:2px dashed #bcb19b;box-shadow:none}
   #setup[data-step="1"] #mode{order:1;margin:0}
-  #setup[data-step="1"] #mitte{order:2;flex:none;display:flex;align-items:center;justify-content:center;width:var(--platte);aspect-ratio:1;border-radius:50%;font-size:64px;color:#1f1d1b;background:radial-gradient(circle,#d9a54c 0 28%,transparent 29%),repeating-radial-gradient(circle,#1f1d1b 0 3px,#37332d 4px,#1f1d1b 6px);transition:scale .45s cubic-bezier(.3,1.3,.5,1)}
+  #setup[data-step="1"] #mitte{order:2;flex:none;display:flex;align-items:center;justify-content:center;width:var(--platte);aspect-ratio:1;border-radius:50%;font-size:64px;color:#1f1d1b;background:radial-gradient(circle,#d9a54c 0 calc(28.5% - .5px),transparent calc(28.5% + .5px)),repeating-radial-gradient(circle,#1f1d1b 0 3px,#37332d 4px,#1f1d1b 6px);transition:scale .45s cubic-bezier(.3,1.3,.5,1)}
     /* über der Platte losgelassen heißt entfernen: sie wird größer, und aus dem Loch in der Mitte wird ein Kreuz */
   #setup[data-step="1"] #mitte{position:relative}
   .cross{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
@@ -469,7 +469,7 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
   #setup[data-step="1"]:has(#resume:not([hidden])){--weiter:40px}
   .webapp #setup[data-step="1"]{--platte:max(150px,min(360px,calc(100dvh - 470px - var(--weiter,0px) - env(safe-area-inset-top) - env(safe-area-inset-bottom)),80vw))}
   #setup[data-step="1"] #lobby .qr{width:var(--platte);aspect-ratio:1}
-  #lobby button.qr:not(:has(>:not(.cross))){pointer-events:none;background:radial-gradient(circle,#f4efe6 0 4%,#d9a54c 5% 28%,transparent 29%),repeating-radial-gradient(circle,#1f1d1b 0 3px,#37332d 4px,#1f1d1b 6px)}
+  #lobby button.qr:not(:has(>:not(.cross))){pointer-events:none;background:radial-gradient(circle,#1f1d1b 0 4.5%,#d9a54c calc(4.5% + 1px) calc(28.5% - .5px),transparent calc(28.5% + .5px)),repeating-radial-gradient(circle,#1f1d1b 0 3px,#37332d 4px,#1f1d1b 6px)}
   #setup[data-step="1"].phones #seatHint{display:none}
   /* in beiden Ansichten dieselben Abstände, damit beim Umdrehen nichts springt */
   #setup[data-step="1"] #seatHint{order:3;display:block;margin:0;font-size:15px;color:#6d675e}
@@ -721,7 +721,7 @@ function shape(host,square){
     svg.append(document.createElementNS(svg.namespaceURI,'path'));host.append(svg);
   }
   svg.firstChild.setAttribute('d',outline(cross.p,square));
-  svg.firstChild.setAttribute('fill',square?'#1f1d1b':'#f4efe6');
+  svg.firstChild.setAttribute('fill','#1f1d1b');
   svg.style.opacity=square?Math.max(0,Math.min(1,cross.p*2.2)):1;
 }
 function drawCross(){

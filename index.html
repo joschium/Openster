@@ -21,7 +21,7 @@ input,textarea{box-sizing:border-box;width:100%;font:inherit;padding:10px;margin
 [hidden]{display:none!important}
 #disc{position:relative;overflow:hidden;width:260px;height:260px}
 /* dieselbe Platte wie beim Spielstart */
-#disc{background:radial-gradient(circle,#1f1d1b 0 4%,#d9a54c 5% 28%,transparent 29%),repeating-radial-gradient(circle,#1f1d1b 0 3px,#37332d 4px,#1f1d1b 6px)}
+#disc{background:radial-gradient(circle,#1f1d1b 0 4.5%,#d9a54c calc(4.5% + 1px) calc(28.5% - .5px),transparent calc(28.5% + .5px)),repeating-radial-gradient(circle,#1f1d1b 0 3px,#37332d 4px,#1f1d1b 6px)}
 #reader{position:absolute;inset:0;border:0!important}
 /* die Scan-Bibliothek setzt den Behälter selbst auf "relative": dann füllt das Bild die Platte nicht. Also festhalten */
 #reader{position:absolute!important;inset:0;overflow:hidden;border-radius:50%;isolation:isolate;-webkit-mask-image:-webkit-radial-gradient(white,black)}
