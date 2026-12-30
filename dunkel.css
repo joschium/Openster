@@ -75,7 +75,6 @@ body.p-index{--bg:#161412;--fg:#d6cfc3;--hot:#c79a50}
 .p-spiel #strict,.p-spiel #autoturn{border-color:var(--d-edge)}
 .p-spiel #strict:checked,.p-spiel #autoturn:checked{background:var(--d-gold);border-color:var(--d-gold)}
 .p-spiel #strict::after,.p-spiel #autoturn::after{border-color:var(--d-ink)}
-.p-spiel #names::after{filter:brightness(.9);box-shadow:0 30px 38px -20px #000}
 .p-spiel #mode{background:rgba(255,255,255,.08)}
 :root{--fl:var(--d-card);--sh:0 0 0 1px var(--d-edge),0 6px 14px -8px #000;--sh2:0 12px 22px -10px #000}
 .p-spiel #more,.p-spiel #less{border-color:transparent}
@@ -97,3 +96,7 @@ html body.p-spiel #names input.ready{background:url("data:image/svg+xml,%3Csvg x
 .p-spiel #menu{background:var(--d-box);color:var(--d-fg);box-shadow:0 0 0 1px var(--d-line),0 14px 40px #000}
 html body.p-spiel #menuBtn{color:var(--d-mut);border-color:var(--d-edge)}
 .p-spiel #others .peek{color:var(--d-fg);background:transparent}
+
+.p-spiel #setup[data-step] #mitte{box-shadow:0 0 0 2px var(--d-edge)}
+.p-spiel #setup[data-step] #seatHint{color:var(--d-mut)}
+.p-spiel #setup[data-step] #more{background-color:transparent;border-color:var(--d-edge)}

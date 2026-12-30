@@ -263,9 +263,7 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 #mode button{width:auto;margin:0;padding:7px 18px;border:0;border-radius:99px;font-size:14px;background:transparent;box-shadow:none}
 #mode button[aria-pressed=true]{background:#fffdf8;color:#1f1d1b;box-shadow:0 0 0 2px #d9a54c}
 #names{grid-area:t;position:relative;width:100%;height:100%;min-height:380px;margin:0;--tw:300px;--th:200px;--cy:47%}
-/* iPad in der Mitte, die Namensschilder sitzen darum */
 /* das iPad, richtig herum: Schrift aufrecht, Balken unten */
-#names::after{content:'';position:absolute;left:50%;top:var(--cy);width:min(var(--tw),calc(var(--th)*1.333));aspect-ratio:4/3;translate:-50% -50%;border-radius:6%/8%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Cdefs%3E%3ClinearGradient id='a' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23e9e6e0'/%3E%3Cstop offset='.5' stop-color='%238e8a83'/%3E%3Cstop offset='1' stop-color='%23cfcbc4'/%3E%3C/linearGradient%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fbf8f1'/%3E%3Cstop offset='1' stop-color='%23efe8da'/%3E%3C/linearGradient%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23f0c977'/%3E%3Cstop offset='1' stop-color='%23cf9838'/%3E%3C/linearGradient%3E%3ClinearGradient id='l' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='.1' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='.45' stop-color='%23fff' stop-opacity='.16'/%3E%3Cstop offset='.75' stop-color='%23fff' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='300' rx='24' fill='url(%23a)'/%3E%3Crect x='3' y='3' width='394' height='294' rx='21.5' fill='%23121110'/%3E%3Crect x='16' y='16' width='368' height='268' rx='9' fill='url(%23s)'/%3E%3Ccircle cx='200' cy='9.5' r='2.6' fill='%232c3340'/%3E%3Ctext x='200' y='50' font-family='-apple-system,BlinkMacSystemFont,sans-serif' font-weight='800' font-size='21' text-anchor='middle' fill='%231f1d1b'%3EOpenster%3C/text%3E%3Cellipse cx='200' cy='188' rx='62' ry='6' fill='%235a4620' opacity='.14'/%3E%3Ccircle cx='200' cy='124' r='60' fill='%231c1a18'/%3E%3Ccircle cx='200' cy='124' r='54' fill='none' stroke='%233d3933' stroke-width='1'/%3E%3Ccircle cx='200' cy='124' r='49' fill='none' stroke='%233d3933' stroke-width='1'/%3E%3Ccircle cx='200' cy='124' r='44' fill='none' stroke='%233d3933' stroke-width='1'/%3E%3Ccircle cx='200' cy='124' r='39' fill='none' stroke='%233d3933' stroke-width='1'/%3E%3Ccircle cx='200' cy='124' r='34' fill='none' stroke='%233d3933' stroke-width='1'/%3E%3Ccircle cx='200' cy='124' r='29' fill='none' stroke='%233d3933' stroke-width='1'/%3E%3Cpath d='M151 108A51 51 0 0 1 184 75M249 140A51 51 0 0 1 216 173' fill='none' stroke='%23fff' stroke-opacity='.22' stroke-width='9' stroke-linecap='round'/%3E%3Ccircle cx='200' cy='124' r='22' fill='url(%23g)'/%3E%3Ccircle cx='200' cy='124' r='4' fill='%23fbf8f1'/%3E%3Cpath d='M40 238H360' stroke='%23d9cfba' stroke-width='3' stroke-linecap='round'/%3E%3Crect x='54' y='218' width='56' height='50' rx='9' fill='%235a4620' opacity='.13'/%3E%3Crect x='54' y='214' width='56' height='50' rx='9' fill='%23fff' stroke='%23e0d7c4'/%3E%3Ctext x='82' y='245' font-family='-apple-system,BlinkMacSystemFont,sans-serif' font-weight='800' font-size='17' text-anchor='middle' fill='%231f1d1b'%3E1978%3C/text%3E%3Crect x='130' y='218' width='56' height='50' rx='9' fill='%235a4620' opacity='.13'/%3E%3Crect x='130' y='214' width='56' height='50' rx='9' fill='%23fff' stroke='%23e0d7c4'/%3E%3Ctext x='158' y='245' font-family='-apple-system,BlinkMacSystemFont,sans-serif' font-weight='800' font-size='17' text-anchor='middle' fill='%231f1d1b'%3E1989%3C/text%3E%3Crect x='206' y='209' width='56' height='50' rx='9' fill='%235a4620' opacity='.13'/%3E%3Crect x='206' y='205' width='56' height='50' rx='9' fill='url(%23g)' stroke='%23c99435'/%3E%3Ctext x='234' y='240' font-family='-apple-system,BlinkMacSystemFont,sans-serif' font-weight='800' font-size='28' text-anchor='middle' fill='%231f1d1b'%3E%3F%3C/text%3E%3Crect x='290' y='218' width='56' height='50' rx='9' fill='%235a4620' opacity='.13'/%3E%3Crect x='290' y='214' width='56' height='50' rx='9' fill='%23fff' stroke='%23e0d7c4'/%3E%3Ctext x='318' y='245' font-family='-apple-system,BlinkMacSystemFont,sans-serif' font-weight='800' font-size='17' text-anchor='middle' fill='%231f1d1b'%3E2011%3C/text%3E%3Crect x='165' y='273' width='70' height='4' rx='2' fill='%231f1d1b' opacity='.75'/%3E%3Crect x='16' y='16' width='368' height='268' rx='9' fill='url(%23l)'/%3E%3C/svg%3E") center/100% 100% no-repeat;box-shadow:0 2px 3px rgba(50,35,12,.28),0 30px 38px -20px rgba(50,35,12,.55)}
 #names input{box-sizing:border-box;position:absolute;z-index:2;translate:-50% -50%;width:var(--pw,120px);height:44px;min-width:0;margin:0;padding:0 8px;border:0;border-radius:99px;text-align:center;font-size:15px;font-weight:600;background:#fffdf8;box-shadow:0 0 0 1px rgba(31,29,27,.1),0 7px 16px -5px rgba(50,35,12,.45);touch-action:none;cursor:grab}
 #names input::placeholder{color:#8a8378;font-weight:400}
 /* startklar: goldener Ring und ein kleines Handy */
@@ -382,10 +380,6 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 @media(orientation:landscape) and (min-width:900px){
   #setup[data-step]:not([hidden]){grid-template-columns:minmax(0,1fr);grid-template-areas:'left' 'go';justify-items:center}
   #setup[data-step="2"]:not([hidden]){grid-template-areas:'music' 'go'}
-  #setup[data-step="1"] #left{width:100%;max-width:640px}
-  #setup.phones[data-step="1"] #left{flex-direction:row;align-items:center;gap:36px;max-width:940px}
-  #setup.phones[data-step="1"] #s1{align-self:stretch}
-  #setup[data-step="1"] #lobby{flex:none;width:250px;flex-direction:column;text-align:center;margin:0}
   #setup[data-step="2"] #left{display:contents}
   #setup[data-step] #s2{width:100%;max-width:780px}
   #setup[data-step] #go{width:100%;max-width:440px}
@@ -394,6 +388,36 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 /* die Playlists stehen in der Mitte, auch wenn es nur wenige sind */
 @media(orientation:landscape) and (min-width:900px){#setup[data-step="2"]:not([hidden]){grid-template-rows:minmax(0,auto) auto;align-content:center}}
 @media(orientation:portrait) and (min-width:700px){#setup[data-step="2"]:not([hidden]){justify-content:center;min-height:calc(100dvh - 210px)}}
+/* schmale Bildschirme: die Namen einfach untereinander */
+@media(max-width:699px){
+  #setup #names{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;height:auto;min-height:0}
+  #setup #names input{position:static;translate:none;width:140px}
+}
+/* Schritt 1: der ganze Bildschirm ist der Tisch */
+#mitte,#seatHint{display:none}
+@media(min-width:700px){
+  #setup[data-step="1"]:not([hidden]){position:fixed;left:0;right:0;top:env(safe-area-inset-top);bottom:env(safe-area-inset-bottom);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:auto;max-width:none;min-height:0;margin:0;padding:96px 100px}
+  .webapp #setup[data-step="1"]:not([hidden]){top:calc(46px + env(safe-area-inset-top));margin:0}
+  #setup[data-step="1"] :is(#left,#s1){display:contents}
+  #setup[data-step="1"] :is(#s3,#count,#less){display:none!important}
+  #setup[data-step="1"] #names{position:absolute;inset:0;width:auto;height:auto;min-height:0;pointer-events:none;z-index:2}
+  #setup[data-step="1"] #names input{pointer-events:auto;height:64px;font-size:21px;touch-action:none}
+  #setup[data-step="1"] #more{position:absolute;z-index:3;translate:-50% -50%;width:56px;height:56px;background-color:transparent;border:2px dashed #bcb19b;box-shadow:none}
+  #setup[data-step="1"] #mode{order:1;margin:0}
+  #setup[data-step="1"] #mitte{order:2;display:flex;align-items:center;justify-content:center;width:min(190px,24vh);aspect-ratio:1;border-radius:50%;font-size:64px;color:#1f1d1b;background:radial-gradient(circle,#f4efe6 0 4%,#d9a54c 5% 28%,transparent 29%),repeating-radial-gradient(circle,#1f1d1b 0 3px,#37332d 4px,#1f1d1b 6px);transition:scale .2s}
+  #setup[data-step="1"].drop #mitte{scale:1.15}
+  #setup[data-step="1"].drop #mitte::after{content:'×'}
+  #setup[data-step="1"].phones #mitte{display:none}
+  #setup[data-step="1"] #lobby{order:2;flex:none;flex-direction:column;gap:8px;margin:0;text-align:center}
+  #setup[data-step="1"] #lobby .qr{width:min(220px,28vh)}
+  #setup[data-step="1"] #seatHint{order:3;display:block;margin:0;font-size:15px;color:#6d675e}
+  #setup[data-step="1"].drop #seatHint{color:#1f1d1b;font-weight:700}
+  #setup[data-step="1"] #turnOpt{order:4}
+  #setup[data-step="1"] #go{order:5;position:static;width:min(340px,100%)}
+  body:has(#setup[data-step="1"]:not([hidden])) .back{position:fixed;left:14px;top:calc(8px + env(safe-area-inset-top));z-index:8;margin:0}
+  .webapp body:has(#setup[data-step="1"]:not([hidden])) .back{top:calc(56px + env(safe-area-inset-top))}
+  body:has(#setup[data-step="1"]:not([hidden])) #rotate{display:none}
+}
 /* im Spiel */
 #line:not(.veiled){transition:opacity .5s ease}
 /* hochkant steht der Stapel in der Mitte, bis die Zeitleiste links dazukommt */
@@ -421,6 +445,12 @@ html body #menu>*{position:static!important;transform:none!important;margin:0!im
 .webapp.upside body.playing #menuBtn{bottom:calc(34px + env(safe-area-inset-top))}
 .webapp.upside body.playing #menu{bottom:calc(86px + env(safe-area-inset-top))}
 </style>
+<style id="querStyle">
+/* zur kurzen Seite gedreht: der Inhalt wird hochkant aufgebaut und um 90 Grad gedreht */
+html.quer:has(body.playing){height:100%;overflow:hidden}
+html.quer body #rotate{display:none}
+html.quer body.playing{position:fixed;left:50%;top:50%;width:100vh;width:100dvh;height:100vw;height:100dvw;min-height:0;max-width:none;margin:0;box-sizing:border-box;overflow:hidden;translate:-50% -50%;rotate:var(--turn)}
+</style>
 <link rel="stylesheet" href="stil.css" media="screen">
 <link rel="stylesheet" href="dunkel.css" media="screen and (prefers-color-scheme:dark)">
 <script src="dunkel.js"></script>
@@ -434,6 +464,8 @@ html body #menu>*{position:static!important;transform:none!important;margin:0!im
 <div id="s1">
 <h2>Mitspielende</h2>
 <div id="names"><input placeholder="Name 1"><input placeholder="Name 2"></div>
+<div id="mitte" aria-hidden="true"></div>
+<p id="seatHint">Zieht eure Namen an die Seite, an der ihr sitzt.</p>
 <button id="less" aria-label="Eine Person weniger" hidden></button><span id="count">Personen</span><button id="more" aria-label="Eine Person mehr"></button>
 <label id="turnOpt"><input type="checkbox" id="autoturn"> Bild zur Person am Zug drehen</label>
 </div>
@@ -529,129 +561,113 @@ async function checkYear(s){
   return {year,sure:found.includes(year)};
 }
 
-// Namensschilder um den Tisch: von selbst sitzen möglichst viele an der unteren Seite im leichten Bogen.
-// Wer eines verschiebt, legt alle Plätze fest. Die Reihenfolge der Felder ist die Zugreihenfolge: reihum um den Tisch
-const PH=44;
+// Die Namensschilder sitzen am Bildschirmrand, dort wo die Person sitzt, und sind zu ihr gedreht.
+// Die Reihenfolge der Felder ist die Zugreihenfolge, reihum: unten, rechts, oben, links
+const SIDES=['b','r','t','l'],ANGLE={b:0,r:-90,t:180,l:90};
 const plates=()=>[...$('names').children];
-const placed=e=>e.dataset.u!=null;
-function table(){
-  const box=$('names'),W=box.clientWidth,H=box.clientHeight;
-  const perRow=Math.max(2,Math.floor(W/108)),pw=Math.min(128,W/perRow-8);
-  const tw=Math.min(W*.66,440),cy=H*.47,th=Math.max(90,Math.min(H*.52,tw*.8,2*(cy-52),2*(H-cy-66)));
-  return {W,H,perRow,pw,cx:W/2,cy,tw,th};
-}
-// Plätze an der unteren (side 1) oder oberen Seite (-1), von links nach rechts
-const bench=(t,n,side)=>Array.from({length:n},(_,i)=>{
-  const x=t.cx+(i-(n-1)/2)*Math.min(t.pw+14,t.W/n);
-  return [x,t.cy+side*(t.th/2+28+22*(1-((x-t.cx)/(t.W/2))**2))];
-});
+const edges=()=>matchMedia('(min-width:700px)').matches;
+const sideOf=e=>e.dataset.side||'b';
+const onSide=side=>plates().filter(e=>sideOf(e)==side);
+function table(){const box=$('names'),W=box.clientWidth,H=box.clientHeight;return {W,H,cx:W/2,cy:H/2}}
+// Platz je Seite; oben bleibt links Luft für „Zurück“
+const length=(t,side)=>side=='b'?t.W-180:side=='t'?t.W-280:t.H-190;
+const capacity=(t,side)=>Math.max(1,Math.floor((length(t,side)+14)/164));
+// wohin die nächste Person kommt: erst unten, dann oben, dann an die kurzen Seiten
+function freeSide(){const t=table();if(!edges())return 'b';return ['b','t','l','r'].find(side=>onSide(side).length<(t.W?capacity(t,side):side=='b'?5:1))||'b'}
 function layoutTable(){
-  const t=table(),list=plates();
-  if(!t.W)return;
-  for(const [k,v] of Object.entries({cy:t.cy,tw:t.tw,th:t.th,pw:t.pw}))$('names').style.setProperty('--'+k,v+'px');
-  const free=list.filter(e=>!placed(e)),below=Math.min(free.length,t.perRow);
-  const auto=[...bench(t,below,1),...bench(t,free.length-below,-1).reverse()];
-  list.forEach((e,i)=>{
-    const [x,y]=placed(e)?[t.cx+e.dataset.u*t.tw/2,t.cy+e.dataset.v*t.th/2]:auto[free.indexOf(e)];
-    const left=Math.min(t.W-t.pw/2,Math.max(t.pw/2,x)),top=Math.min(t.H-PH/2,Math.max(PH/2,y));
-    e.style.left=left+'px';e.style.top=top+'px';
-    if(top<t.cy)e.dataset.top=1;else delete e.dataset.top;
-    e.placeholder='Name '+(i+1);
-  });
-  // drehen lohnt sich nur, wenn auf beiden Seiten jemand sitzt
-  $('turnOpt').classList.toggle('same',new Set(list.map(e=>!!e.dataset.top)).size<2);
+  const t=table(),list=plates(),more=$('more');
+  list.forEach((e,i)=>e.placeholder='Name '+(i+1));
+  // drehen lohnt sich nur, wenn nicht alle auf derselben Seite sitzen
+  $('turnOpt').classList.toggle('same',new Set(list.map(sideOf)).size<2);
+  if(!t.W||!edges()){for(const e of [...list,more])e.style.left=e.style.top=e.style.width=e.style.rotate='';return}
+  const next=list.length<8?freeSide():null;
+  more.style.visibility=next?'':'hidden';
+  for(const side of SIDES){
+    const here=onSide(side),plus=side==next?1:0,n=here.length;
+    const width=Math.min(190,(length(t,side)-14*(n+plus-1)-56*plus)/(n||1));
+    const sizes=[...here.map(()=>width),...plus?[56]:[]];
+    let along=-(sizes.reduce((a,b)=>a+b,0)+14*(sizes.length-1))/2;
+    sizes.forEach((size,i)=>{
+      const off=along+size/2;along+=size+14;
+      const e=here[i]||more,[x,y]=side=='b'?[t.cx+off,t.H-40]:side=='t'?[t.cx-off,40]:side=='r'?[t.W-40,t.cy-off]:[40,t.cy+off];
+      e.style.left=x+'px';e.style.top=y+'px';e.style.rotate=ANGLE[side]+'deg';
+      if(e!=more)e.style.width=size+'px';
+    });
+  }
 }
 const at=e=>[parseFloat(e.style.left),parseFloat(e.style.top)];
-const hits=(t,a,b)=>Math.abs(a[0]-b[0])<t.pw-4&&Math.abs(a[1]-b[1])<PH-4;
-function pin(e,t,[x,y]){e.dataset.u=(x-t.cx)/(t.tw/2);e.dataset.v=(y-t.cy)/(t.th/2)}
-const keepSeating=()=>localStorage.seating=JSON.stringify(plates().map(e=>placed(e)?[+e.dataset.u,+e.dataset.v]:null));
-// unten links anfangen, dann unten entlang, rechts hoch und oben zurück
+// Stelle entlang einer Seite in Zugrichtung
+const coord=(side,[x,y])=>side=='b'?x:side=='r'?-y:side=='t'?-x:y;
+function keepSeating(){
+  localStorage.seating=JSON.stringify(plates().map(sideOf));
+  localStorage.players=JSON.stringify(plates().map(e=>e.value.trim()));
+}
 function order(){
-  const t=table();
-  if(t.W){
-    const turn=e=>{const [x,y]=at(e);return (540-Math.atan2((y-t.cy)/t.th,(x-t.cx)/t.tw)*180/Math.PI)%360};
-    const sorted=plates().sort((a,b)=>turn(a)-turn(b));
-    if(sorted.some((e,i)=>e!=$('names').children[i]))$('names').append(...sorted);
-  }
+  const sorted=SIDES.flatMap(onSide);
+  if(sorted.some((e,i)=>e!=$('names').children[i]))$('names').append(...sorted);
   layoutTable();keepSeating();window.netSync?.();
 }
-// ein Schild an einen anderen Platz ziehen; antippen heißt weiterhin schreiben
+const removeName=e=>{e.remove();$('less').hidden=plates().length<=2;order()};
+// ein Schild an eine andere Seite ziehen oder in die Mitte zum Entfernen; antippen heißt weiterhin schreiben
 function movable(plate){
   plate.onpointerdown=e=>{
+    if(!edges())return;
     const x=e.clientX,y=e.clientY,from=at(plate);let moved=false;
+    const to=m=>[from[0]+m.clientX-x,from[1]+m.clientY-y];
+    const middle=([px,py])=>{const t=table();return Math.abs(px-t.cx)<150&&Math.abs(py-t.cy)<170};
     plate.setPointerCapture(e.pointerId);
     plate.onpointermove=m=>{
       if(!moved&&Math.hypot(m.clientX-x,m.clientY-y)<9)return;
       if(!moved){moved=true;plate.blur();plate.classList.add('moving')}
-      plate.style.transform=`translate(${m.clientX-x}px,${m.clientY-y}px)`;
+      plate.style.translate=`calc(-50% + ${m.clientX-x}px) calc(-50% + ${m.clientY-y}px)`;
+      $('setup').classList.toggle('drop',middle(to(m))&&plates().length>2);
     };
     plate.onpointerup=plate.onpointercancel=u=>{
       plate.onpointermove=plate.onpointerup=plate.onpointercancel=null;
       if(!moved)return;
-      plate.classList.remove('moving');plate.style.transform='';
+      plate.classList.remove('moving');plate.style.translate='';$('setup').classList.remove('drop');
       if(u.type!='pointerup')return;
-      const t=table(),to=[from[0]+u.clientX-x,from[1]+u.clientY-y];
-      // wer auf dem Tisch landet, rutscht an die nächste Kante
-      const dx=to[0]-t.cx,dy=to[1]-t.cy;
-      if(Math.abs(dx)<t.tw/2&&Math.abs(dy)<t.th/2){
-        if(t.tw/2-Math.abs(dx)<t.th/2-Math.abs(dy))to[0]=t.cx+Math.sign(dx||1)*(t.tw/2+t.pw/2-8);
-        else to[1]=t.cy+Math.sign(dy||1)*(t.th/2+PH/2+4);
-      }
-      for(const other of plates())if(!placed(other))pin(other,t,at(other));
-      // auf ein anderes Schild gelegt: die zwei tauschen
-      const other=plates().find(o=>o!=plate&&hits(t,at(o),to));
-      pin(plate,t,other?at(other):to);
-      if(other)pin(other,t,from);
-      layoutTable();order();
+      const p=to(u),t=table();
+      if(middle(p))return plates().length>2?removeName(plate):layoutTable();
+      // die nächste Kante gewinnt
+      const distance={b:t.H-p[1],t:p[1],l:p[0],r:t.W-p[0]};
+      const side=SIDES.reduce((a,b)=>distance[b]<distance[a]?b:a);
+      const others=onSide(side).filter(o=>o!=plate),index=others.filter(o=>coord(side,at(o))<coord(side,p)).length;
+      others.splice(index,0,plate);plate.dataset.side=side;
+      $('names').append(...SIDES.flatMap(k=>k==side?others:onSide(k)));
+      order();
     };
   };
-}
-// sind die Plätze schon festgelegt, rückt ein neues Schild direkt neben die, die schon dasitzen:
-// erst unten, dann oben, zuletzt an die Seiten, und nie auf ein anderes Schild oder das iPad
-function seat(plate){
-  const t=table(),others=plates().filter(e=>e!=plate);
-  if(t.W&&others.some(placed)){
-    const clear=p=>!others.some(o=>Math.abs(at(o)[0]-p[0])<t.pw+6&&Math.abs(at(o)[1]-p[1])<PH+4);
-    const near=(p,list)=>list.length?Math.min(...list.map(o=>Math.hypot(at(o)[0]-p[0],at(o)[1]-p[1]))):Math.abs(p[0]-t.cx);
-    const row=side=>{
-      const list=[];
-      for(let x=t.pw/2;x<=t.W-t.pw/2;x+=2)list.push([x,t.cy+side*(t.th/2+28+22*(1-((x-t.cx)/(t.W/2))**2))]);
-      const here=others.filter(o=>side*(at(o)[1]-t.cy)>t.th/2);
-      // bei gleichem Abstand in Zugrichtung weiter: unten nach rechts, oben nach links
-      return list.filter(clear).sort((p,q)=>Math.round(near(p,here)/8)-Math.round(near(q,here)/8)||side*(q[0]-p[0]))[0];
-    };
-    const x=t.tw/2+t.pw/2+4,sides=[[t.cx+x,t.cy],[t.cx-x,t.cy]].filter(p=>p[0]>=t.pw/2&&p[0]<=t.W-t.pw/2&&clear(p));
-    pin(plate,t,row(1)||row(-1)||sides[0]||[t.cx,t.cy-t.th/2-28]);
-  }
-  layoutTable();order();
 }
 new MutationObserver(layoutTable).observe($('names'),{childList:true});
 new ResizeObserver(layoutTable).observe($('names'));
 $('autoturn').checked=!!localStorage.autoturn;
 $('autoturn').onchange=()=>{
   localStorage.autoturn=$('autoturn').checked?'1':'';
-  if(!$('autoturn').checked)setUpside(false);
+  if(!$('autoturn').checked)setAngle(0);
 };
-function addName(value=''){
-  const n=$('names').children.length;if(n>=8)return;
-  const i=document.createElement('input');i.value=value;movable(i);$('names').append(i);seat(i);
-  $('less').hidden=$('names').children.length<=2;
+function addName(value='',side){
+  if(plates().length>=8)return;
+  const i=document.createElement('input');i.value=value;i.dataset.side=side||freeSide();
+  movable(i);$('names').append(i);$('less').hidden=plates().length<=2;
+  return i;
 }
-$('more').onclick=()=>addName();
-$('less').onclick=()=>{
-  // zuerst ein leeres Schild wegnehmen
-  const all=plates();
-  (all.findLast(e=>!e.value.trim())||all.at(-1)).remove();layoutTable();keepSeating();$('less').hidden=$('names').children.length<=2};
+$('more').onclick=()=>{if(addName())order()};
+// zuerst ein leeres Schild wegnehmen
+$('less').onclick=()=>{const all=plates();removeName(all.findLast(e=>!e.value.trim())||all.at(-1))};
+$('names').addEventListener('input',keepSeating);
 plates().forEach(movable);
-// die Mitspielenden vom letzten Mal stehen schon da
+// die Mitspielenden vom letzten Mal sitzen schon da
 {
   let places=[];try{places=JSON.parse(localStorage.seating||'[]')}catch(e){}
   let last=[];try{last=JSON.parse(localStorage.players||'[]')}catch(e){}
   if(!last.length)try{last=(JSON.parse(localStorage.game||'null')?.players||[]).map(p=>/^Person \d$/.test(p.name)?'':p.name)}catch(e){}
-  last.slice(0,8).forEach((name,n)=>n<2?$('names').children[n].value=name:addName(name));
-  if(places.length==plates().length)plates().forEach((e,i)=>{if(Array.isArray(places[i]))[e.dataset.u,e.dataset.v]=places[i]});
+  last.slice(0,8).forEach((name,n)=>n<2?$('names').children[n].value=name:addName(name,'b'));
+  const known=places.length==plates().length&&places.every(x=>SIDES.includes(x));
+  // ohne gespeicherte Plätze verteilen sich viele auf unten und oben
+  plates().forEach((e,i)=>e.dataset.side=known?places[i]:i<5?'b':'t');
 }
-layoutTable();
+order();
 
 // ---------- Spotify ----------
 async function token(){
@@ -821,12 +837,31 @@ async function verify(id,web){
   }
   playing=false;render();say(text);
 }
+// Ausblenden geht auf dem iPad nicht (Webseiten dürfen die Lautstärke nicht ändern).
+// Stattdessen hebt beim Stoppen leise die Nadel ab, das nimmt dem Schnitt die Härte
+let audio;
+document.addEventListener('click',()=>{try{audio||=new AudioContext();if(audio.state!='running')audio.resume()}catch(e){}},true);
+function needle(){
+  if(!audio||audio.state!='running')return;
+  const t=audio.currentTime,rate=audio.sampleRate,noise=audio.createBufferSource(),buffer=audio.createBuffer(1,rate*.3,rate),data=buffer.getChannelData(0);
+  // kurzes, dumpfes Knistern, das ausläuft
+  for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*(Math.random()<.004?1:.22)*Math.pow(1-i/data.length,3);
+  const soft=audio.createBiquadFilter(),level=audio.createGain();
+  soft.type='lowpass';soft.frequency.value=2200;level.gain.value=.16;
+  noise.buffer=buffer;noise.connect(soft).connect(level).connect(audio.destination);noise.start(t);
+  const tap=audio.createOscillator(),gain=audio.createGain();
+  tap.frequency.setValueAtTime(130,t);tap.frequency.exponentialRampToValueAtTime(55,t+.14);
+  gain.gain.setValueAtTime(.001,t);gain.gain.exponentialRampToValueAtTime(.12,t+.012);gain.gain.exponentialRampToValueAtTime(.001,t+.16);
+  tap.connect(gain).connect(audio.destination);tap.start(t);tap.stop(t+.18);
+}
 let pausing;
 // sofort umschalten, der Befehl läuft im Hintergrund
 function pause(){
   if(!playing)return pausing;
   playing=false;
   const local=player&&device==webId;
+  // nur wenn die Musik auch aus diesem Gerät kommt
+  if(local&&!document.hidden)needle();
   return pausing=Promise.resolve(local?player.pause():api('me/player/pause?device_id='+device,'PUT')).catch(()=>{});
 }
 
@@ -905,10 +940,20 @@ const fromSet=set=>set.cards.filter(c=>c.id&&+c.year).map(c=>({artist:c.artist,f
 // ---------- Spiel ----------
 let G,ahead=null;
 // liegt das Gerät flach auf dem Tisch, lässt sich das Bild für die Gegenseite auf den Kopf stellen
-const upsideDown=()=>document.documentElement.classList.contains('upside')&&document.body.classList.contains('playing');
-// Maße und Fingerposition immer so, wie sie ohne Drehung wären; dann stimmt das Ziehen auch gedreht
-function rect(e){const r=e.getBoundingClientRect();return upsideDown()?new DOMRect(innerWidth-r.right,innerHeight-r.bottom,r.width,r.height):r}
-const point=e=>upsideDown()?{clientX:innerWidth-e.clientX,clientY:innerHeight-e.clientY}:e;
+const turned=()=>document.body.classList.contains('playing')?angle:0;
+const sideways=()=>turned()%180==90;
+// Maße aus Sicht der Person, zu der das Bild gedreht ist
+const vw=()=>sideways()?innerHeight:innerWidth,vh=()=>sideways()?innerWidth:innerHeight;
+function rect(e){
+  const r=e.getBoundingClientRect(),a=turned();
+  return a==180?new DOMRect(innerWidth-r.right,innerHeight-r.bottom,r.width,r.height):
+    a==90?new DOMRect(r.top,innerWidth-r.right,r.height,r.width):
+    a==270?new DOMRect(innerHeight-r.bottom,r.left,r.height,r.width):r;
+}
+const point=e=>{
+  const a=turned(),{clientX:x,clientY:y}=e;
+  return a==180?{clientX:innerWidth-x,clientY:innerHeight-y}:a==90?{clientX:y,clientY:innerWidth-x}:a==270?{clientX:innerHeight-y,clientY:x}:e;
+};
 const save=()=>{localStorage.game=JSON.stringify(G);window.netSync?.()};
 const key=s=>nk(s.first)+'|'+nk(s.title);
 
@@ -952,7 +997,7 @@ $('start').onclick=async()=>{
   const paused=stored('game','null');
   if(paused?.v==2&&paused.phase!='won'&&!confirm('Neues Spiel starten? Das pausierte Spiel wird dabei verworfen.'))return;
   $('start').disabled=true;say('Startkarten werden geprüft …');
-  G={v:2,players:names.map((name,i)=>({name,cards:[],tokens:2,top:!!$('names').children[i].dataset.top})),bets:[],picking:null,turn:0,phase:'ready',used:[],deck,strict:$('strict').checked,song:null,slot:null};
+  G={v:2,players:names.map((name,i)=>({name,cards:[],tokens:2,side:sideOf($('names').children[i])})),bets:[],picking:null,turn:0,phase:'ready',used:[],deck,strict:$('strict').checked,song:null,slot:null};
   ahead=null;
   // jede Person bekommt eine offene Startkarte
   const first=await Promise.all(G.players.map(()=>draw(G)));
@@ -968,9 +1013,42 @@ $('quit').onclick=()=>{
   $('game').hidden=true;$('setup').hidden=false;$('setup').dataset.step=1;$('resume').hidden=true;$('open').hidden=true;say('');window.netSync?.();
 };
 
-const setUpside=on=>{document.documentElement.classList.toggle('upside',on);sessionStorage.upside=on?'1':''};
-setUpside(!!sessionStorage.upside);
-$('turn').onclick=()=>{setUpside(!document.documentElement.classList.contains('upside'));document.querySelectorAll('.dir').forEach(x=>x.remove())};
+// Drehung des Spiels in Grad. Zur kurzen Seite hin gelten die Regeln fürs Hochformat:
+// die Bedingungen und vw/vh in den Stilen werden dann für vertauschte Maße umgeschrieben
+let angle=+sessionStorage.angle||0,styled=false,sizeRules;
+function collect(){
+  sizeRules={media:[],units:[]};
+  const walk=list=>{for(const rule of list){
+    if(rule.media&&rule.cssRules){const q=rule.media.mediaText;if(/orientation|width|height/.test(q))sizeRules.media.push([rule,q]);walk(rule.cssRules)}
+    else if(rule.style&&/\dd?v[wh]\b/.test(rule.style.cssText))sizeRules.units.push([rule.style,rule.style.cssText]);
+  }};
+  for(const sheet of document.styleSheets)if(sheet.ownerNode?.id!='querStyle')try{walk(sheet.cssRules)}catch(e){}
+}
+function fitsQuery(query,w,h){
+  return query.split(',').some(part=>[...part.matchAll(/\(([a-z-]+):\s*([a-z0-9]+)\)/g)].every(([,key,v])=>
+    key=='orientation'?(v=='portrait')==(h>=w):key=='min-width'?w>=parseInt(v):key=='max-width'?w<=parseInt(v):key=='min-height'?h>=parseInt(v):key=='max-height'?h<=parseInt(v):true));
+}
+// die schmale Seite eines iPads zählt auch knapp unter 700 als iPad-Hochformat
+const turnedSize=()=>[innerHeight>=600?Math.max(700,innerHeight):innerHeight,innerWidth];
+const mq=q=>sideways()?fitsQuery(q,...turnedSize()):matchMedia(q).matches;
+function applyTurn(){
+  const on=sideways(),root=document.documentElement;
+  root.classList.toggle('upside',angle==180);
+  root.classList.toggle('quer',on);
+  root.style.setProperty('--turn',angle==270?'-90deg':'90deg');
+  if(on||styled){
+    if(!sizeRules)collect();
+    const [w,h]=turnedSize();
+    for(const [rule,q] of sizeRules.media){const value=on?(fitsQuery(q,w,h)?'all':'not all'):q;if(rule.media.mediaText!=value)rule.media.mediaText=value}
+    for(const [style,text] of sizeRules.units)style.cssText=on?text.replace(/(\dd?v)([wh])\b/g,(m,a,b)=>a+(b=='w'?'h':'w')):text;
+    styled=on;
+  }
+}
+function setAngle(a){angle=a;sessionStorage.angle=a;applyTurn()}
+new MutationObserver(applyTurn).observe(document.body,{attributes:true,attributeFilter:['class']});
+addEventListener('resize',applyTurn);
+applyTurn();
+$('turn').onclick=()=>{setAngle((angle+90)%360);document.querySelectorAll('.dir').forEach(x=>x.remove());refit()};
 
 // zurück zum Start: das Spiel bleibt gespeichert und lässt sich fortsetzen
 $('back').onclick=()=>{
@@ -1113,8 +1191,8 @@ function direction(){
       const x=down?r.left+r.width/2-w/2:end?r.right-w:r.left;
       // so, dass die Jahreszahlen lesbar bleiben: quer an der Unterkante, hochkant auf den äußersten Lücken
       const y=down?r.top+r.height/2-h/2:r.bottom-h/2;
-      tag.style.left=Math.max(8,Math.min(x,innerWidth-w-8))+'px';
-      tag.style.top=Math.max(8,Math.min(y,innerHeight-h-8))+'px';
+      tag.style.left=Math.max(8,Math.min(x,vw()-w-8))+'px';
+      tag.style.top=Math.max(8,Math.min(y,vh()-h-8))+'px';
       tag.onanimationend=()=>tag.remove();
     }
   },450);
@@ -1321,7 +1399,7 @@ let shownCols=0,shownPhase,lineSig,lineGame;
 // Die Zeile über der eigenen Zeitleiste: wessen Karten das sind oder wie es ausging. Ist etwas zu tun,
 // steht die Aufforderung in Gold dort, statt eines zweiten Textes
 let asked='',wasUpright;
-const upright=()=>matchMedia('(orientation:portrait) and (min-width:700px)').matches;
+const upright=()=>mq('(orientation:portrait) and (min-width:700px)');
 function status(){
   const below=upright();wasUpright=below;
   const p=G.players[G.turn],thief=G.thief!=null&&G.players[G.thief].name,got=typeof G.bonus=='number'&&G.players[G.bonus].name;
@@ -1340,7 +1418,7 @@ function status(){
 }
 // die Namensspalte richtet sich nach dem längsten Namen, damit keiner abgeschnitten wird
 function nameWidth(){
-  const range=document.createRange(),text=e=>{range.selectNodeContents(e);return range.getBoundingClientRect().width};
+  const range=document.createRange(),text=e=>{range.selectNodeContents(e);const r=range.getBoundingClientRect();return sideways()?r.height:r.width};
   const wide=Math.max(...[...$('others').querySelectorAll('.row strong')].map(n=>{
     const widths=[...n.children].map(text);
     return getComputedStyle(n).flexDirection=='row'?widths.reduce((a,b)=>a+b)+18:Math.max(...widths);
@@ -1360,7 +1438,7 @@ function placeFix(){
 }
 function centerStage(){
   const stage=$('stage');
-  if(!matchMedia('(orientation:landscape) and (min-width:900px)').matches){stage.style.marginLeft='';return}
+  if(!mq('(orientation:landscape) and (min-width:900px)')){stage.style.marginLeft='';return}
   const total=$('top').clientWidth,own=stage.offsetWidth,free=total-$('others').offsetWidth-own-(parseFloat(getComputedStyle($('top')).columnGap)||0);
   if(total)stage.style.marginLeft=Math.max(0,Math.min((total-own)/2,free))+'px';
 }
@@ -1405,7 +1483,8 @@ function fold(){
 let facing;
 function faceTurn(){
   const now=G.turn+'/'+G.players.length;
-  if(localStorage.autoturn&&facing!=now)setUpside(!!G.players[G.turn].top);
+  const p=G.players[G.turn],side=p.side||(p.top?'t':'b');
+  if(localStorage.autoturn&&facing!=now)setAngle({b:0,t:180,l:90,r:270}[side]);
   facing=now;
 }
 function render(keepMsg){
@@ -1458,7 +1537,7 @@ function render(keepMsg){
   const opened=fold();
   // ändert sich an der Zeitleiste nichts (z. B. wenn der Song anläuft), bleibt sie stehen,
   // damit laufende Bewegungen nicht neu ansetzen
-  const sig=[JSON.stringify(G.bets),G.picking,G.turn,G.phase,G.slot,G.right,G.song?.uri,G.song?.year,p.cards.map(c=>c.year+c.title),innerWidth].join('|');
+  const sig=[JSON.stringify(G.bets),G.picking,G.turn,G.phase,G.slot,G.right,G.song?.uri,G.song?.year,p.cards.map(c=>c.year+c.title),innerWidth,angle].join('|');
   const keep=sig==lineSig&&lineGame==G&&!!$('line').firstChild;
   lineSig=sig;lineGame=G;
   const add=(...x)=>{if(!keep)$('line').append(...x)};
@@ -1568,7 +1647,7 @@ function render(keepMsg){
     // aufgeklappt bleibt das Feld ganz im Bild
     box.ontoggle=()=>{
       pop.style.marginLeft='';if(!box.open)return;
-      const r=rect(pop),shift=Math.max(8-r.left,Math.min(0,innerWidth-8-r.right));
+      const r=rect(pop),shift=Math.max(8-r.left,Math.min(0,vw()-8-r.right));
       pop.style.marginLeft=shift+'px';
     };
     $('controls').append(box);placeFix();
