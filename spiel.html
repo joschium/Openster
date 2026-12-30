@@ -506,7 +506,8 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
    und werden bloß abgeschnitten, liegen als eigene Ebene zum Ausblenden und verzichten so lange auf Schatten */
 #others.gliding{overflow:hidden;position:relative;z-index:6;max-width:none;min-width:0;contain:layout paint}
 #others.gliding .row{display:grid;grid-template-columns:var(--nw,92px) max-content;box-sizing:border-box;min-height:0;min-width:0;overflow:hidden;flex:none;contain:layout paint}
-#others.gliding .cells{display:grid;will-change:opacity}
+/* die Plätze zählen nicht zur Höhe der Zeile: so steht der Name immer mittig in ihr und springt am Anfang und Ende nicht */
+#others.gliding .cells{display:grid;will-change:opacity;margin-block:-99px}
 #others.gliding .cells span{box-shadow:none}
 #others.gliding .peek{flex:none;white-space:nowrap}
 /* alles Seltene liegt hinter einem Knopf in der Ecke */
@@ -1922,7 +1923,8 @@ let glideRun=0;
 function glideBox(){
   const box=$('others');
   if($('game').hidden||!box.offsetWidth||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
-  const size=()=>({w:box.offsetWidth,h:box.offsetHeight,m:parseFloat(box.style.marginBottom)||0,rows:[...box.querySelectorAll('.row')].map(r=>r.offsetHeight)});
+  // genaue Maße statt gerundeter, sonst rücken die unteren Namen am Ende um ein, zwei Punkte nach
+  const size=()=>{const r=rect(box);return {w:r.width,h:r.height,m:parseFloat(box.style.marginBottom)||0,rows:[...box.querySelectorAll('.row')].map(x=>rect(x).height)}};
   const was=box.classList.contains('compact'),from=size(),old=rect(box);
   requestAnimationFrame(()=>{
     const shut=box.classList.contains('compact');
