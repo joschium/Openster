@@ -2212,6 +2212,21 @@ function morph(row,mark,target,back){
   const letters=ink.animate([{opacity:0},{opacity:1}],back?{duration:INK*.7,direction:'reverse',fill:'both'}:{duration:INK,delay:FLY-60,easing:'ease-in-out',fill:'both'});
   Promise.all([flight.finished,letters.finished]).then(()=>{u.remove();if(target)target.style.visibility=''});
 }
+// die aufgedeckte Karte, wo auch immer sie gerade liegt: unten in der Zeitleiste oder schon bei der Person,
+// die sie mit ihrem Einspruch bekommen hat (dort als kleine Karte im Kasten, zugeklappt als deren Zeile)
+function songCard(){
+  const here=$('line').querySelector('.card.good,.card.bad');
+  if(here||G.thief==null||!G.song)return here;
+  const row=$('others').children[G.thief];
+  const i=G.players[G.thief].cards.findIndex(c=>c.title==G.song.title&&c.artist==G.song.artist);
+  const cell=row?.querySelectorAll('.cells span')[i];
+  return cell?.offsetWidth?cell:row;
+}
+// kurz golden: von hier kommt der neue Token
+function glow(card){
+  const rest=getComputedStyle(card).boxShadow,base=rest=='none'?'0 0 0 0 transparent':rest;
+  card.animate([{boxShadow:base},{boxShadow:'0 0 0 4px #e2b055,0 0 30px 9px rgba(226,176,85,.85)',offset:.3},{boxShadow:base}],{duration:900,easing:'ease-out'});
+}
 function coinMoves(was){
   const game=G,now={game,bets:betsShown().map(b=>b.p),counts:G.players.map((x,k)=>coinsOf(k))},last=coinState;
   coinState=now;
@@ -2238,8 +2253,9 @@ function coinMoves(was){
     diff.forEach((d,k)=>{
       if(d<=0||!spots.rows[k])return;
       // wandert der Token weiter, kommt er von der Person davor, sonst von der gerade aufgedeckten Karte
-      const prev=losers.shift(),from=prev!=null?was.rows[prev]:spots.of($('line').querySelector('.card.good,.card.bad'))||spots.of($('who'));
-      if(from)toss(from,spots.rows[k],rowCoin(k),0,null,prev!=null);
+      const prev=losers.shift(),card=prev==null&&songCard(),from=prev!=null?was.rows[prev]:spots.of(card)||spots.of($('who'));
+      if(card)glow(card);
+      if(from)toss(from,spots.rows[k],rowCoin(k),card?180:0,null,prev!=null);
     });
     for(const k of losers){
       const from=was.rows[k];if(!from)continue;
