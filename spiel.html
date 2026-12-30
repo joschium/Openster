@@ -156,7 +156,8 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 }
 @media(orientation:portrait) and (min-width:700px){
   #line.tall{align-items:center;gap:4px}
-  #line.tall .card,#line.tall.full .card{flex:0 0 var(--cardh);height:var(--cardh);width:min(100%,210px);margin:0}
+  /* höchstens so breit wie hoch */
+  #line.tall .card,#line.tall.full .card{flex:0 0 var(--cardh);height:var(--cardh);width:min(100%,var(--cardh));margin:0}
   #line.tall .face{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;padding:4px 10px;text-align:center}
   #line.tall .face>*{align-self:center}
   #line.tall .face b{font-size:calc(var(--cardh)*.32);line-height:1.1}
@@ -1801,7 +1802,7 @@ function sizeLine(){
   // vor dem Play füllen die Karten die Breite; erst mit den Einfügefeldern rücken sie zusammen
   const ready=G.phase=='ready',width=$('line').clientWidth;
   const free=ready?width-3*n:width-(n+2)*(slot+3)-3*n;
-  if(free>0)$('line').style.setProperty('--cardw',Math.max(40,Math.min(ready?250:190,Math.floor(free/(ready?n||1:n+1))))+'px');
+  if(free>0)$('line').style.setProperty('--cardw',Math.max(40,Math.min(ready?250:190,$('line').clientHeight||250,Math.floor(free/(ready?n||1:n+1))))+'px');
 }
 // hochkant: Karten wie im Querformat übereinander, solange sie in die Höhe passen, sonst flache Streifen
 function stackLine(){
