@@ -1310,11 +1310,13 @@ function discs(){
     c.querySelector('.disc').style.animationPlayState=(playing&&!other?'running':'paused')+',running';
   }
 }
-// in der ersten Runde jeder Person kurz zeigen, an welchem Ende „früher“ und „später“ ist
+// kurz zeigen, an welchem Ende „früher“ und „später“ ist: in der ersten Runde jeder Person,
+// und immer wenn die liegenden Karten das noch nicht verraten, weil alle aus demselben Jahr sind
 let hintSong,hintTimer;
 function direction(){
   if(G.phase!='guess'){clearTimeout(hintTimer);hintSong=null;return document.querySelectorAll('.dir').forEach(x=>x.remove())}
-  if(hintSong==G.song||G.players[G.turn].played)return;
+  const p=G.players[G.turn];
+  if(hintSong==G.song||p.played&&new Set(p.cards.map(c=>+c.year)).size>1)return;
   hintSong=G.song;clearTimeout(hintTimer);
   // erst wenn die Karten an ihrem Platz sind
   hintTimer=setTimeout(()=>{
