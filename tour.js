@@ -18,14 +18,16 @@ async function find(artist,title,get){
   }catch(e){}
 }
 const sound=localStorage.refresh?'Die Songs spielen über dein Spotify.':'Ohne Spotify-Verbindung bleibt es still.';
+// hochkant liegt die Zeitleiste untereinander
+const up=()=>innerHeight>innerWidth;
 
 function tour(STEPS,quiet){
   const style=document.createElement('style');
-  style.textContent=`#tourHole{position:fixed;z-index:60;border-radius:18px;pointer-events:none;box-shadow:0 0 0 3px #d9a54c,0 0 0 200vmax rgba(20,17,13,.55);transition:left .3s,top .3s,width .3s,height .3s}
+  style.textContent=`#tourHole{position:fixed;z-index:60;border-radius:18px;pointer-events:none;box-shadow:0 0 0 3px #d9a54c,0 0 0 200vmax rgba(20,17,13,.55);transition:left .35s,top .35s,width .35s,height .35s}
 #tourHole.none{box-shadow:0 0 0 200vmax rgba(20,17,13,.55)}
 #tourSay{position:fixed;z-index:62;box-sizing:border-box;width:min(380px,calc(100vw - 24px));padding:18px 20px 14px;border-radius:20px;background:#fffdf8;color:#1f1d1b;box-shadow:0 18px 40px rgba(0,0,0,.35);text-align:left;font:18px/1.45 system-ui,sans-serif}
-#tourSay.new{animation:tourIn .3s cubic-bezier(.2,.9,.3,1.25)}
-@keyframes tourIn{from{opacity:0;scale:.9}}
+#tourSay{opacity:0;pointer-events:none}
+#tourSay.on{opacity:1;pointer-events:auto;transition:opacity .25s,left .3s,top .3s}
 #tourSay h3{margin:0 0 4px;font-size:21px}#tourSay p{margin:0}
 #tourSay footer{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
 #tourSay footer button,#tourSay footer a{font:inherit;font-size:16px;font-weight:600;border:0;margin:0;padding:9px 18px;border-radius:99px;background:#1f1d1b;color:#f4efe6;text-decoration:none;box-shadow:none}
@@ -34,9 +36,10 @@ function tour(STEPS,quiet){
   hole.id='tourHole';say.id='tourSay';say.setAttribute('role','dialog');say.setAttribute('aria-live','polite');
   document.head.append(style);document.body.append(hole,say);
 
-  let at=-1,busy=null;
+  let at=-1,busy=null,started=0;
   function go(n){
-    at=n;busy=null;const s=STEPS[at];
+    at=n;busy=null;placed=null;still=started=performance.now();const s=STEPS[at];
+    say.classList.remove('on');
     s.enter?.();
     // liegt das Ziel außerhalb des Bildschirms, dorthin rollen
     const first=s.at&&q(s.at)[0];
@@ -56,7 +59,6 @@ function tour(STEPS,quiet){
       }
     }
     say.append(h,p,foot);
-    say.classList.remove('new');void say.offsetWidth;say.classList.add('new');
   }
 
   // die sichtbaren Ziele als ein Rechteck
@@ -67,20 +69,33 @@ function tour(STEPS,quiet){
     const l=Math.min(...boxes.map(r=>r.left))-8,t=Math.min(...boxes.map(r=>r.top))-8;
     return {l,t,w:Math.max(...boxes.map(r=>r.right))+8-l,h:Math.max(...boxes.map(r=>r.bottom))+8-t};
   }
+  // was die Blase nicht verdecken soll
+  const covered=s=>s.at?q(s.at+', #stage .card, #line>*, #playrow>*, #after button, #who span').map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.height):[];
+  // kleines Wackeln (Play-Knopf, Karte) zählt nicht als Bewegung
+  const close=(x,y)=>x&&y&&x.length==y.length&&x.every((v,i)=>Math.abs(v-y[i])<16);
+  let seen,still=0,placed;
   function place2(){
-    const a=area(),s=STEPS[at];
-    say.hidden=hole.hidden=!!busy;
+    const s=STEPS[at];
+    say.hidden=!!busy;hole.hidden=!!busy;
     // während Anna legt, ist nur zuzusehen
     if(busy){if(busy()){const n=at+1;busy=()=>false;setTimeout(()=>go(n),900)}return}
+    if(s.done?.())return go(at+1);
+    // beim Ziehen bleibt alles liegen
+    if(document.documentElement.classList.contains('dragging'))return;
+    const a=area(),keep=covered(s),box=a||{l:innerWidth/2,t:innerHeight/2,w:0,h:0};
+    const now=performance.now(),sig=[innerWidth,innerHeight,box.l,box.t,box.w,box.h,...keep.flatMap(r=>[r.left,r.top])];
+    if(!close(sig,seen)){seen=sig;still=now}
+    // erst wenn eine Viertelsekunde Ruhe ist, spätestens nach anderthalb
+    // manche Schritte warten länger, weil noch eine Karte unterwegs ist
+    const calm=s.calm||450;
+    if(close(sig,placed)||now-still<calm&&(placed||now-started<2200+calm))return;
+    placed=sig;
     hole.className=a?'':'none';
-    const box=a||{l:innerWidth/2,t:innerHeight/2,w:0,h:0};
     Object.assign(hole.style,{left:box.l+'px',top:box.t+'px',width:box.w+'px',height:box.h+'px'});
     // die Blase daneben, wo sie weder die Ziele noch die Karten und Knöpfe verdeckt
     const W=say.offsetWidth,H=say.offsetHeight,gap=14,clamp=(v,max)=>Math.max(12,Math.min(v,max-12));
     let x=box.l+box.w/2-W/2,y=box.t+box.h/2-H/2;
     if(a){
-      const keep=q(s.at+', #stage .card, #line>*, #playrow>*, #after button, #who span')
-        .map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.height);
       const mid=box.l+box.w/2-W/2,half=box.t+box.h/2-H/2;
       const spots=[[mid,box.t+box.h+gap],[mid,box.t-gap-H],[box.l-gap-W,half],[box.l+box.w+gap,half],
         [12,70],[innerWidth-W-12,70],[12,innerHeight-H-12],[innerWidth-W-12,innerHeight-H-12],[innerWidth/2-W/2,12],[innerWidth/2-W/2,innerHeight-H-12]]
@@ -89,10 +104,10 @@ function tour(STEPS,quiet){
       [x,y]=spots.reduce((best,p)=>hidden(p)<hidden(best)?p:best);
     }
     say.style.left=clamp(x,innerWidth-W)+'px';say.style.top=clamp(y,innerHeight-H)+'px';
-    if(s.done?.())go(at+1);
+    say.classList.add('on');
   }
   // nur antippen lassen, was gerade dran ist
-  const allowed=e=>say.contains(e.target)||e.target.closest?.('#theme')||
+  const allowed=e=>say.contains(e.target)||e.target.closest?.('#theme, .peek, #playrow [aria-label="Von vorn"], #playrow #toggle[aria-label="Pause"], #playrow #toggle[aria-label="Weiter"]')||
     !busy&&STEPS[at]?.use&&q(STEPS[at].at).some(x=>x.contains(e.target));
   for(const type of ['pointerdown','click'])addEventListener(type,e=>{
     // vom Programm ausgelöste Klicks sind keine Eingabe
@@ -107,9 +122,10 @@ function tour(STEPS,quiet){
 function game(){
   const song=(year,artist,title)=>({year,spotify:year,artist,first:artist,title,sure:true,uri:'spotify:track:tour'+year});
   // statt Playlist ausgedachte Songs; die vier gezogenen werden bei Spotify gesucht, damit man sie hört
-  const queue=[song(1996,'Spice Girls','Wannabe'),song(1976,'ABBA','Dancing Queen'),song(1984,'Prince','Purple Rain'),song(1991,'Nirvana','Come as You Are')];
+  const queue=[song(1996,'Spice Girls','Wannabe'),song(1976,'ABBA','Dancing Queen'),song(1984,'Prince','Purple Rain'),song(1991,'Nirvana','Come as You Are'),song(1987,'Whitney Houston','I Wanna Dance with Somebody'),song(2002,'Shakira','Whenever, Wherever')];
+  const all=queue.length;
   const found=queue.map(async x=>{x.uri=await find(x.artist,x.title,api)||x.uri});
-  draw=async()=>{const n=4-queue.length,x=queue.shift();await found[n];return x};
+  draw=async()=>{const n=all-queue.length,x=queue.shift();await found[n];return x};
   const real={play,pause};
   // klappt der Ton nicht, läuft die Runde still weiter
   play=async uri=>{
@@ -127,28 +143,30 @@ function game(){
   const me=()=>G.players[0];
   // at: worauf gezeigt wird und was man antippen darf. next: Knopf zum Weiterlesen. done: sonst geht es von selbst weiter
   const STEPS=[
-    {title:'Eine Proberunde',text:'Du spielst Ben, gegen Anna. '+sound+' Gespeichert wird nichts. Wer zuerst 10 Karten hat, gewinnt.',next:'Los'},
-    {at:'#line .card',title:'Deine Zeitleiste',text:'Jede Karte ist ein Song. Links liegen die älteren, rechts die neueren.',next:'Weiter'},
-    {at:'#others',title:'Alle im Blick',text:'Hier stehen die Zeitleisten aller, der Kartenstand und die Token.',next:'Weiter'},
-    {at:'#playrow #toggle',use:true,title:'Song abspielen',text:'Tipp auf Play. Titel und Interpret bleiben geheim.',done:()=>G.phase=='guess'},
-    {at:'#stage .card, #line>*',use:true,title:'Karte legen',text:'Stell dir vor, der Song klingt nach den Neunzigern. Zieh die Karte mit dem Fragezeichen an ihren Platz oder tipp auf ein +.',done:()=>G.slot!=null},
-    {at:'#line>*',use:true,title:'Umdrehen',text:'Wenn sie gut liegt, tipp auf die Karte.',done:()=>G.phase=='shown'},
-    {at:'#line>*',title:()=>G.right?'Richtig!':'Daneben',text:()=>G.right?'Der Song ist von 1996. Die Karte bleibt in deiner Zeitleiste.':'Der Song ist von 1996 und gehört hinter 1983. Falsch gelegte Karten sind weg.',next:'Weiter'},
-    {at:'#others',use:true,title:'Titel und Interpret',text:'Wer beides wusste, bekommt 1 Token. Tipp auf „Ben“, wenn du „Spice Girls, Wannabe“ gewusst hättest.',next:'Weiter'},
-    {at:'#after button',use:true,title:'Nächste Person',text:'Gib weiter an Anna.',done:()=>G.turn==1&&G.phase=='ready'},
-    {title:'Anna ist dran',text:'Anna hört ihren Song und legt die Karte.',next:'Zuschauen',
+    {title:'Eine Proberunde',text:'Du bist jetzt Ben und spielst gegen Anna. '+sound,next:'Los'},
+    {at:'#line .card',title:'Deine Zeitleiste',text:()=>'Jede Karte ist ein Song mit seinem Erscheinungsjahr. '+(up()?'Oben liegen die älteren, unten die neueren.':'Links liegen die älteren, rechts die neueren.')+' Die erste Karte bekommst du geschenkt.',next:'Weiter'},
+    {at:'#others',title:'Alle im Blick',text:'Hier stehen für jede Person die Zahl ihrer Karten, ihre Token (die goldenen Punkte) und ihre Zeitleiste.',next:'Weiter'},
+    {at:'#playrow #toggle',use:true,title:'Song abspielen',text:'Tipp auf Play. Du hörst den Song, siehst aber weder Titel noch Interpret.',done:()=>G.phase=='guess'},
+    {at:'#stage .card, #line>*',use:true,title:'Wann erschien er?',text:()=>'Sagen wir, der Song klingt nach den Neunzigern, also neuer als 1983. Zieh die Karte mit dem Fragezeichen '+(up()?'unter':'rechts neben')+' die 1983 oder tipp dort auf das +.',done:()=>G.slot!=null},
+    {at:'#line>*',calm:900,use:true,title:'Aufdecken',text:'Sicher? Dann tipp auf die gelegte Karte, um sie umzudrehen. Vorher kannst du sie noch verschieben.',done:()=>G.phase=='shown'},
+    {at:'#line>*',title:()=>G.right?'Richtig!':'Leider falsch',text:()=>G.right?'Der Song ist von 1996. Die Karte bleibt in deiner Zeitleiste.':'Der Song ist von 1996, also neuer als 1983. Eine falsch gelegte Karte bekommst du nicht.',next:'Weiter'},
+    {at:'#others',use:true,title:'Titel und Interpret',text:'Wenn du auch Titel und Interpret wusstest, tipp in der Liste auf „Ben“. Dafür gibt es 1 Token.',next:'Weiter'},
+    {at:'#after button',use:true,title:'Weiter geht’s',text:'Jetzt ist Anna an der Reihe. Tipp auf „Anna ist dran“.',done:()=>G.turn==1&&G.phase=='ready'},
+    {title:'Anna spielt',text:'Auch Anna hört einen Song und legt ihre Karte. Schau zu.',next:'Zuschauen',
       leave:async()=>{await next();setTimeout(()=>place(2),900)},wait:()=>G.slot!=null},
-    {at:'#others .row',use:true,title:'Einspruch!',text:'Anna legt ganz nach rechts. Du bist sicher: Der Song klingt nach den Siebzigern. Tipp auf deinen Namen, um mit einem Token zu widersprechen.',done:()=>G.picking==0||G.bets.length>0},
-    {at:'#line>*',use:true,title:'Wohin gehört er?',text:'Tipp auf die freie Stelle, die du für richtig hältst.',done:()=>G.bets.length>0},
-    {at:'#line>*',use:true,title:'Aufdecken',text:'Jetzt dreht Anna ihre Karte um. Tipp darauf.',done:()=>G.phase=='shown'},
-    {at:'#others',title:()=>G.thief==0?'Die Karte gehört dir':'Kein Treffer',
-      text:()=>G.thief==0?'Der Song ist von 1976. Anna lag falsch, du richtig: Die Karte wandert in deine Zeitleiste.':'Der Song ist von 1976. Dein Token saß nicht richtig und ist weg.',next:'Weiter'},
-    {at:'#after button',use:true,title:'Du bist wieder dran',text:'Tipp auf den Knopf.',done:()=>G.turn==0&&G.phase=='ready'},
-    {at:'#playrow>*',title:'Joker-Karte',text:'Zum Zeigen hast du jetzt 5 Token. Dafür gäbe es eine Karte, die ohne Raten an die richtige Stelle kommt.',next:'Weiter',
-      enter:()=>{me().tokens=5;render()}},
+    {at:'#others .row',use:true,title:'Einspruch!',text:'Anna hat den Song hinter 1999 eingeordnet. Er klingt aber nach den Siebzigern! Dagegen kannst du Einspruch erheben: Tipp in der Liste auf „Ben“. Das kostet 1 Token.',done:()=>G.picking==0||G.bets.length>0},
+    {at:'#line>*',use:true,title:'Wohin gehört er?',text:'Das ist Annas Zeitleiste. Tipp auf das + zwischen 1975 und 1999.',done:()=>G.bets.length>0},
+    {at:'#line>*',use:true,title:'Aufdecken',text:'Jetzt wird Annas Karte umgedreht. Tipp darauf.',done:()=>G.phase=='shown'},
+    {at:'#others',calm:1500,title:()=>G.thief==0?'Die Karte gehört dir':'Daneben',
+      text:()=>G.thief==0?'Der Song ist von 1976. Anna lag falsch und du richtig, also wandert die Karte in deine Zeitleiste.':'Der Song ist von 1976. Dein Einspruch lag nicht richtig, der Token ist verbraucht.',next:'Weiter'},
+    {at:'#after button',use:true,title:'Du bist wieder dran',text:'Tipp auf „Ben ist dran“.',done:()=>G.turn==0&&G.phase=='ready'},
+    {at:'#playrow .joker',use:true,title:'Die Joker-Karte',text:'Zum Ausprobieren bekommst du 5 Token. Damit kannst du statt zu raten eine Joker-Karte holen. Tipp darauf.',
+      enter:()=>{me().tokens=5;render()},done:()=>me().tokens<5},
+    {at:'#line>*',title:'Geschenkt',text:'Die Joker-Karte liegt von selbst an der richtigen Stelle. Sie hat die 5 Token gekostet, und du bist weiter an der Reihe.',next:'Weiter'},
     {at:'#playrow #toggle',use:true,title:'Noch ein Song',text:'Tipp auf Play.',done:()=>G.phase=='guess'},
-    {at:'#playrow>*',title:'Während der Song läuft',text:'Links beginnt er von vorn, in der Mitte pausierst du. Rechts holst du für 1 Token einen anderen Song.',next:'Weiter'},
-    {title:'Das war’s',text:'Mehr braucht ihr nicht. Viel Spaß!',back:['Nochmal','spiel.html?tour'],end:['Spiel einrichten','spiel.html'],enter:()=>{pause()}}
+    {at:'#playrow>*',use:true,title:'Während der Song läuft',text:'Links startet der Song von vorn, in der Mitte pausierst du. Rechts tauschst du ihn für 1 Token gegen einen anderen. Probier es aus.',next:'Weiter',
+      enter:()=>{me().tokens=1;render(true)}},
+    {title:'Das war’s',text:'So geht es reihum weiter. Wer zuerst 10 Karten in seiner Zeitleiste hat, gewinnt. Viel Spaß!',back:['Nochmal','spiel.html?tour'],end:['Spiel einrichten','spiel.html'],enter:()=>{pause()}}
   ];
   tour(STEPS,()=>pause());
 }
@@ -160,12 +178,12 @@ function cards(){
   // ohne Verbindung bliebe die Liste leer und das Aufklappen führte zur Anmeldung
   if(localStorage.refresh&&(localStorage.scopes||'').includes('playlist-read-private'))$('pickbox').open=true;
   tour([
-    {title:'Spielen mit echten Karten',text:'Zuerst macht ihr euch Karten, dann spielt ihr sie mit dem Handy ab.',next:'Los'},
-    {at:'#pickbox',title:'Playlist wählen',text:'Hier tippst du eine eigene Playlist an. Oder du erstellst mit „Neuen Mix erstellen“ eine fertige.',next:'Weiter'},
-    {at:'#out .page.back .card',title:'Deine Karten',text:'So sehen die Rückseiten aus: Interpret, Jahr und Titel. Vorne kommt ein Code hin. Alles lässt sich antippen und ändern. Dies sind Beispiele.',next:'Weiter',
+    {title:'Spielen mit echten Karten',text:'Zuerst macht ihr euch Karten. Beim Spielen spielt das Handy die Songs dazu ab.',next:'Los'},
+    {at:'#pickbox',title:'Welche Songs?',text:'Unter „Meine Playlists“ wählst du aus, welche Songs auf die Karten kommen. Dort kannst du auch einen neuen Mix erstellen.',next:'Weiter'},
+    {at:'#out .page.back .card',title:'Deine Karten',text:'Jede Karte bekommt vorne einen QR-Code und hinten Interpret, Jahr und Titel. Hier siehst du vier Beispiele für Rückseiten. Die Texte kannst du antippen und ändern.',next:'Weiter',
       enter:()=>{render(demo);$('pickbox').open=false}},
-    {at:'#dgbox summary',title:'Jahre prüfen',text:'Spotify nennt manchmal ein zu spätes Jahr. Hier lässt du die Jahreszahlen nachschlagen.',next:'Weiter'},
-    {at:'#print',title:'Drucken',text:'Als PDF sichern oder drucken: beidseitig, an der langen Kante spiegeln. Dann ausschneiden.',next:'Weiter zum Abspielen',
+    {at:'#dgbox summary',title:'Jahre prüfen',text:'Spotify nennt manchmal ein zu spätes Jahr. Hier kannst du die Jahre nachschlagen lassen. Fragliche Karten werden golden markiert.',next:'Weiter'},
+    {at:'#print',title:'Drucken',text:'Speichere die Karten als PDF und drucke sie beidseitig, an der langen Kante gespiegelt. Dann ausschneiden.',next:'Weiter zum Abspielen',
       leave:()=>location.href='./?tour'}
   ]);
 }
@@ -190,9 +208,9 @@ function scan(){
   $('toggle').onclick=()=>{if(real)return control?.();show(!running)};
   const quiet=()=>{if(real&&playing)$('toggle').click()};
   tour([
-    {at:'#disc',use:true,title:'Karte scannen',text:'Beim Spielen ziehst du eine Karte, ohne die Rückseite anzusehen, tippst auf die Platte und hältst die Kamera auf den Code. Tipp zum Probieren auf die Platte. '+sound,done:()=>$('disc').classList.contains('on')},
+    {at:'#disc',use:true,title:'Karte scannen',text:'Zieh beim Spielen eine Karte, ohne die Rückseite anzusehen. Tipp auf die Platte und halte die Kamera auf den QR-Code. Zum Probieren genügt jetzt ein Tipp auf die Platte. '+sound,done:()=>$('disc').classList.contains('on')},
     {at:'#toggle',use:true,title:'Der Song läuft',text:'Titel und Interpret bleiben geheim. Hier kannst du pausieren und weiterhören.',next:'Weiter'},
-    {title:'Jetzt am Tisch',text:'Die Karte wird in die Zeitleiste gelegt und erst dann umgedreht. Wie Einspruch und Token gehen, zeigen die Regeln.',back:['Fertig','./'],end:['Regeln ansehen','regeln.html?karten'],enter:quiet}
+    {title:'Jetzt am Tisch',text:'Wer dran ist, legt die Karte verdeckt in seine Zeitleiste und dreht sie dann um. Wie Einspruch und Token funktionieren, steht in den Regeln.',back:['Fertig','./'],end:['Regeln ansehen','regeln.html'],enter:quiet}
   ],quiet);
 }
 
