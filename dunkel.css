@@ -13,6 +13,13 @@ body.p-index{--bg:#161412;--fg:#d6cfc3;--hot:#c79a50}
 .p-index #target{background:none;border:0}
 .p-index #setup a{color:var(--d-gold)}
 .p-index #cardsLink{background:var(--d-card);border-color:var(--d-edge)}
+.p-index #pairLink{background:transparent;color:var(--d-fg);border-color:var(--d-edge)}
+.p-index #pair{background:var(--d-box);color:var(--d-fg);border-color:var(--d-line)}
+.p-index #pair button{background:var(--d-card);color:var(--d-fg);border-color:var(--d-edge)}
+.p-index #pair button.main{background:var(--d-gold);color:var(--d-ink);border-color:var(--d-gold)}
+.p-index #pair button.plain{background:transparent;border:0;color:var(--d-mut)}
+.p-index #pair .note{color:var(--d-mut)}
+.p-index #pair input{background:var(--d-card);color:var(--d-fg)}
 .p-index #gameLink{color:var(--d-ink)}
 .p-index #disc{box-shadow:0 0 0 3px #7d7366,0 18px 40px rgba(0,0,0,.6)}
 .p-index #disc.on{box-shadow:0 0 0 6px var(--d-gold),0 18px 40px rgba(0,0,0,.6)}

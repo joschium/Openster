@@ -354,6 +354,8 @@ $('disc').onclick=async()=>{
       if(done)return;
       // QR-Code vom Spiel: als Mitspieler dazukommen, ohne die App zu verlassen
       if(join){done=true;await scanner.stop();return location.href='handy.html?r='+join[1]}
+      // Code zum Koppeln eigener Geräte
+      if(/koppeln=[a-z0-9]{24}/i.test(text)){done=true;await scanner.stop();scanner.clear();scanner=null;$('disc').classList.remove('scan');say('');await Sync.pair(text);return Sync.open()}
       if(!id)return say('Das ist kein Spotify-Songlink.');
       done=true;
       await scanner.stop();scanner.clear();scanner=null;
@@ -444,6 +446,7 @@ addEventListener('pageshow',checkRejoin);
 document.addEventListener('visibilitychange',checkRejoin);
 setInterval(checkRejoin,10000);
 </script>
+<script src="sync.js"></script>
 <script src="aktuell.js"></script>
 </body>
 </html>
