@@ -324,6 +324,8 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 #riders{position:absolute;left:0;top:0;width:0;height:0}
 .rider{position:absolute;width:max-content;z-index:20;translate:-50% -50%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center;line-height:1.3;color:#1f1d1b;pointer-events:none}
 .rider.empty{color:#8a8378}
+.rider.lifted{z-index:30;border-radius:99px}
+#names input.moving{opacity:0}
 #names.sliding input:not(.moving){transition:left .28s cubic-bezier(.3,.7,.3,1),top .28s cubic-bezier(.3,.7,.3,1),width .28s cubic-bezier(.3,.7,.3,1)}
 #names input.moving{transition:rotate .4s cubic-bezier(.3,.7,.3,1),box-shadow .2s,scale .2s,opacity .2s;z-index:5;cursor:grabbing;box-shadow:0 18px 28px -6px rgba(50,35,12,.5)}
 #more,#less{width:34px;height:34px;margin:0;padding:0;border-radius:50%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 4v12M4 10h12' stroke='%23857c6c' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") center/55% no-repeat #fffdf8}
@@ -812,6 +814,12 @@ function drawNames(){
       transform:ready?'translateX(-9px)':'none',
       opacity:look.opacity,scale:look.scale=='none'?'1':look.scale});
     tag.classList.toggle('empty',!plate.value);
+    // beim Ziehen zeichnet der Namenszug das ganze Schild selbst: so liegt es über den anderen Namen und Kreuzen
+    const lifted=plate.classList.contains('moving');
+    tag.classList.toggle('lifted',lifted);
+    Object.assign(tag.style,lifted?{opacity:1,width:plate.offsetWidth+'px',height:plate.offsetHeight+'px',lineHeight:plate.offsetHeight+'px',
+      backgroundColor:look.backgroundColor,backgroundImage:look.backgroundImage,backgroundPosition:look.backgroundPosition,backgroundSize:look.backgroundSize,backgroundRepeat:'no-repeat',boxShadow:look.boxShadow}
+      :{height:'',lineHeight:'',background:'',boxShadow:''});
     // das kleine Handy steht direkt hinter dem Namen, nicht am Rand des Schilds
     let beside='';
     if(ready){
@@ -1140,12 +1148,20 @@ function add(l){
   $('pl').insertBefore(b,$('mixlink'));return b;
 }
 async function loadPlaylists(){
+  // die Liste vom letzten Mal steht sofort da und wird höchstens alle zehn Minuten neu geholt: sonst bremst Spotify
+  const cache=stored('playlists','null');
+  for(const l of cache?.list||[])add(l);
   try{
-    const me=(await api('me')).id;
-    for(let offset=0;;offset+=50){
-      const d=await api(`me/playlists?limit=50&offset=${offset}`);
-      for(const l of d.items.filter(x=>x&&(x.owner.id==me||x.collaborative)))add(l);
-      if(!d.next)break;
+    if(!cache||Date.now()-cache.at>10*60e3){
+      const me=(await api('me')).id,list=[];
+      for(let offset=0;;offset+=50){
+        const d=await api(`me/playlists?limit=50&offset=${offset}`);
+        for(const l of d.items.filter(x=>x&&(x.owner.id==me||x.collaborative)))list.push({id:l.id,name:l.name});
+        if(!d.next)break;
+      }
+      localStorage.playlists=JSON.stringify({at:Date.now(),list});
+      for(const b of $('pl').querySelectorAll('button'))if(!picked.has(b.dataset.id)&&!list.some(l=>l.id==b.dataset.id))b.remove();
+      for(const l of list){const b=$('pl').querySelector(`[data-id="${l.id}"]`);if(b)b.textContent=l.name;else add(l)}
     }
     // direkt von „Mix erstellen“: die neue Playlist ist schon ausgewählt
     const wanted=new URLSearchParams(location.search).get('playlist');
@@ -1155,7 +1171,7 @@ async function loadPlaylists(){
       if(!b){const l=await api('playlists/'+wanted);b=add({id:wanted,name:l.name})}
       b.click();
     }
-  }catch(e){say(e.message)}
+  }catch(e){if(!(cache&&e.status==429))say(e.message)}
 }
 async function tracks(id){
   const songs=[];
