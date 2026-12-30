@@ -316,6 +316,12 @@ $('create').onclick=async()=>{
     if(!uris.length)throw Error('Kein Song gefunden.');
     const list=await api('me/playlists',{name:$('name').value.trim()||title(),public:false});
     for(let i=0;i<uris.length;i+=100)await api(`playlists/${list.id}/items`,{uris:uris.slice(i,i+100)});
+    // im Spiel steht der neue Mix gleich vorn (auch ohne neue Anfrage an Spotify)
+    try{
+      localStorage.recent=JSON.stringify([list.id,...JSON.parse(localStorage.recent||'[]')].slice(0,30));
+      const kept=JSON.parse(localStorage.playlists||'null');
+      if(kept){kept.list.unshift({id:list.id,name:$('name').value.trim()||title(),mine:true});localStorage.playlists=JSON.stringify(kept)}
+    }catch(e){}
     spotifyPlaylistsChanged();
     // Filmtitel für die Kartenrückseite merken
     const known=JSON.parse(localStorage.films||'{}');
