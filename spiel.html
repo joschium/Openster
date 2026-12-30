@@ -497,6 +497,9 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 html body.playing #menuBtn{display:block;width:44px;padding:0 8.5px}
 #menu{position:fixed;right:12px;bottom:calc(62px + env(safe-area-inset-bottom));z-index:13;display:flex;flex-direction:column;gap:2px;width:260px;box-sizing:border-box;padding:8px;border-radius:18px;background:#fffdf8;color:#1f1d1b;box-shadow:0 0 0 1px rgba(140,122,92,.3),0 14px 40px rgba(31,29,27,.25)}
 body.playing{overflow-x:clip}
+/* beim Ziehen bis an den Bildschirmrand: sonst schneiden die Ränder der schmaleren Seite die Karte ab */
+html.dragging:not(.quer){overflow-x:hidden}
+html.dragging:not(.quer) body.playing,html.dragging:not(.quer) #top{overflow-x:visible}
 html body #menu>#autoBtn[aria-pressed]{background:transparent;color:inherit}
 html body #menu>*{position:static!important;transform:none!important;margin:0!important;opacity:1!important;box-sizing:border-box;width:100%;height:auto;min-height:46px;padding:8px 14px!important;border:0!important;border-radius:12px;background:transparent;box-shadow:none;color:inherit;font-size:15px;font-weight:600;text-align:left;text-decoration:none}
 #menu #speaker{display:flex;align-items:center;gap:10px}
@@ -1640,6 +1643,7 @@ function makeRoom(c,event){
   }
 }
 // verdeckte Karte mit dem Finger in die Zeitleiste ziehen
+let dragDone;
 function draggable(c){
   c.classList.add('drag');
   c.onpointerdown=e=>{
@@ -1652,6 +1656,7 @@ function draggable(c){
       moved||=Math.hypot(m.clientX-x,m.clientY-y)>8;
       // nach einem Einspruch liegt die Karte fest
       if(!moved||G.picking!=null||G.bets.length)return;
+      clearTimeout(dragDone);document.documentElement.classList.add('dragging');
       c.style.transform=`translate(${m.clientX-x}px,${m.clientY-y}px) scale(var(--small,1))`;
       const u=point(event),line=rect($('line')),pile=rect($('stage'));
       const near=vertical()?u.clientX>line.left-90&&u.clientX<line.right+90:u.clientY>line.top-90&&u.clientY<line.bottom+90;
@@ -1660,6 +1665,8 @@ function draggable(c){
     };
     c.onpointerup=c.onpointercancel=event=>{
       c.onpointermove=c.onpointerup=c.onpointercancel=null;
+      // erst wenn die Karte auch zurückgeglitten ist
+      dragDone=setTimeout(()=>document.documentElement.classList.remove('dragging'),600);
       const u=point(event),line=rect($('line')),from=rect(c);
       const near=vertical()?u.clientX>line.left-90&&u.clientX<line.right+90:u.clientY>line.top-90&&u.clientY<line.bottom+90;
       // zurück auf den Stapel: die Karte ist wieder ungelegt, sonst ändert sich nichts
