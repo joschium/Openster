@@ -79,25 +79,20 @@ input{border:1px solid #cfc6b6;background:#fff;color:#1f1d1b;border-radius:12px}
   #disc{width:min(560px,80vw,calc(100dvh - 400px));height:min(560px,80vw,calc(100dvh - 400px));margin:24px auto;flex-shrink:0}
   #note{width:80px;height:80px;margin:-40px}
 }
-/* Die Platte (und damit das Kamerabild) sitzt genau in der Bildschirmmitte: so bleibt sie beim Drehen an derselben
-   Stelle auf dem Gerät, und quer muss niemand scrollen */
-body:has(#app:not([hidden])){--d:min(260px,80vw)}
-#app #disc{position:fixed;left:50%;top:50%;translate:-50% -50%;width:var(--d);height:var(--d);margin:0}
-#app #toggle{position:fixed;left:50%;top:calc(50% + var(--d)/2 + 24px);translate:-50% 0;margin:0}
-@media(min-width:700px) and (min-height:600px){body:has(#app:not([hidden])){--d:min(560px,80vw,calc(100dvh - 420px))}}
-/* hochkant stehen Hinweise knapp über der Platte, auch auf kleinen Handys */
-@media(orientation:portrait){
-  body:has(#app:not([hidden])) main{padding-top:calc(96px + env(safe-area-inset-top))!important}
-  body:has(#app:not([hidden])) #msg{margin:0;font-size:15px}
-  #app #open{margin:4px 0 0;padding:10px}
-}
-/* quer: links die Hinweise, in der Mitte die Platte, rechts Pause und Weiter */
+/* Quer bleibt die Platte (und damit das Kamerabild) dort auf dem Gerät, wo sie hochkant ist: an der Seite, die
+   hochkant oben war. --c ist ihr Abstand von dieser Kante. Hinweise, Pause und Weiter liegen daneben */
 @media(orientation:landscape){
-  body:has(#app:not([hidden])){--d:min(560px,46vw,calc(100dvh - 110px))}
-  body:has(#app:not([hidden])) main{box-sizing:border-box;max-width:none;width:calc(50vw - var(--d)/2);height:100dvh;min-height:0;margin:0;padding:60px 16px!important;justify-content:center;overflow:auto}
+  body:has(#app:not([hidden])){--d:min(260px,calc(100dvh - 110px));--c:calc(140px + max(24px,env(safe-area-inset-left),env(safe-area-inset-right)) + var(--d)/2)}
+  body:has(#app:not([hidden])) main{box-sizing:border-box;max-width:none;width:calc(100% - var(--c) - var(--d)/2);height:100dvh;min-height:0;margin:0 0 0 auto;padding:56px 24px 44px!important;justify-content:center;overflow:auto}
   body:has(#app:not([hidden])) #app{flex:0 0 auto}
-  body:has(#app:not([hidden])) :is(#cardsLink,#gameLink){top:calc(12px + env(safe-area-inset-top))}
-  #app #toggle{left:calc(75% + var(--d)/4);top:50%;translate:-50% -50%}
+  #app #disc{position:fixed;left:var(--c);top:50%;translate:-50% -50%;width:var(--d);height:var(--d);margin:0}
+  html[data-top=right] body:has(#app:not([hidden])) main{margin:0 auto 0 0}
+  html[data-top=right] #app #disc{left:calc(100% - var(--c))}
+}
+/* am Handy weicht „Karten erstellen“ der Platte aus */
+@media(orientation:landscape) and (max-height:600px){html[data-top=right] body:has(#app:not([hidden])) #cardsLink{right:auto;left:14px}}
+@media(orientation:landscape) and (min-width:700px) and (min-height:600px){
+  body:has(#app:not([hidden])){--d:min(560px,46vw,calc(100dvh - 160px))}
 }
 #relogin{display:block;margin-top:10px;font-size:13px;color:var(--fg);opacity:.6}
 </style>
@@ -427,21 +422,26 @@ $('disc').onclick=async()=>{
 };
 
 new ResizeObserver(()=>$('reader').style.setProperty('--s',$('disc').clientWidth/300)).observe($('disc'));
-// Nach dem Drehen passen Kamerabild und Suchfeld nicht mehr zur neuen Lage: kurz neu starten
-let turned,wasWide=innerWidth>innerHeight;
-addEventListener('resize',()=>{
-  clearTimeout(turned);
-  turned=setTimeout(async()=>{
-    const wide=innerWidth>innerHeight;
-    if(wide==wasWide)return;
-    wasWide=wide;
-    if(!scanner?.isScanning)return;
-    await $('disc').onclick();
-    await $('disc').onclick();
-  },300);
-});
-// meldet die Kamera ihre neue Ausrichtung erst später, das Bild trotzdem sofort passend legen
-$('reader').addEventListener('resize',e=>$('reader').classList.toggle('wide',e.target.videoWidth>e.target.videoHeight),true);
+// quer: auf welcher Seite liegt jetzt das obere Ende des Geräts?
+const deviceTop=()=>{
+  const angle=window.orientation??screen.orientation?.angle??0;
+  document.documentElement.dataset.top=angle==-90||angle==270?'right':'left';
+};
+addEventListener('orientationchange',deviceTop);
+screen.orientation?.addEventListener('change',deviceTop);
+addEventListener('resize',deviceTop);
+deviceTop();
+// Dreht sich die Kamera mit, läuft sie weiter: nur das Suchfeld der Bibliothek an die neue Bildform anpassen
+$('reader').addEventListener('resize',e=>{
+  const v=e.target,reader=$('reader');
+  if(!v.videoWidth)return;
+  reader.classList.toggle('wide',v.videoWidth>v.videoHeight);
+  const region=scanner?.qrRegion,canvas=reader.querySelector('canvas');
+  if(!region||!canvas)return;
+  Object.assign(region,{x:0,y:0,width:v.clientWidth,height:v.clientHeight});
+  canvas.width=v.clientWidth;canvas.height=v.clientHeight;
+  canvas.style.width=canvas.width+'px';canvas.style.height=canvas.height+'px';
+},true);
 
 $('toggle').onclick=()=>{
   say('');
