@@ -77,10 +77,25 @@ input{border:1px solid #cfc6b6;background:#fff;color:#1f1d1b;border-radius:12px}
   #disc{width:min(560px,80vw,calc(100dvh - 400px));height:min(560px,80vw,calc(100dvh - 400px));margin:24px auto;flex-shrink:0}
   #note{width:80px;height:80px;margin:-40px}
 }
-/* quer liegen die Knöpfe neben der Platte, dann bleibt ihr mehr Höhe */
-@media(min-width:900px) and (min-height:600px) and (orientation:landscape){
-  main{padding-top:calc(32px + env(safe-area-inset-top))!important}
-  #disc{width:calc(100dvh - 365px);height:calc(100dvh - 365px)}
+/* Die Platte (und damit das Kamerabild) sitzt genau in der Bildschirmmitte: so bleibt sie beim Drehen an derselben
+   Stelle auf dem Gerät, und quer muss niemand scrollen */
+body:has(#app:not([hidden])){--d:min(260px,80vw)}
+#app #disc{position:fixed;left:50%;top:50%;translate:-50% -50%;width:var(--d);height:var(--d);margin:0}
+#app #toggle{position:fixed;left:50%;top:calc(50% + var(--d)/2 + 24px);translate:-50% 0;margin:0}
+@media(min-width:700px) and (min-height:600px){body:has(#app:not([hidden])){--d:min(560px,80vw,calc(100dvh - 420px))}}
+/* hochkant stehen Hinweise knapp über der Platte, auch auf kleinen Handys */
+@media(orientation:portrait){
+  body:has(#app:not([hidden])) main{padding-top:calc(96px + env(safe-area-inset-top))!important}
+  body:has(#app:not([hidden])) #msg{margin:0;font-size:15px}
+  #app #open{margin:4px 0 0;padding:10px}
+}
+/* quer: links die Hinweise, in der Mitte die Platte, rechts Pause und Weiter */
+@media(orientation:landscape){
+  body:has(#app:not([hidden])){--d:min(560px,46vw,calc(100dvh - 110px))}
+  body:has(#app:not([hidden])) main{box-sizing:border-box;max-width:none;width:calc(50vw - var(--d)/2);height:100dvh;min-height:0;margin:0;padding:60px 16px!important;justify-content:center;overflow:auto}
+  body:has(#app:not([hidden])) #app{flex:0 0 auto}
+  body:has(#app:not([hidden])) :is(#cardsLink,#gameLink){top:calc(12px + env(safe-area-inset-top))}
+  #app #toggle{left:calc(75% + var(--d)/4);top:50%;translate:-50% -50%}
 }
 #relogin{display:block;margin-top:10px;font-size:13px;color:var(--fg);opacity:.6}
 </style>
@@ -407,6 +422,22 @@ $('disc').onclick=async()=>{
     });
   }catch(e){scanner=null;$('disc').classList.remove('scan');say('Kamera nicht verfügbar. Bitte Zugriff erlauben.')}
 };
+
+// Nach dem Drehen passen Kamerabild und Suchfeld nicht mehr zur neuen Lage: kurz neu starten
+let turned,wasWide=innerWidth>innerHeight;
+addEventListener('resize',()=>{
+  clearTimeout(turned);
+  turned=setTimeout(async()=>{
+    const wide=innerWidth>innerHeight;
+    if(wide==wasWide)return;
+    wasWide=wide;
+    if(!scanner?.isScanning)return;
+    await $('disc').onclick();
+    await $('disc').onclick();
+  },300);
+});
+// meldet die Kamera ihre neue Ausrichtung erst später, das Bild trotzdem sofort passend legen
+$('reader').addEventListener('resize',e=>$('reader').classList.toggle('wide',e.target.videoWidth>e.target.videoHeight),true);
 
 $('toggle').onclick=()=>{
   say('');
