@@ -112,6 +112,9 @@ input{border:1px solid #cfc6b6;background:#fff;color:#1f1d1b;border-radius:12px}
 #rulesLink{position:fixed;right:14px;bottom:calc(52px + env(safe-area-inset-bottom));z-index:5;padding:8px 14px;border-radius:99px;background:#fffdf8;color:var(--fg);box-shadow:0 0 0 1px rgba(31,29,27,.08),0 6px 14px -8px rgba(50,35,12,.5);font-size:15px;font-weight:600;text-decoration:none}
 body:has(#app:not([hidden])) #rulesLink{position:absolute}
 body:has(#setup:not([hidden])) #rulesLink{position:static;display:inline-block;margin-bottom:14px}
+#rulesLink.small,body:has(#app) #rulesLink.small{position:fixed;display:block;right:52px;bottom:calc(16px + env(safe-area-inset-bottom));margin:0;box-sizing:border-box;width:20px;height:20px;padding:0;border:1.5px solid currentColor;border-radius:50%;background:none;box-shadow:none;color:inherit;opacity:.45;font:700 13px/17px system-ui,sans-serif;text-align:center;text-decoration:none}
+body:has(#pairLink:not([hidden])) #rulesLink.small{right:96px}
+#rulesLink.small::after{content:"";position:absolute;inset:-10px}
 #relogin{display:block;margin-top:10px;font-size:13px;color:var(--fg);opacity:.6}
 </style>
 <link rel="stylesheet" href="stil.css" media="screen">
@@ -122,7 +125,11 @@ body:has(#setup:not([hidden])) #rulesLink{position:static;display:inline-block;m
 <main>
 <a id="cardsLink" href="karten.html">Karten erstellen</a>
 <a id="gameLink" href="spiel.html" hidden>Ohne Karten spielen</a>
-<a id="rulesLink" href="regeln.html">So wird gespielt</a>
+<a id="rulesLink" href="regeln.html" aria-label="So wird gespielt">So wird gespielt</a>
+<script>
+// „erstes Mal“ gilt für den ganzen ersten Besuch, auch wenn die Seite zwischendurch neu lädt
+try{if(localStorage.visited&&!sessionStorage.firstvisit){rulesLink.textContent='?';rulesLink.className='small'}else{sessionStorage.firstvisit=1;localStorage.visited=1}}catch(e){}
+</script>
 <p id="msg" role="status"></p>
 
 <section id="setup" hidden>

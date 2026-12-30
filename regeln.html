@@ -37,7 +37,7 @@ figcaption{margin-top:6px;font-size:14px;color:var(--d-mut,#6d675e)}
 <a class="back" href="./">‹ Zurück</a>
 <h1>So wird gespielt</h1>
 <div class="tours">
-<a href="spiel.html?tour"><b>Proberunde am iPad</b><span>Eine Runde zum Mitmachen, wenn ihr ohne gedruckte Karten spielt</span></a>
+<a id="trial" href="spiel.html?tour"><b>Proberunde am iPad</b><span>Eine Runde zum Mitmachen, wenn ihr ohne gedruckte Karten spielt</span></a>
 <a href="karten.html?tour"><b>Tour: mit echten Karten</b><span>Karten drucken und die Songs dazu abspielen</span></a>
 </div>
 <h2>Die Regeln</h2>
@@ -61,6 +61,10 @@ figcaption{margin-top:6px;font-size:14px;color:var(--d-mut,#6d675e)}
 <dd>hat, wer zuerst 10 Karten in der Zeitleiste hat.</dd>
 </dl>
 </main>
+<script>
+// die Proberunde ist für den großen Bildschirm: am Handy steht nur die Karten-Tour da
+if(Math.min(screen.width,screen.height)<600)document.getElementById('trial').remove();
+</script>
 <script src="aktuell.js"></script>
 </body>
 </html>
