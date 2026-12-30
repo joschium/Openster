@@ -95,7 +95,9 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 /* weicher Wechsel vom Fragezeichen zur drehenden Platte */
 .card.live .qm{animation:vanish .6s var(--age,0ms) ease-in-out both}
 .card.live .disc{animation:spin 2.5s linear infinite,appear .9s ease-out both}
-@keyframes appear{from{opacity:0;scale:.8}}
+@keyframes appear{from{opacity:0}}
+/* als eigene Ebene gleitet der Stapel ohne Neuzeichnen */
+.playing #stage{will-change:transform}
 @keyframes vanish{to{opacity:0}}
 @media(prefers-reduced-motion:reduce){.card.live .disc{animation:none}.card.live .qm{display:none}}
 .card.drag{touch-action:none;cursor:grab;position:relative;z-index:5}
@@ -488,8 +490,6 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 @media(prefers-reduced-motion:reduce){#who.arrive>span:first-child{animation:none}}
 #others .peek{width:auto;align-self:center;margin:2px auto 0;padding:5px 14px;min-height:30px;border:0;border-radius:99px;background:transparent;box-shadow:none;font-size:12px;font-weight:600;opacity:.6}
 #others.compact .cells{display:none}
-#others.tight .cells :is(i,em){display:none}
-#others.tight .cells b{font-size:calc(var(--cw) * .34);letter-spacing:-.02em}
 #others.compact .row{grid-template-columns:var(--nw,92px)}
 /* alles Seltene liegt hinter einem Knopf in der Ecke */
 #menuBtn{display:none;position:fixed;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:13;width:44px;height:44px;margin:0;padding:0;border:1px solid rgba(140,122,92,.4);border-radius:50%;background:radial-gradient(circle,currentColor 2.2px,transparent 2.8px) center/9px 9px repeat-x content-box;color:#6d675e;cursor:pointer}
@@ -1374,7 +1374,8 @@ async function next(){
     else{
       const before=game.phase;
       game.phase='guess';playing=true;other=null;render();
-      try{await play(game.song.uri);if(G!=game){pause();return}prepare()}
+      const moved=new Promise(ok=>setTimeout(ok,MOVE.duration+100));
+      try{await play(game.song.uri);if(G!=game){pause();busy=false;return}await moved;if(G!=game){busy=false;return}prepare()}
       catch(e){playing=false;if(before=='ready')game.phase=before;throw e}
       if(G==game){save();render(true)}
     }
@@ -1783,22 +1784,11 @@ function placeFix(){
   box.style.top=(side?c.offsetTop+c.offsetHeight/2:c.offsetTop+c.offsetHeight-14)+'px';
 }
 function centerStage(){
-  const stage=$('stage'),box=$('others');
-  box.style.removeProperty('--cw');box.classList.remove('tight');
+  const stage=$('stage');
   if(!mq('(orientation:landscape) and (min-width:900px)')){stage.style.marginLeft='';return}
   nameWidth();
-  const total=$('top').clientWidth,own=stage.offsetWidth,gap=parseFloat(getComputedStyle($('top')).columnGap)||0;
-  if(!total)return;
-  const middle=(total-own)/2,cell=box.querySelector('.cells span'),cols=+box.style.getPropertyValue('--cols');
-  // die kleinen Karten werden schmaler, damit der Stapel beim Play nicht verrutschen muss
-  if(cell?.offsetWidth&&cols&&box.offsetWidth>middle-gap)
-  {
-    const cw=Math.max(26,Math.floor(cell.offsetWidth-(box.offsetWidth-middle+gap)/cols));
-    box.style.setProperty('--cw',cw+'px');
-    // unter dieser Breite passt nur noch die Jahreszahl hinein
-    box.classList.toggle('tight',cw<50);
-  }
-  stage.style.marginLeft=Math.max(0,Math.min(middle,total-box.offsetWidth-own-gap))+'px';
+  const total=$('top').clientWidth,own=stage.offsetWidth,free=total-$('others').offsetWidth-own-(parseFloat(getComputedStyle($('top')).columnGap)||0);
+  if(total)stage.style.marginLeft=Math.max(0,Math.min((total-own)/2,free))+'px';
 }
 // Kartenbreite der eigenen Zeitleiste: fest pro Zug. Nach dem Drehen neu ausrechnen,
 // sonst gilt noch die schmale Breite aus dem Hochformat
