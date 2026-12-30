@@ -23,14 +23,16 @@ header span{color:var(--mut);font-weight:400}
 header i{display:inline-block;width:12px;height:12px;margin-left:4px;border-radius:50%;background:var(--gold)}
 .card{display:flex;gap:14px;align-items:center;margin:6px 0;padding:8px 14px;border:2px solid transparent;border-radius:12px;background:var(--card);text-align:left}
 .card b{font-size:22px}.card div{min-width:0;font-size:14px;line-height:1.3}.card i{display:block;color:var(--mut)}
-#slots button{padding:9px;border-style:dashed;border-color:var(--gold)}
-/* belegt: ausgefüllt statt gestrichelt, mit dem Namen dabei */
-#slots button:disabled{opacity:1;border-style:solid;border-color:var(--line);background:var(--line);color:var(--mut)}
-/* wo die Karte liegt, fällt am meisten auf: dunkel wie die verdeckte Karte, mit goldenem Rand */
-#slots button.card-here:disabled{background:#26231f;border:2px solid var(--gold);color:#e8c27a}
-#where{margin:4px 0 12px;padding:12px 14px;border:2px solid var(--gold);border-radius:14px;background:#26231f;color:#e8c27a}
-#where b{display:block;font-size:20px}
-#slots button small{display:block;font-size:13px;font-weight:400}
+/* die Zeitleiste der Person am Zug in klein, früher oben */
+#where{margin:12px 0 6px}
+#mini{display:flex;flex-direction:column;gap:4px;margin-bottom:6px}
+#mini>*{display:flex;align-items:center;justify-content:center;gap:10px;box-sizing:border-box;width:100%;margin:0;border-radius:12px;font-size:15px;font-weight:600;line-height:1.2}
+#mini .year{min-height:36px;background:var(--card);font-size:19px;font-weight:700;box-shadow:0 0 0 1px var(--line)}
+#mini .here{min-height:44px;background:#26231f;border:2px solid var(--gold);color:#e8c27a}
+#mini .bet{min-height:44px;background:rgba(217,165,76,.16);border:1.5px solid var(--line)}
+#mini .bet.own{border:2px solid var(--gold)}
+#mini button.free{min-height:44px;padding:6px;border:2px dashed var(--gold);background:transparent;box-shadow:none;color:inherit}
+#mini u{display:flex;flex:none;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 5px;box-sizing:border-box;border-radius:99px;background:#d9a54c;border:1.5px solid #8a6420;color:#1f1d1b;font-size:13px;font-weight:700;text-decoration:none}
 #einspruch{font-size:22px;padding:20px}
 #net{font-size:13px;color:var(--mut)}
 #back{display:block;width:max-content;padding:6px 12px;border:1px solid var(--line);border-radius:99px;color:inherit;font-size:13px;font-weight:600;text-decoration:none}
@@ -66,11 +68,12 @@ header #leave span{color:inherit;font-weight:700}
 <section id="play" hidden>
   <header><button id="leave" title="Name wechseln"><span id="me"></span> ✎</button><span id="tokens"></span></header>
   <h1 id="status"></h1>
-  <p id="where" hidden></p>
   <button class="main" id="einspruch" hidden>Einspruch!</button>
   <button id="withdraw" hidden>Einspruch zurücknehmen</button>
+  <p id="where" hidden></p>
+  <div id="mini" hidden></div>
+  <button id="cancel" hidden>Doch nicht</button>
   <button id="joker" hidden>Joker-Karte für 5 Token</button>
-  <div id="choose" hidden><p>Wohin gehört die Karte?</p><div id="slots"></div><button id="cancel">Doch nicht</button></div>
   <form id="guess" hidden autocomplete="off">
     <input id="title" maxlength="80" placeholder="Titel" autocorrect="off">
     <input id="artist" maxlength="80" placeholder="Interpret" autocorrect="off">
@@ -136,6 +139,37 @@ function show(){
   $('play').hidden=!state||k==null||switching;
   return k;
 }
+// dieselben Buchstaben wie auf der Marke am iPad
+function initials(i){
+  const name=state.players[i].name.trim(),low=name.toLowerCase();
+  const others=state.players.filter((x,n)=>n!=i).map(x=>x.name.trim().toLowerCase());
+  let n=1;while(n<name.length&&others.some(o=>o.startsWith(low.slice(0,n))))n++;
+  const short=n>4?name.charAt(0)+name.charAt(n-1):name.slice(0,n);
+  return short.charAt(0).toUpperCase()+short.slice(1);
+}
+// wo die Karte liegt und wer wo Einspruch erhoben hat; beim eigenen Einspruch sind die freien Stellen antippbar
+function timeline(k,picking){
+  const turn=state.players[state.turn],at=state.lies,bets=state.bets||[];
+  const on=state.phase=='guess'&&at!=null&&turn.cards?.length>0;
+  $('mini').hidden=$('where').hidden=!on;
+  if(!on)return;
+  const mine=state.turn==k;
+  $('where').textContent=picking?'Wohin gehört die Karte?':mine?'Deine Zeitleiste':`Zeitleiste von ${turn.name}`;
+  const list=[];
+  for(let i=0;i<=turn.cards.length;i++){
+    const b=bets.find(x=>x.slot==i);
+    if(i===at)list.push(el('div','here',mine?'? Deine Karte':`? Karte von ${turn.name}`));
+    else if(b){
+      const row=el('div',b.p==k?'bet own':'bet');row.append(el('u',null,initials(b.p)),b.p==k?'Dein Einspruch':state.players[b.p].name);list.push(row);
+    }else if(picking){
+      const x=el('button','free','Hierhin');
+      x.setAttribute('aria-label',i==0?`Vor ${turn.cards[0].year}`:`Nach ${turn.cards[i-1].year}`);
+      x.onclick=()=>send({type:'slot',round,slot:i}).catch(()=>{});list.push(x);
+    }
+    if(i<turn.cards.length)list.push(el('div','year',turn.cards[i].year));
+  }
+  $('mini').replaceChildren(...list);
+}
 function render(){
   const k=show();
   if(!state)return;
@@ -165,30 +199,13 @@ function render(){
   $('einspruch').hidden=!guessing||mine||!state.slot||picking||bet||me.tokens<1||free<1;
   $('einspruch').disabled=state.picking!=null;
   $('einspruch').textContent=state.picking!=null&&!picking?`${state.players[state.picking].name} war schneller …`:'Einspruch!';
-  $('choose').hidden=!picking;
-  // schon vor dem Einspruch sieht man, wo die Karte liegt
-  const at=state.lies;
-  $('where').hidden=!guessing||mine||picking||at==null||!turn.cards.length;
-  if(!$('where').hidden)$('where').replaceChildren(`${turn.name} legt die Karte `,el('b',null,at==0?`vor ${turn.cards[0].year}`:at>=turn.cards.length?`nach ${turn.cards.at(-1).year}`:`zwischen ${turn.cards[at-1].year} und ${turn.cards[at].year}`));
+  $('cancel').hidden=!picking;
   $('withdraw').hidden=!bet||mine;$('withdraw').disabled=false;
+  timeline(k,picking);
   $('joker').hidden=!(state.phase=='ready'&&mine&&me.tokens>=5);$('joker').disabled=false;
-  if(picking){
-    const list=[];
-    for(let i=0;i<=turn.cards.length;i++){
-      const b=el('button',null,i==0?`vor ${turn.cards[0].year}`:i==turn.cards.length?`nach ${turn.cards[i-1].year}`:`${turn.cards[i-1].year} – ${turn.cards[i].year}`);
-      const other=(state.bets||[]).find(x=>x.slot==i);
-      if(i===state.lies)b.className='card-here';
-      const taken=i===state.lies?`Hier liegt die Karte von ${turn.name}`:other?`Belegt: Einspruch von ${state.players[other.p].name}`:'';
-      if(taken){b.append(el('small',null,taken));b.disabled=true}
-      b.onclick=()=>send({type:'slot',round,slot:i}).catch(()=>{});
-      list.push(b);
-    }
-    $('slots').replaceChildren(...list);
-  }
-
   const answered=(state.answered||[]).includes(k);
   $('guess').hidden=!guessing||answered||sentGuess===round;
-  $('note').textContent=guessing&&(answered||sentGuess===round)?'Titel & Interpret abgeschickt ✓':bet?'Dein Einspruch liegt.':'';
+  $('note').textContent=guessing&&(answered||sentGuess===round)?'Titel & Interpret abgeschickt ✓':'';
 
   // die Auflösung steht auf dem iPad; hier nur, was einen selbst betrifft
   const lines=[];
