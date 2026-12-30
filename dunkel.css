@@ -70,13 +70,12 @@ body.p-index{--bg:#161412;--fg:#d6cfc3;--hot:#c79a50}
 .p-spiel #strict::after,.p-spiel #autoturn::after{border-color:var(--d-ink)}
 .p-spiel #game .ask{background:var(--d-gold);color:var(--d-ink)}
 .p-spiel #fix summary{background:var(--d-card);border-color:var(--d-edge);color:var(--d-mut)}
-.p-spiel #names::before{box-shadow:0 18px 34px -10px #000,inset 0 0 0 5px #191715,0 0 0 1px rgba(255,255,255,.12)}
+.p-spiel #names::before{background:#57462f;box-shadow:0 4px 0 #352a1b,0 20px 28px -18px #000}
 .p-spiel #names input{background:var(--d-card);box-shadow:0 0 0 1px var(--d-edge),0 7px 16px -5px #000}
 .p-spiel #s2 .chips>[aria-pressed=true]{background:var(--d-on)!important}
 .p-spiel #strict,.p-spiel #autoturn{border-color:var(--d-edge)}
 .p-spiel #strict:checked,.p-spiel #autoturn:checked{background:var(--d-gold);border-color:var(--d-gold)}
 .p-spiel #strict::after,.p-spiel #autoturn::after{border-color:var(--d-ink)}
-.p-spiel #names::before{background:repeating-linear-gradient(177deg,rgba(0,0,0,.12) 0 3px,transparent 3px 11px,rgba(255,255,255,.03) 11px 14px,transparent 14px 23px),linear-gradient(160deg,#6a563a,#4d3d29);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),0 5px 0 #30261a,0 22px 30px -14px #000}
 .p-spiel #names::after{border-color:#0c0b0a}
 .p-spiel #mode{background:rgba(255,255,255,.08)}
 :root{--fl:var(--d-card);--sh:0 0 0 1px var(--d-edge),0 6px 14px -8px #000;--sh2:0 12px 22px -10px #000}
@@ -90,3 +89,6 @@ html body.p-mix #pl button:not(#load,[aria-pressed=true]){box-shadow:none}
 /* startklar muss im Dunkeln deutlich zu sehen sein: golden gefüllt mit Haken */
 html body.p-spiel #names input.ready{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='10' fill='%231b1814'/%3E%3Cpath d='M5.5 10.5l3 3 6-6.5' fill='none' stroke='%23e0b262' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 8px center/18px no-repeat var(--d-gold);color:var(--d-ink)}
 .p-karten .page .card.warn{background:#dfc58e}
+.p-spiel #setup #s2 .chips>[aria-pressed=true],.p-spiel #setup #saved>[aria-pressed=true]{background:var(--d-on)!important;box-shadow:0 0 0 1.5px var(--d-gold)}
+.p-spiel #more,.p-spiel #less{background-color:var(--d-card)}
+.p-spiel #count,.p-spiel #opts label,.p-spiel #setup #s2 .chips>#mixlink{color:var(--d-mut)}
