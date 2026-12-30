@@ -1087,12 +1087,13 @@ async function play(uri){
         // bei einem neuen Song hilft oft, das Gerät erst zu übernehmen und es nochmal zu versuchen
         await api('me/player','PUT',{device_ids:[id],play:false}).catch(()=>{});
         await wait(800);
-        return send();
+        try{return await send()}catch(x){if(x.status!=403||!web)throw x}
+      }else{
+        if(!web||e.status!=404)throw e;
+        // direkt nach dem Verbinden ist er manchmal noch nicht bekannt
+        await wait(1200);
+        try{return await send()}catch(x){if(x.status!=404)throw x}
       }
-      if(!web||e.status!=404)throw e;
-      // direkt nach dem Verbinden ist er manchmal noch nicht bekannt
-      await wait(1200);
-      try{return await send()}catch(x){if(x.status!=404)throw x}
       // sonst neu anmelden; danach ist nichts zum Fortsetzen da
       say('Verbindung zu Spotify wird erneuert …');
       id=await reconnect();
@@ -1109,7 +1110,7 @@ async function play(uri){
       // läuft der Song trotz der Ablehnung, ist alles gut; sonst dazuschreiben, wobei sie kam
       await wait(600);
       const now=await api('me/player').catch(()=>null);
-      if(!now?.is_playing||uri&&now.item?.uri!=uri){
+      if(!now?.is_playing||uri&&now.item?.uri!=uri&&now.item?.linked_from?.uri!=uri){
         e.message+=' · '+(uri?'neuer Song':'Weiter')+', '+(web?'in der App':'Gerät: '+(now?.device?.name||'unbekannt'));
         throw e;
       }
@@ -1518,7 +1519,15 @@ async function next(){
       game.phase='guess';playing=true;other=null;render();
       const moved=new Promise(ok=>setTimeout(ok,MOVE.duration+100));
       try{await play(game.song.uri);if(G!=game){pause();busy=false;return}await moved;if(G!=game){busy=false;return}prepare()}
-      catch(e){playing=false;if(before=='ready')game.phase=before;throw e}
+      catch(e){
+        playing=false;
+        if(before=='ready'){
+          game.phase=before;
+          // lehnt Spotify genau diesen Song ab, bliebe man sonst an ihm hängen: beim nächsten Play kommt ein anderer
+          if(e.status==403){game.song=null;game.round--;e.message+='. Tippe nochmal auf Play, dann kommt ein anderer Song.'}
+        }
+        throw e;
+      }
       if(G==game){save();render(true)}
     }
   }catch(e){if(G==game){save();render(true);say(e.message)}}
