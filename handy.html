@@ -150,15 +150,15 @@ function initials(i){
 // wo die Karte liegt und wer wo Einspruch erhoben hat; beim eigenen Einspruch sind die freien Stellen antippbar
 function timeline(k,picking){
   const turn=state.players[state.turn],at=state.lies,bets=state.bets||[];
-  const on=state.phase=='guess'&&at!=null&&turn.cards?.length>0;
+  // wer selbst dran ist, schaut aufs iPad: dort liegt die eigene Zeitleiste
+  const on=state.turn!=k&&state.phase=='guess'&&at!=null&&turn.cards?.length>0;
   $('mini').hidden=$('where').hidden=!on;
   if(!on)return;
-  const mine=state.turn==k;
-  $('where').textContent=picking?'Wohin gehört die Karte?':mine?'Deine Zeitleiste':`Zeitleiste von ${turn.name}`;
+  $('where').textContent=picking?'Wohin gehört die Karte?':`Zeitleiste von ${turn.name}`;
   const list=[];
   for(let i=0;i<=turn.cards.length;i++){
     const b=bets.find(x=>x.slot==i);
-    if(i===at)list.push(el('div','here',mine?'? Deine Karte':`? Karte von ${turn.name}`));
+    if(i===at)list.push(el('div','here',`? Karte von ${turn.name}`));
     else if(b){
       const row=el('div',b.p==k?'bet own':'bet');row.append(el('u',null,initials(b.p)),b.p==k?'Dein Einspruch':state.players[b.p].name);list.push(row);
     }else if(picking){
