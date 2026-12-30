@@ -148,6 +148,17 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
   .slot::after{inset:-5px 0}
   #playrow{gap:8px}#playrow button{padding-left:8px;padding-right:8px;font-size:15px;white-space:nowrap}#playrow #toggle{padding:0}
 }
+@media(orientation:portrait) and (min-width:700px){
+  #line.tall{align-items:center;gap:4px}
+  #line.tall .card,#line.tall.full .card{flex:0 0 var(--cardh);height:var(--cardh);width:min(100%,210px);margin:0}
+  #line.tall .face{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;padding:4px 10px;text-align:center}
+  #line.tall .face>*{align-self:center}
+  #line.tall .face b{font-size:calc(var(--cardh)*.32);line-height:1.1}
+  #line.tall .face span,#line.tall .face i{font-size:clamp(11px,calc(var(--cardh)*.1),15px)}
+  #line.tall .card.hidden .face{font-size:30px}
+  #line.tall .slot,#line.tall.full .slot{flex:0 0 26px;width:min(100%,210px);min-height:0}
+  #line.tall.full .slot,#line.tall.full .slot.bet{flex-basis:18px}
+}
 /* Reihenfolge hochkant: Personen, Playlists, Optionen, Start */
 #setup:not([hidden]){display:flex;flex-direction:column}
 #left{display:contents}
@@ -227,7 +238,7 @@ label:has(#strict,#autoturn){display:flex;align-items:center;justify-content:cen
 .playing #controls{display:flow-root}
 @media(orientation:landscape) and (min-width:900px){.playing #who{height:40px;flex-wrap:nowrap;white-space:nowrap}}
 @media(orientation:portrait) and (min-width:700px){.playing #who{height:64px;min-height:0;line-height:1.3}}
-@media(orientation:portrait) and (min-width:700px){#fix.at{transform:translate(-100%,-50%)}}
+@media(orientation:portrait) and (min-width:700px){#line:not(.tall) #fix.at{transform:translate(-100%,-50%)}}
 /* quer/hochkant: Name, Kartenstand, darunter die Token. Bei vielen in einer Zeile: Token beim Namen, Stand ganz rechts */
 .row strong .chips-t{opacity:1;line-height:1}
 [data-size=many] .row strong{justify-content:flex-start}
@@ -1449,7 +1460,7 @@ function placeFix(){
   const box=$('fix');if(!box||G?.thief!=null)return;
   const c=$('line').querySelector('.card.good,.card.bad');if(!c)return;
   $('line').append(box);box.classList.add('at');
-  const side=vertical();
+  const side=vertical()&&!$('line').classList.contains('tall');
   box.style.left=(side?c.offsetLeft+c.offsetWidth-8:c.offsetLeft+c.offsetWidth/2)+'px';
   box.style.top=(side?c.offsetTop+c.offsetHeight/2:c.offsetTop+c.offsetHeight-14)+'px';
 }
@@ -1462,10 +1473,21 @@ function centerStage(){
 // Kartenbreite der eigenen Zeitleiste: fest pro Zug. Nach dem Drehen neu ausrechnen,
 // sonst gilt noch die schmale Breite aus dem Hochformat
 function sizeLine(){
-  if(!G||$('game').hidden||vertical())return;
+  if(!G||$('game').hidden)return;
+  if(vertical())return stackLine();
+  $('line').classList.remove('tall');
   const p=G.players[G.turn],n=p.cards.length-(G.right&&(G.phase=='shown'||G.phase=='won')?1:0),slot=n>4?22:46;
   const free=$('line').clientWidth-(n+2)*(slot+3)-3*n;
   if(free>0)$('line').style.setProperty('--cardw',Math.max(40,Math.min(170,Math.floor(free/(n+1))))+'px');
+}
+// hochkant: Karten wie im Querformat übereinander, solange sie in die Höhe passen, sonst flache Streifen
+function stackLine(){
+  const line=$('line'),p=G.players[G.turn],guess=G.phase=='guess';
+  // beim Raten schon mit der gelegten Karte rechnen, damit sich beim Ablegen nichts ändert
+  const cards=guess?p.cards.length+1:line.querySelectorAll('.card').length,slots=guess?p.cards.length:0;
+  const free=line.clientHeight-16-slots*(slots>4?21:30)-(cards+slots)*4,height=Math.min(150,Math.floor(free/(cards||1)));
+  line.classList.toggle('tall',height>=92);
+  if(height>=92)line.style.setProperty('--cardh',height+'px');
 }
 // beim Drehen und bei Größenänderungen höchstens einmal pro Bild neu ausrechnen
 let refitting=0;
