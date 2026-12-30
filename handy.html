@@ -27,7 +27,11 @@ header i{display:inline-block;width:12px;height:12px;margin-left:4px;border-radi
 #where{margin:12px 0 6px}
 #mini{display:flex;flex-direction:column;gap:4px;margin-bottom:6px}
 #mini>*{display:flex;align-items:center;justify-content:center;gap:10px;box-sizing:border-box;width:100%;margin:0;border-radius:12px;font-size:15px;font-weight:600;line-height:1.2}
-#mini .year{min-height:36px;background:var(--card);font-size:19px;font-weight:700;box-shadow:0 0 0 1px var(--line)}
+#mini .year{justify-content:flex-start;gap:12px;min-height:44px;padding:5px 12px;background:var(--card);text-align:left;box-shadow:0 0 0 1px var(--line)}
+#mini .year b{flex:none;font-size:19px;font-weight:700}
+#mini .year span{min-width:0;display:flex;flex-direction:column}
+#mini .year strong,#mini .year small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px;font-weight:600}
+#mini .year small{font-size:12px;font-weight:400;opacity:.65}
 #mini .here{min-height:44px;background:#26231f;border:2px solid var(--gold);color:#e8c27a}
 #mini .bet{min-height:44px;background:rgba(217,165,76,.16);border:1.5px solid var(--line)}
 #mini .bet.own{border:2px solid var(--gold)}
@@ -147,28 +151,51 @@ function initials(i){
   const short=n>4?name.charAt(0)+name.charAt(n-1):name.slice(0,n);
   return short.charAt(0).toUpperCase()+short.slice(1);
 }
+// Die kleine Zeitleiste wird nur neu gebaut, wenn sich etwas geändert hat (das iPad meldet sich laufend).
+// Was bleibt, gleitet an seinen neuen Platz, Neues blendet ein
+let miniSeen='';
+function glide(list){
+  const box=$('mini'),top=e=>e.offsetTop-box.offsetTop;
+  const was=new Map([...box.children].map(e=>[e.dataset.key,top(e)]));
+  box.replaceChildren(...list);
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const first=!was.size;
+  list.forEach((e,i)=>{
+    const from=was.get(e.dataset.key),timing={duration:450,easing:'cubic-bezier(.4,0,.2,1)',fill:'backwards'};
+    if(from==null)e.animate([{opacity:0,transform:'translateY(8px) scale(.96)'},{opacity:1,transform:'none'}],{...timing,delay:first?i*60:120});
+    else if(from!=top(e))e.animate([{transform:`translateY(${from-top(e)}px)`},{transform:'none'}],timing);
+  });
+}
 // wo die Karte liegt und wer wo Einspruch erhoben hat; beim eigenen Einspruch sind die freien Stellen antippbar
 function timeline(k,picking){
   const turn=state.players[state.turn],at=state.lies,bets=state.bets||[];
   // wer selbst dran ist, schaut aufs iPad: dort liegt die eigene Zeitleiste
   const on=state.turn!=k&&state.phase=='guess'&&at!=null&&turn.cards?.length>0;
   $('mini').hidden=$('where').hidden=!on;
-  if(!on)return;
+  if(!on){miniSeen='';$('mini').replaceChildren();return}
+  const seen=JSON.stringify([round,state.turn,at,bets,picking,k,turn.cards,state.players.map(x=>x.name)]);
+  if(seen==miniSeen)return;
+  miniSeen=seen;
+  const keyed=(e,key)=>{e.dataset.key=key;return e};
   $('where').textContent=picking?'Wohin gehört die Karte?':`Zeitleiste von ${turn.name}`;
   const list=[];
   for(let i=0;i<=turn.cards.length;i++){
     const b=bets.find(x=>x.slot==i);
-    if(i===at)list.push(el('div','here',`? Karte von ${turn.name}`));
+    if(i===at)list.push(keyed(el('div','here',`? Karte von ${turn.name}`),'here'));
     else if(b){
-      const row=el('div',b.p==k?'bet own':'bet');row.append(el('u',null,initials(b.p)),b.p==k?'Dein Einspruch':state.players[b.p].name);list.push(row);
+      const row=el('div',b.p==k?'bet own':'bet');row.append(el('u',null,initials(b.p)),b.p==k?'Dein Einspruch':state.players[b.p].name);list.push(keyed(row,'bet'+b.p));
     }else if(picking){
       const x=el('button','free','Hierhin');
       x.setAttribute('aria-label',i==0?`Vor ${turn.cards[0].year}`:`Nach ${turn.cards[i-1].year}`);
-      x.onclick=()=>send({type:'slot',round,slot:i}).catch(()=>{});list.push(x);
+      x.onclick=()=>send({type:'slot',round,slot:i}).catch(()=>{});list.push(keyed(x,'free'+i));
     }
-    if(i<turn.cards.length)list.push(el('div','year',turn.cards[i].year));
+    if(i<turn.cards.length){
+      const c=turn.cards[i],row=el('div','year'),what=el('span');
+      what.append(el('strong',null,c.title),el('small',null,c.artist));
+      row.append(el('b',null,c.year),what);list.push(keyed(row,`card ${c.year} ${c.artist} ${c.title}`));
+    }
   }
-  $('mini').replaceChildren(...list);
+  glide(list);
 }
 function render(){
   const k=show();
