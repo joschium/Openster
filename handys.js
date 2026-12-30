@@ -139,7 +139,7 @@ const Antwort=(()=>{
       players:G.players.map(p=>({name:p.name,tokens:p.tokens,cards:p.cards.map(card)})),
       answered:(G.guesses||[]).map(g=>g.k),
       ...open&&G.song?{result:{song:card(G.song),right:G.right,thief:G.thief,bonus:G.bonus??null,winner:G.winner,
-        guesses:(G.guesses||[]).map(g=>({k:g.k,year:g.year,...Antwort(g,G.song)}))}}:{}};
+        guesses:(G.guesses||[]).map(g=>({k:g.k,title:g.title,artist:g.artist,year:g.year,...Antwort(g,G.song)}))}}:{}};
   }
   async function send(){
     if(!on||!ready)return;
@@ -205,7 +205,9 @@ const Antwort=(()=>{
       const w=list.find(g=>g.k==G.turn&&g.ok)||list.find(g=>g.ok);
       if(w){G.bonus=w.k;G.players[w.k].tokens++}
     }
-    return list.map(g=>`${G.players[g.k].name}: Titel ${g.titleOk?'✓':'✗'} Interpret ${g.artistOk?'✓':'✗'}${g.year?' Jahr '+(g.yearOk?'✓':'✗'):''}`).join(' · ');
+    // mit dem, was abgeschickt wurde: so lässt sich nachsehen, ob die Prüfung stimmt
+    const part=(label,ok,value)=>`${label} ${ok?'✓':'✗'} ${value?`„${value}“`:'(leer)'}`;
+    return list.map(g=>`${G.players[g.k].name}: ${part('Titel',g.titleOk,g.title)}, ${part('Interpret',g.artistOk,g.artist)}${g.year?`, Jahr ${g.yearOk?'✓':'✗'} ${g.year}`:''}`).join('\n');
   };
 
   $('names').addEventListener('input',()=>netSync());

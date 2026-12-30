@@ -35,6 +35,7 @@ body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
 #reader{overflow:hidden;border-radius:16px;margin:8px 0}
 #guess{margin-top:22px}
 #result p{font-size:19px}
+#result p.sent{margin:2px 0;overflow-wrap:anywhere}#result p.dispute{font-size:14px;color:var(--mut)}
 #more{margin-top:auto;padding-top:60px}summary{padding:8px;font-size:14px;color:var(--mut)}
 header{margin-top:28px}
 #leave{width:auto;margin:0;padding:6px 0;border:0;font-weight:700;text-align:left}
@@ -167,7 +168,12 @@ function render(){
   const lines=[];
   if(r){
     const own=(r.guesses||[]).find(g=>g.k==k);
-    if(own)lines.push(el('p',null,`Titel ${own.titleOk?'✓':'✗'}   Interpret ${own.artistOk?'✓':'✗'}${own.year?`   Jahr ${own.yearOk?'✓':'✗'}`:''}`));
+    if(own){
+      // das Abgeschickte steht dabei, damit man die Prüfung nachvollziehen kann
+      for(const [label,ok,value] of [['Titel',own.titleOk,own.title],['Interpret',own.artistOk,own.artist],...own.year?[['Jahr',own.yearOk,own.year]]:[]])
+        lines.push(el('p','sent',`${label} ${ok?'✓':'✗'}  ${value?`„${value}“`:'(leer)'}`));
+      if(!(own.titleOk&&own.artistOk)&&r.bonus!=k)lines.push(el('p','dispute','Trotzdem richtig? Am iPad deinen Namen antippen.'));
+    }
     if(r.bonus==k)lines.push(el('p',null,'+1 Token für dich'));
     if(r.winner===k)lines.push(el('h1',null,'Du gewinnst!'));
   }
