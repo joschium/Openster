@@ -1592,9 +1592,14 @@ function direction(){
     for(const [text,r,end] of [[down?'↑ früher':'← früher',a,false],[down?'später ↓':'später →',b,true]]){
       const tag=el('div','dir',text);document.body.append(tag);
       const w=tag.offsetWidth,h=tag.offsetHeight;
-      const x=down?r.left+r.width/2-w/2:end?r.right-w:r.left;
-      // so, dass die Jahreszahlen lesbar bleiben: quer an der Unterkante, hochkant auf den äußersten Lücken
-      const y=down?r.top+r.height/2-h/2:r.bottom-h/2;
+      let x=down?r.left+r.width/2-w/2:end?r.right-w:r.left;
+      // so, dass die Jahreszahlen lesbar bleiben: hochkant auf den äußersten Lücken, quer auf Höhe der Jahreszahl
+      // neben der Zeitleiste, und nur wenn dort kein Platz ist, an der Unterkante
+      let y=down?r.top+r.height/2-h/2:r.bottom-h/2;
+      const year=$('line').querySelector('.card:not(.hidden) .face b');
+      if(!down&&year&&(end?vw()-r.right:r.left)>=w+14){
+        const yr=rect(year);x=end?r.right+6:r.left-w-6;y=yr.top+yr.height/2-h/2;
+      }
       tag.style.left=Math.max(8,Math.min(x,vw()-w-8))+'px';
       tag.style.top=Math.max(8,Math.min(y,vh()-h-8))+'px';
       tag.onanimationend=()=>tag.remove();
