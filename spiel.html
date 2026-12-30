@@ -232,8 +232,8 @@ label:has(#strict,#autoturn){display:flex;align-items:center;justify-content:cen
 @media(min-width:700px) and (orientation:portrait){#setup{padding-bottom:60px}}
 #who{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center;min-height:40px}
 #game .ask{padding:7px 18px;border-radius:99px;background:#d9a54c;color:#1f1d1b;font-size:17px;font-weight:700;line-height:1.4;box-shadow:0 3px 10px rgba(31,29,27,.16)}
-#game .ask.new{animation:ask .5s ease-out}
-@keyframes ask{0%{transform:scale(.9);opacity:0}60%{transform:scale(1.04);opacity:1}100%{transform:none}}
+#game .ask.new{animation:ask .35s ease-out}
+@keyframes ask{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){#game .ask.new{animation:none}}
 @media(orientation:landscape) and (min-width:900px){.playing #line{margin-top:8px}}
 #line{position:relative}
@@ -1631,21 +1631,28 @@ function status(){
   placeAsk();
 }
 // quer schwebt der Hinweis unter dem Kasten; reicht der Platz bis zur Zeitleiste nicht, steht er neben dem Text
+let following;
 function placeAsk(){
   const row=$('askRow'),box=$('others'),game=$('game');
-  if(upright()){row.classList.remove('side');row.style.left=row.style.top=row.style.visibility='';return}
+  if(upright()){row.classList.remove('side');row.style.left=row.style.top='';return}
   const chip=row.firstChild||$('who').querySelector('.ask');
   if(!chip||game.hidden)return;
   if(chip.parentNode!=row)row.append(chip);
   row.classList.add('side');
-  // solange der Kasten noch aufklappt, warten: danach ruft fit() hier wieder an
-  const growing=box.getAnimations().some(a=>a.effect.getKeyframes().some(k=>k.width));
-  row.style.visibility=growing?'hidden':'';
-  if(growing)return;
   const within=e=>{let x=0,y=0;for(;e&&e!=game;e=e.offsetParent){x+=e.offsetLeft;y+=e.offsetTop}return [x,y]};
+  const put=(x,y,w,h)=>{
+    row.style.top=y+h+8+'px';
+    row.style.left=Math.max(0,Math.min(x+w/2-row.offsetWidth/2,game.clientWidth-row.offsetWidth))+'px';
+  };
+  // solange der Kasten noch aufklappt, fährt der Hinweis an seiner Unterkante mit
+  if(box.getAnimations().some(a=>a.effect.getKeyframes().some(k=>k.width))){
+    const now=rect(box),base=rect(game);
+    put(now.left-base.left,now.top-base.top,now.width,now.height);
+    cancelAnimationFrame(following);following=requestAnimationFrame(placeAsk);
+    return;
+  }
   const [x,y]=within(box),top=y+box.offsetHeight+8;
-  row.style.top=top+'px';
-  row.style.left=Math.max(0,Math.min(x+box.offsetWidth/2-row.offsetWidth/2,game.clientWidth-row.offsetWidth))+'px';
+  put(x,y,box.offsetWidth,box.offsetHeight);
   if(top+row.offsetHeight>within($('line'))[1]-2){row.classList.remove('side');$('who').append(chip)}
 }
 // die Namensspalte richtet sich nach dem längsten Namen, damit keiner abgeschnitten wird
