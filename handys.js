@@ -162,7 +162,7 @@ const Antwort=(()=>{
     if(!G)return {on:false,phase:'lobby',seats:mine,players:names.map(name=>({name}))};
     const card=c=>({year:c.year,artist:c.artist,title:short(c.title)});
     const open=G.phase=='shown'||G.phase=='won';
-    return {on:running,phase:G.phase,seats:mine,round:G.round||0,turn:G.turn,slot:G.slot!=null,at:G.slot,bets:G.bets||[],picking:G.picking,
+    return {on:running,phase:G.phase,seats:mine,round:G.round||0,turn:G.turn,slot:G.slot!=null,lies:G.slot,bets:G.bets||[],picking:G.picking,
       players:G.players.map(p=>({name:p.name,tokens:p.tokens,cards:p.cards.map(card)})),
       answered:(G.guesses||[]).map(g=>g.k),
       ...open&&G.song?{result:{song:card(G.song),right:G.right,thief:G.thief,bonus:G.bonus??null,winner:G.winner,

@@ -26,6 +26,8 @@ header i{display:inline-block;width:12px;height:12px;margin-left:4px;border-radi
 #slots button{padding:9px;border-style:dashed;border-color:var(--gold)}
 /* belegt: ausgefüllt statt gestrichelt, mit dem Namen dabei */
 #slots button:disabled{opacity:1;border-style:solid;border-color:var(--line);background:var(--line);color:var(--mut)}
+/* wo die Karte liegt, fällt am meisten auf: dunkel wie die verdeckte Karte, mit goldenem Rand */
+#slots button.card-here:disabled{background:#26231f;border:2px solid var(--gold);color:#e8c27a}
 #slots button small{display:block;font-size:13px;font-weight:400}
 #einspruch{font-size:22px;padding:20px}
 #net{font-size:13px;color:var(--mut)}
@@ -168,7 +170,8 @@ function render(){
     for(let i=0;i<=turn.cards.length;i++){
       const b=el('button',null,i==0?`vor ${turn.cards[0].year}`:i==turn.cards.length?`nach ${turn.cards[i-1].year}`:`${turn.cards[i-1].year} – ${turn.cards[i].year}`);
       const other=(state.bets||[]).find(x=>x.slot==i);
-      const taken=i==state.at?`Belegt: hier liegt die Karte von ${turn.name}`:other?`Belegt: Einspruch von ${state.players[other.p].name}`:'';
+      if(i===state.lies)b.className='card-here';
+      const taken=i===state.lies?`Hier liegt die Karte von ${turn.name}`:other?`Belegt: Einspruch von ${state.players[other.p].name}`:'';
       if(taken){b.append(el('small',null,taken));b.disabled=true}
       b.onclick=()=>send({type:'slot',round,slot:i}).catch(()=>{});
       list.push(b);
