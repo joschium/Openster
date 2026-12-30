@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Openster Testansicht</title>
+<style>
+body{box-sizing:border-box;margin:0;height:100vh;height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);display:flex;flex-direction:column;background:#3a352f;color:#f4efe6;font:13px/1.4 -apple-system,system-ui,sans-serif}
+p{margin:0;padding:8px 14px;text-align:center}a{color:#d9a54c}
+main{flex:1;min-height:0;display:flex;gap:8px;padding:0 8px 8px}
+.box{position:relative;overflow:hidden;border-radius:12px;background:#f4efe6}
+#big{flex:1;min-width:0}#small{flex:none;width:300px}
+iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0}
+#wait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;color:#1f1d1b;text-align:center}
+@media(orientation:portrait){main{flex-direction:column}#big{flex:none;height:52%}#small{flex:1;width:auto;min-height:0}}
+</style>
+</head>
+<body>
+<p>Testansicht: Spiel und Handy auf einem Gerät. Im Spiel „Mit Handys“ wählen, QR-Code schließen, rechts bzw. unten einen Namen antippen. <a href="./">Zurück</a></p>
+<main>
+  <div class="box" id="big"><iframe id="game" src="spiel.html" title="Spiel" allow="autoplay; encrypted-media; screen-wake-lock"></iframe></div>
+  <div class="box" id="small"><div id="wait">Das Handy erscheint, sobald im Spiel „Mit Handys“ gewählt ist.</div><iframe id="phone" title="Handy" hidden></iframe></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+// Das Spiel rechnet mit einem iPad quer und wird als Ganzes verkleinert
+function fit(){
+  const box=$('big'),w=1180,h=box.clientHeight/box.clientWidth*w,f=$('game');
+  f.style.width=w+'px';f.style.height=h+'px';f.style.transform=`scale(${box.clientWidth/w})`;
+  const small=$('small'),p=$('phone'),s=Math.min(1,small.clientWidth/360);
+  p.style.width=small.clientWidth/s+'px';p.style.height=small.clientHeight/s+'px';p.style.transform=`scale(${s})`;
+}
+addEventListener('resize',fit);fit();
+let room;
+setInterval(()=>{
+  if(!localStorage.handys||!localStorage.room||room==localStorage.room)return;
+  room=localStorage.room;
+  // kurz warten, bis das Spiel den Raum angelegt hat
+  setTimeout(()=>{$('phone').src='handy.html?r='+room;$('phone').hidden=false;$('wait').hidden=true;fit()},1500);
+},500);
+</script>
+<script src="aktuell.js"></script>
+</body>
+</html>
