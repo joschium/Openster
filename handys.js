@@ -41,7 +41,7 @@ const Antwort=(()=>{
 
 (()=>{
   const code=()=>Array.from({length:5},()=>pickOne('ABCDEFGHJKMNPQRSTUVWXYZ23456789')).join('');
-  let on=localStorage.handys=='1',room=localStorage.room||'',stream,ready=false,sent,timer;
+  let on=!window.TOUR&&localStorage.handys=='1',room=localStorage.room||'',stream,ready=false,sent,timer;
   const seats=()=>stored('seats','{}');
   const lobbyNames=()=>[...$('names').children].map((i,n)=>i.value.trim()||'Person '+(i.dataset.nr||n+1));
   const joinURL=()=>new URL('handy.html?r='+room,location.href).href;

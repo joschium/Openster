@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="spotify.js"></script>
-<script>if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.documentElement.classList.add('webapp')</script>
+<script>if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.documentElement.classList.add('webapp');window.TOUR=/[?&]tour\b/.test(location.search)</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Openster Spiel</title>
 <style>
@@ -1293,7 +1293,8 @@ const point=e=>{
   const a=turned(),{clientX:x,clientY:y}=e;
   return a==180?{clientX:innerWidth-x,clientY:innerHeight-y}:a==90?{clientX:y,clientY:innerWidth-x}:a==270?{clientX:innerHeight-y,clientY:x}:e;
 };
-const save=()=>{localStorage.game=JSON.stringify(G);window.netSync?.()};
+// in der Proberunde bleibt ein pausiertes Spiel unangetastet
+const save=()=>{if(window.TOUR)return;localStorage.game=JSON.stringify(G);window.netSync?.()};
 const key=s=>nk(s.first)+'|'+nk(s.title);
 
 // geprüften Song ziehen; unsichere werden auf Wunsch übersprungen
@@ -2182,7 +2183,7 @@ function render(keepMsg){
   celebrate();
   if(!keepMsg)say('');
   document.body.classList.add('playing');
-  sessionStorage.ingame=1;
+  if(!window.TOUR)sessionStorage.ingame=1;
   // beim Betreten des Spiels steht alles gleich an seinem Platz: der Stapel rutscht nicht erst herein
   if($('game').hidden){
     $('game').classList.add('fresh');clearTimeout(freshTimer);
@@ -2596,12 +2597,13 @@ const saved=stored('game','null');
 $('resume').hidden=saved?.v!=2||saved.phase=='won';
 // nach dem Neuladen mitten im Spiel direkt dort weitermachen (nicht nach „Zurück“)
 if(sessionStorage.ingame&&saved?.v==2&&!location.search)resume(false);
-if(localStorage.refresh){loadDevices();loadPlaylists();startPlayer()}else say('Verbinde dich zuerst auf der Openster-Startseite mit Spotify.');
+if(window.TOUR){}else if(localStorage.refresh){loadDevices();loadPlaylists();startPlayer()}else say('Verbinde dich zuerst auf der Openster-Startseite mit Spotify.');
 </script>
 <script src="netz-config.js"></script>
 <script src="netz.js"></script>
 <script src="qr.js"></script>
 <script src="handys.js"></script>
+<script src="tour.js"></script>
 <script>
 // Menü im Spiel: Lautsprecher, Drehen, QR-Code, Hell/Dunkel und Beenden
 addEventListener('DOMContentLoaded',()=>{

@@ -36,7 +36,7 @@ p{margin:0 auto 10px;max-width:480px}
 .coin.pop{animation:pop .45s cubic-bezier(.2,.9,.3,1.5)}
 @keyframes pop{from{transform:scale(0)}}
 .acts{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:14px}
-.gold{background:#d9a54c;color:#1f1d1b}
+.gold,.back.gold{background:#d9a54c;color:#1f1d1b}
 .disc{width:150px;height:150px;margin:18px auto 4px;padding:0;border-radius:50%;background:radial-gradient(circle,#1f1d1b 0 4.5%,#d9a54c 5% 28%,transparent 29%),repeating-radial-gradient(circle,#1f1d1b 0 3px,#37332d 4px,#1f1d1b 6px);animation:spin 2.5s linear infinite paused}
 .disc.on{animation-play-state:running;box-shadow:0 0 0 6px #d9a54c}
 @keyframes spin{to{rotate:360deg}}
@@ -79,10 +79,10 @@ const STEPS=[
    text:()=>'Jede Person baut eine Zeitleiste aus Songs: links die älteren, rechts die neueren. Wer zuerst 10 Karten hat, gewinnt.',
    draw(box){
      const line=h('div','line');line.append(card(1987));box.append(line);
-     box.append(h('p','small',pad()?'Zum Start bekommt jede Person eine offene Karte und 2 Token.':'Zum Start bekommt jede Person eine offene Karte und 2 Token, z. B. Münzen.'));
+     box.append(h('p','small','Zum Start bekommt jede Person eine offene Karte und 2 Token, z. B. Münzen.'));
    }},
   {title:'Song hören',
-   text:()=>pad()?'Wer dran ist, tippt auf Play. Titel und Interpret bleiben geheim.':'Jemand zieht eine Karte, ohne die Rückseite anzusehen, und scannt den Code über die Platte auf der Startseite. Der Song läuft, ohne Titel und Interpret zu verraten.',
+   text:()=>'Jemand zieht eine Karte, ohne die Rückseite anzusehen, und scannt den Code über die Platte auf der Startseite. Der Song läuft, ohne Titel und Interpret zu verraten.',
    draw(box){
      const say=h('p','try','Tipp die Platte an.');
      const disc=button('','disc',()=>{const on=disc.classList.toggle('on');say.textContent=on?'Der Song läuft … (hier ohne Ton)':'Pause.'});
@@ -128,7 +128,7 @@ const STEPS=[
        else if(bet!=null)acts.append(button('Umdrehen','gold',()=>{open=true;paint()}));
      };
      paint();
-     box.append(h('p','small',(pad()?'Am iPad tippst du erst deinen Namen und dann die Stelle an (mit Handy geht es dort). ':'Wer zuerst „Einspruch“ ruft, legt zuerst. ')+'Lag Anna richtig, ist dein Token weg. Jede Stelle kann nur einmal belegt werden.'));
+     box.append(h('p','small','Wer zuerst „Einspruch“ ruft, legt zuerst. Lag Anna richtig, ist dein Token weg. Jede Stelle kann nur einmal belegt werden.'));
    }},
   {title:'Titel und Interpret',
    text:()=>'Wer Titel und Interpret weiß, bekommt 1 Token. Pro Runde bekommt ihn nur eine Person: zuerst wer dran ist, sonst die schnellste andere.',
@@ -141,7 +141,6 @@ const STEPS=[
        say.textContent=got?'+1 Token':'';
      };
      const line=h('div','line');line.append(card(1984,'Purple Rain'));box.append(line,purse,acts,say);paint();
-     if(pad())box.append(h('p','small','Ohne Handys: nach dem Umdrehen den Namen antippen. Mit Handys tippt ihr die Antwort ein: Titel und Interpret 1 Token, mit richtigem Jahr 1½, nur der Interpret ½.'));
    }},
   {title:'Token ausgeben',
    text:()=>'Wer dran ist, kann Token auch eintauschen. Probier es aus.',
@@ -152,7 +151,7 @@ const STEPS=[
      const paint=()=>{
        purse.textContent='Deine Token: ';for(let i=0;i<have;i++)purse.append(coin());if(!have)purse.append('keine');
        acts.textContent='';
-       const skip=button('Anderer Song (1)','',spend(1,pad()?'Ein neuer Song läuft.':'Karte weg, neue ziehen.')),
+       const skip=button('Anderer Song (1)','',spend(1,'Karte weg, neue ziehen.')),
          joker=button('Joker-Karte (5)','',spend(5,'Eine Karte kommt ohne Raten an die richtige Stelle deiner Leiste.'));
        skip.disabled=have<1;joker.disabled=have<5;acts.append(skip,joker);
        if(have<6)acts.append(button('Nochmal','',()=>{have=6;say.textContent='';paint()}));
@@ -163,14 +162,23 @@ const STEPS=[
   {title:'Los geht’s',
    text:()=>'Danach ist die nächste Person dran. Wer zuerst 10 Karten in der Zeitleiste hat, gewinnt.',
    draw(box){
-     box.append(h('p','',pad()?'Sind vorher alle Songs gespielt, gewinnt, wer die meisten Karten hat. Stimmt ein Jahr nicht, lässt es sich nach dem Umdrehen unter „Jahr falsch?“ ändern.':'Ist der Stapel vorher leer, gewinnt, wer die meisten Karten hat.'));
-     const a=h('a','back',pad()?'Zum Spiel am iPad':'Karten erstellen');a.href=pad()?'spiel.html':'karten.html';
+     box.append(h('p','','Ist der Stapel vorher leer, gewinnt, wer die meisten Karten hat.'));
+     const a=h('a','back','Karten erstellen');a.href='karten.html';
      const acts=h('div','acts');acts.append(a);box.append(acts);
    }}
 ];
 
+// am iPad: eine Proberunde im echten Spiel statt einzelner Seiten
+const TOUR={title:'Proberunde',
+  text:()=>'Spielt eine Runde im echten Spiel, ohne Ton. Sprechblasen erklären Schritt für Schritt, was zu tun ist.',
+  draw(box){
+    const a=h('a','back gold','Proberunde starten');a.href='spiel.html?tour';
+    const acts=h('div','acts');acts.append(a);box.append(acts);
+  }};
+
 function show(){
-  const s=STEPS[at],box=$('step');
+  const s=pad()?TOUR:STEPS[at],box=$('step');
+  document.querySelector('.nav').style.visibility=pad()?'hidden':'';
   box.textContent='';
   box.append(h('h1','',s.title),h('p','',s.text()));
   s.draw(box);
