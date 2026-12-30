@@ -39,6 +39,7 @@ main{box-sizing:border-box;padding-top:calc(116px + env(safe-area-inset-top))!im
 #disc.on{animation:s 2.5s linear infinite}
 #disc.scan{animation:none}
 #note{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;fill:#1f1d1b}
+#disc #note{left:30.2%;top:30.2%;width:39.6%;height:39.6%;margin:0;fill:none}
 #disc.scan #note{display:none}
 #reader{opacity:0;transition:opacity .25s}
 #reader.ready{opacity:1}
@@ -108,7 +109,7 @@ input{border:1px solid #cfc6b6;background:#fff;color:#1f1d1b;border-radius:12px}
 </section>
 
 <section id="app" hidden>
-<div id="disc" role="button" tabindex="0" aria-label="Karte scannen"><div id="reader"></div><svg id="note" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><path d="M12 4a8 8 0 0 1 8 8M12 20a8 8 0 0 1-8-8" fill="none" stroke="#1f1d1b" stroke-width="2.2" stroke-linecap="round"/></svg></div>
+<div id="disc" role="button" tabindex="0" aria-label="Karte scannen"><div id="reader"></div><svg id="note" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 19a31 31 0 0 1 31 31M50 81a31 31 0 0 1-31-31" fill="none" stroke="#1f1d1b" stroke-width="7.5" stroke-linecap="round"/></svg></div>
 <select id="dev" aria-label="Mein Handy" hidden></select>
 <button id="open" hidden>Spotify öffnen</button>
 <button id="toggle" hidden></button>
