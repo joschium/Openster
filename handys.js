@@ -88,7 +88,7 @@ const Antwort=(()=>{
     clearTimeout(slow);
     if(on&&!ready)slow=setTimeout(()=>{if(on&&!ready)lobby.querySelector('.who').textContent='Verbinde …'},2500);
     lobby.querySelector('.who').textContent=!Netz.cfg()?'Noch nicht eingerichtet: Es fehlt der Zugang zur Datenbank.':'Zum Mitspielen Code scannen';
-    if(Netz.cfg())lobby.querySelector('.who').appendChild(document.createElement('small')).textContent='Am eigenen Handy legt ihr dann Einspruch ein und tippt Titel und Interpret.';
+    if(Netz.cfg())lobby.querySelector('.who').appendChild(document.createElement('small')).textContent='Auf dem Handy legt ihr dann Einspruch ein, tippt Titel, Interpret und Jahr, holt Joker-Karten und seht eure Zeitleiste.';
   }
   // wer mit dem Handy dabei ist, bekommt das Zeichen ans Namensschild
   function mark(){
