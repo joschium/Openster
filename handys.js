@@ -81,7 +81,8 @@ const Antwort=(()=>{
       const code=disc(joinURL()),fill=()=>box.innerHTML=code;
       box.dataset.room=room;
       // die leere Platte dreht sich auf den Code um
-      if(box.closest('#lobby'))flip(box,fill,box);else fill();
+      // nur nach dem Umschalten drehen; beim Öffnen der Seite steht der Code einfach da
+      if(box.closest('#lobby')&&flipNext){flipNext=false;flip(box,fill,box)}else fill();
     }
   }
   function show(){
@@ -115,8 +116,10 @@ const Antwort=(()=>{
       to.animate([turn(-90),turn(0)],{duration:280,easing:'ease-out'});
     },220);
   }
+  let flipNext=false;
   function pick(value){
     if(value==on)return;
+    flipNext=value;
     const box=lobby.querySelector('.qr'),plate=$('mitte');
     // ist der Code noch nicht da, sieht die leere Fläche aus wie die Platte und dreht sich erst später
     if(value&&!box.firstChild)return choose(value);

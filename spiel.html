@@ -290,8 +290,9 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 /* startklar: goldener Ring und ein kleines Handy */
 #names input.ready{padding:0 23px 0 5px;font-size:14px;text-overflow:ellipsis;box-shadow:0 0 0 2.5px #d9a54c,0 7px 16px -5px rgba(50,35,12,.45);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 22'%3E%3Crect width='14' height='22' rx='3.5' fill='%231f1d1b'/%3E%3Crect x='1.8' y='2.8' width='10.4' height='15' rx='1' fill='%23d9a54c'/%3E%3Cpath d='M4 10.6l2.2 2.2 3.8-4.2' fill='none' stroke='%231f1d1b' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='5' y='19.3' width='4' height='1.2' rx='.6' fill='%23d9a54c'/%3E%3C/svg%3E") right 7px center/13px 20px no-repeat #fffdf8}
 #names input:focus{outline:2.5px solid #d9a54c;outline-offset:1px}
-#setup #names input.carried,#setup #names input.carried::placeholder{color:transparent!important}
-.rider{position:fixed;z-index:20;translate:-50% -50%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center;pointer-events:none}
+#setup #names input.labelled,#setup #names input.labelled::placeholder{color:transparent!important}
+.rider{position:fixed;z-index:20;translate:-50% -50%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center;line-height:1.3;color:#1f1d1b;pointer-events:none}
+.rider.empty{color:#8a8378}
 #names input.moving{transition:rotate .4s cubic-bezier(.3,.7,.3,1),box-shadow .2s,scale .2s,opacity .2s;z-index:5;cursor:grabbing;box-shadow:0 18px 28px -6px rgba(50,35,12,.5)}
 #more,#less{width:34px;height:34px;margin:0;padding:0;border-radius:50%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 4v12M4 10h12' stroke='%23857c6c' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") center/55% no-repeat #fffdf8}
 #more{grid-area:more}#less{grid-area:less;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4 10h12' stroke='%23857c6c' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E")}
@@ -673,34 +674,36 @@ function glide(change){
     if(!to)continue;
     if(!from){e.animate([{scale:.5,opacity:0},{scale:1,opacity:1}],{duration:350,easing:'cubic-bezier(.2,.9,.3,1.3)'});continue}
     to.rotate=nearAngle(from.rotate,to.rotate);
-    if(e!=$('more'))carry(e);
     e.animate([from,to].map(x=>({...x,rotate:x.rotate+'deg'})),{duration:550,easing:'cubic-bezier(.3,.7,.2,1)'});
   }
 }
-// iOS lässt die Schrift in einem bewegten Eingabefeld verschwinden: solange es unterwegs ist,
-// fährt der Name als eigener Text darüber mit
-const riders=new Map();
-function carry(plate){
-  const running=riders.has(plate);
-  riders.set(plate,performance.now()+750);
-  if(running)return;
-  const look=getComputedStyle(plate),tag=document.createElement('div');
-  tag.className='rider';tag.setAttribute('aria-hidden','true');
-  const ink=look.color;tag.style.font=look.font;
-  document.body.append(tag);plate.classList.add('carried');
-  const step=()=>{
-    if(!plate.isConnected||$('setup').hidden||performance.now()>riders.get(plate)&&!plate.classList.contains('moving')){
-      riders.delete(plate);tag.remove();plate.classList.remove('carried');return;
-    }
-    const r=plate.getBoundingClientRect(),now=getComputedStyle(plate);
+// iOS setzt Schrift in gedrehten und bewegten Eingabefeldern unzuverlässig (verschwindet, verrutscht). Darum
+// zeichnen wir die Namen selbst darüber; nur das Feld, in das gerade getippt wird, zeigt seine eigene Schrift
+const tags=new Map();
+function drawNames(){
+  const on=!$('setup').hidden&&edges();
+  for(const [plate,tag] of tags)if(!plate.isConnected){tag.remove();tags.delete(plate)}
+  for(const plate of plates()){
+    let tag=tags.get(plate);
+    const show=on&&plate.offsetWidth>0&&plate!=document.activeElement;
+    plate.classList.toggle('labelled',show);
+    if(!show){if(tag)tag.hidden=true;continue}
+    if(!tag){tag=document.createElement('div');tag.className='rider';tag.setAttribute('aria-hidden','true');document.body.append(tag);tags.set(plate,tag)}
+    const r=plate.getBoundingClientRect(),look=getComputedStyle(plate),ready=plate.classList.contains('ready');
     const text=plate.value||plate.placeholder;
     if(tag.textContent!=text)tag.textContent=text;
-    Object.assign(tag.style,{color:plate.value?ink:'#8a8378',fontWeight:plate.value?600:400,left:r.left+r.width/2+'px',top:r.top+r.height/2+'px',width:Math.max(0,plate.offsetWidth-16)+'px',
-      rotate:now.rotate=='none'?'0deg':now.rotate,opacity:plate.classList.contains('moving')&&$('setup').classList.contains('drop')?0:now.opacity});
-    requestAnimationFrame(step);
-  };
-  step();
+    tag.hidden=false;
+    Object.assign(tag.style,{left:r.left+r.width/2+'px',top:r.top+r.height/2+'px',
+      width:Math.max(0,plate.offsetWidth-(ready?34:16))+'px',fontSize:look.fontSize,fontWeight:plate.value?600:400,
+      rotate:look.rotate=='none'?'0deg':look.rotate,
+      // neben dem Handy-Zeichen rückt der Name etwas zur Seite
+      transform:ready?'translateX(-9px)':'none',
+      opacity:plate.classList.contains('moving')&&$('setup').classList.contains('drop')?0:look.opacity});
+    tag.classList.toggle('empty',!plate.value);
+  }
+  requestAnimationFrame(drawNames);
 }
+requestAnimationFrame(drawNames);
 function order(){glide(sortPlates)}
 function sortPlates(){
   const sorted=SIDES.flatMap(onSide);
@@ -708,12 +711,6 @@ function sortPlates(){
   layoutTable();keepSeating();window.netSync?.();
 }
 const removeName=e=>{e.remove();$('less').hidden=plates().length<=2;order()};
-// iOS setzt die Schrift in einem verschobenen oder gedrehten Feld manchmal nicht neu:
-// danach jedes Feld einmal neu aufbauen lassen
-const repaint=()=>requestAnimationFrame(()=>{for(const e of plates()){
-  if(e==document.activeElement)continue;
-  const v=e.value;e.value='';e.style.display='none';void e.offsetWidth;e.style.display='';e.value=v;e.scrollLeft=0;
-}});
 // die nächste Kante zu einer Stelle
 function nearest([x,y]){const t=table(),d={b:t.H-y,t:y,l:x,r:t.W-x};return SIDES.reduce((a,b)=>d[b]<d[a]?b:a)}
 // ein Schild an eine andere Seite ziehen oder in die Mitte zum Entfernen; antippen heißt weiterhin schreiben
@@ -726,7 +723,7 @@ function movable(plate){
     plate.setPointerCapture(e.pointerId);
     plate.onpointermove=m=>{
       if(!moved&&Math.hypot(m.clientX-x,m.clientY-y)<9)return;
-      if(!moved){moved=true;plate.blur();plate.classList.add('moving');carry(plate)}
+      if(!moved){moved=true;plate.blur();plate.classList.add('moving')}
       plate.style.translate=`calc(-50% + ${m.clientX-x}px) calc(-50% + ${m.clientY-y}px)`;
       // schon unterwegs dreht sich das Schild zur nächsten Kante
       const cur=parseFloat(plate.style.rotate)||0;
@@ -738,8 +735,6 @@ function movable(plate){
       if(!moved)return;
       $('setup').classList.remove('drop');
       const drop=()=>{plate.classList.remove('moving');plate.style.translate=''};
-      // erst wenn alles angekommen ist, die Schrift neu aufbauen
-      setTimeout(repaint,600);
       if(u.type!='pointerup')return glide(()=>{drop();layoutTable()});
       const p=to(u);
       if(middle(p)){
