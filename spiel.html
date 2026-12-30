@@ -1104,10 +1104,18 @@ async function play(uri){
       }
     });
   }catch(e){
-    if(e.status!=404)throw e;
-    if(web)throw Error('Auf diesem '+PAD+' lässt sich gerade nichts abspielen. Schließ die App ganz und öffne sie neu, oder wähle beim Lautsprecher „Spotify-App auf dem '+PAD+'“.');
-    if(chosen&&chosen!='app')throw Error('Das gewählte Gerät ist nicht erreichbar. Wähle ein anderes.');
-    throw Error(needSpotify('Das '+PAD+' ist für Spotify gerade nicht erreichbar'+(seen?' (gemeldet: '+seen+').':'.')));
+    if(e.status==403){
+      // läuft der Song trotz der Ablehnung, ist alles gut; sonst dazuschreiben, wobei sie kam
+      await wait(600);
+      const now=await api('me/player').catch(()=>null);
+      if(!now?.is_playing||uri&&now.item?.uri!=uri){
+        e.message+=' · '+(uri?'neuer Song':'Weiter')+', '+(web?'in der App':'Gerät: '+(now?.device?.name||'unbekannt'));
+        throw e;
+      }
+    }else if(e.status!=404)throw e;
+    else if(web)throw Error('Auf diesem '+PAD+' lässt sich gerade nichts abspielen. Schließ die App ganz und öffne sie neu, oder wähle beim Lautsprecher „Spotify-App auf dem '+PAD+'“.');
+    else if(chosen&&chosen!='app')throw Error('Das gewählte Gerät ist nicht erreichbar. Wähle ein anderes.');
+    else throw Error(needSpotify('Das '+PAD+' ist für Spotify gerade nicht erreichbar'+(seen?' (gemeldet: '+seen+').':'.')));
   }
   if(uri)other=uri==G?.song?.uri?null:uri;
   device=id;playing=true;waiting=false;$('open').hidden=true;say('');
