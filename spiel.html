@@ -1355,7 +1355,7 @@ $('back').onclick=()=>{
   plates().forEach((e,i)=>{if(G.players[i]&&(e.value.trim()||G.players[i].name)==G.players[i].name)e.dataset.player=i;else delete e.dataset.player});
   document.querySelectorAll('.dir').forEach(x=>x.remove());
   document.body.classList.remove('playing');
-  $('win').hidden=true;$('game').hidden=true;$('setup').hidden=false;$('setup').dataset.step=1;$('open').hidden=true;$('resume').hidden=false;$('start').disabled=false;say('');
+  $('win').hidden=true;$('game').hidden=true;$('setup').hidden=false;$('setup').dataset.step=1;$('open').hidden=true;$('resume').hidden=G.phase=='won';$('start').disabled=false;say('');
   scrollTo(0,0);window.netSync?.();
 };
 
@@ -2099,9 +2099,11 @@ function slide(old,unveil){
   });
 }
 
-$('resume').hidden=stored('game','null')?.v!=2;
+// ein gewonnenes Spiel ist zu Ende: es gibt nichts fortzusetzen, nur nach dem Neuladen zeigt es sich noch einmal
+const saved=stored('game','null');
+$('resume').hidden=saved?.v!=2||saved.phase=='won';
 // nach dem Neuladen mitten im Spiel direkt dort weitermachen (nicht nach „Zurück“)
-if(sessionStorage.ingame&&!$('resume').hidden&&!location.search)resume(false);
+if(sessionStorage.ingame&&saved?.v==2&&!location.search)resume(false);
 if(localStorage.refresh){loadDevices();loadPlaylists();startPlayer()}else say('Verbinde dich zuerst auf der Openster-Startseite mit Spotify.');
 </script>
 <script src="netz-config.js"></script>
