@@ -228,6 +228,8 @@ const Antwort=(()=>{
       save();
     }
     if(a.type=='bet'&&k!=G.turn&&G.slot!=null&&G.picking==null&&!G.bets.some(b=>b.p==k))challenge(k);
+    // nur den eigenen Einspruch: wer gerade eine Stelle sucht, bleibt dabei
+    if(a.type=='withdraw'&&G.bets.some(b=>b.p==k)){G.bets=G.bets.filter(b=>b.p!=k);save();render()}
     if(a.type=='cancel'&&G.picking==k){G.picking=null;save();render()}
     if(a.type=='slot'&&G.picking==k&&Number.isInteger(a.slot)&&a.slot>=0&&a.slot<=G.players[G.turn].cards.length)placeBet(a.slot);
     netSync();

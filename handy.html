@@ -24,6 +24,9 @@ header i{display:inline-block;width:12px;height:12px;margin-left:4px;border-radi
 .card{display:flex;gap:14px;align-items:center;margin:6px 0;padding:8px 14px;border:2px solid transparent;border-radius:12px;background:var(--card);text-align:left}
 .card b{font-size:22px}.card div{min-width:0;font-size:14px;line-height:1.3}.card i{display:block;color:var(--mut)}
 #slots button{padding:9px;border-style:dashed;border-color:var(--gold)}
+/* belegt: ausgefüllt statt gestrichelt, mit dem Namen dabei */
+#slots button:disabled{opacity:1;border-style:solid;border-color:var(--line);background:var(--line);color:var(--mut)}
+#slots button small{display:block;font-size:13px;font-weight:400}
 #einspruch{font-size:22px;padding:20px}
 #net{font-size:13px;color:var(--mut)}
 #back{display:block;width:max-content;padding:6px 12px;border:1px solid var(--line);border-radius:99px;color:inherit;font-size:13px;font-weight:600;text-decoration:none}
@@ -60,6 +63,7 @@ header #leave span{color:inherit;font-weight:700}
   <header><button id="leave" title="Name wechseln"><span id="me"></span> ✎</button><span id="tokens"></span></header>
   <h1 id="status"></h1>
   <button class="main" id="einspruch" hidden>Einspruch!</button>
+  <button id="withdraw" hidden>Einspruch zurücknehmen</button>
   <button id="joker" hidden>Joker-Karte für 5 Token</button>
   <div id="choose" hidden><p>Wohin gehört die Karte?</p><div id="slots"></div><button id="cancel">Doch nicht</button></div>
   <form id="guess" hidden autocomplete="off">
@@ -157,14 +161,15 @@ function render(){
   $('einspruch').disabled=state.picking!=null;
   $('einspruch').textContent=state.picking!=null&&!picking?`${state.players[state.picking].name} war schneller …`:'Einspruch!';
   $('choose').hidden=!picking;
+  $('withdraw').hidden=!bet||mine;$('withdraw').disabled=false;
   $('joker').hidden=!(state.phase=='ready'&&mine&&me.tokens>=5);$('joker').disabled=false;
   if(picking){
     const list=[];
     for(let i=0;i<=turn.cards.length;i++){
       const b=el('button',null,i==0?`vor ${turn.cards[0].year}`:i==turn.cards.length?`nach ${turn.cards[i-1].year}`:`${turn.cards[i-1].year} – ${turn.cards[i].year}`);
       const other=(state.bets||[]).find(x=>x.slot==i);
-      if(i==state.at){b.textContent+=` (dort liegt ${turn.name})`;b.disabled=true}
-      else if(other){b.textContent+=` (${state.players[other.p].name})`;b.disabled=true}
+      const taken=i==state.at?`Belegt: hier liegt die Karte von ${turn.name}`:other?`Belegt: Einspruch von ${state.players[other.p].name}`:'';
+      if(taken){b.append(el('small',null,taken));b.disabled=true}
       b.onclick=()=>send({type:'slot',round,slot:i}).catch(()=>{});
       list.push(b);
     }
@@ -210,6 +215,7 @@ $('scan').onclick=async()=>{
 $('join').onclick=()=>{const name=$('name').value.trim();if(!name)return;switching=false;send({type:'join',name}).catch(()=>{})};
 $('joker').onclick=()=>{$('joker').disabled=true;send({type:'joker',round}).catch(()=>{})};
 $('einspruch').onclick=()=>send({type:'bet',round}).catch(()=>{});
+$('withdraw').onclick=()=>{$('withdraw').disabled=true;send({type:'withdraw',round}).catch(()=>{$('withdraw').disabled=false})};
 $('cancel').onclick=()=>send({type:'cancel',round}).catch(()=>{});
 $('leave').onclick=()=>{switching=true;render()};
 $('guess').onsubmit=e=>{

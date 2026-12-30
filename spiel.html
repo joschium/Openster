@@ -2139,7 +2139,7 @@ function poof(at,delay=0){
 function toss(from,to,target,delay=0,done){
   const u=coin(from),dx=to.x-from.x,dy=to.y-from.y;
   if(target)target.style.visibility='hidden';
-  u.animate([{transform:'translate(0,0) scale(1)'},{transform:`translate(${dx*.5}px,${dy*.5-60}px) scale(2.1)`},{transform:`translate(${dx}px,${dy}px) scale(1)`}],{duration:700,delay,easing:'cubic-bezier(.45,0,.35,1)',fill:'both'})
+  u.animate([{transform:'translate(0,0) scale(1)'},{transform:`translate(${dx*.5}px,${dy*.5-Math.min(22,Math.hypot(dx,dy)*.12)}px) scale(1.7)`},{transform:`translate(${dx}px,${dy}px) scale(1)`}],{duration:700,delay,easing:'cubic-bezier(.45,0,.35,1)',fill:'both'})
     .finished.then(()=>{u.remove();if(target)target.style.visibility='';done?.()});
 }
 function coinMoves(was){
