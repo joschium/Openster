@@ -677,10 +677,14 @@ const sideOf=e=>e.dataset.side||'b';
 const onSide=side=>plates().filter(e=>sideOf(e)==side);
 function table(){const box=$('names'),W=box.clientWidth,H=box.clientHeight;return {W,H,cx:W/2,cy:H/2}}
 // Platz je Seite; oben bleibt links Luft für „Zurück“
-const length=(t,side)=>side=='b'?t.W-180:side=='t'?t.W-280:t.H-190;
-const capacity=(t,side)=>Math.max(1,Math.floor((length(t,side)+14)/164));
-// wohin die nächste Person kommt: erst unten, dann oben, dann an die kurzen Seiten
-function freeSide(){const t=table();if(!edges())return 'b';return ['b','t','l','r'].find(side=>onSide(side).length<(t.W?capacity(t,side):side=='b'?5:1))||'b'}
+const length=(t,side)=>side=='b'?t.W-180:side=='t'?t.W-220:t.H-190;
+const capacity=(t,side)=>Math.max(1,Math.floor((length(t,side)+14)/150));
+// wohin die nächste Person kommt: erst vier unten, dann vier oben, dann an die kurzen Seiten
+function freeSide(){
+  const t=table();if(!edges())return 'b';
+  const room=side=>t.W?capacity(t,side):4,order=['b','t','l','r'];
+  return order.find(side=>onSide(side).length<Math.min(4,room(side)))||order.find(side=>onSide(side).length<room(side))||'b';
+}
 function layoutTable(){
   const t=table(),list=plates(),more=$('more');
   for(const e of list)if(!e.dataset.nr){let n=1;while(list.some(o=>+o.dataset.nr==n))n++;e.dataset.nr=n;e.placeholder='Name '+n}
@@ -899,7 +903,7 @@ plates().forEach(movable);
   last.slice(0,8).forEach((name,n)=>n<2?$('names').children[n].value=name:addName(name,'b'));
   const known=places.length==plates().length&&places.every(x=>SIDES.includes(x));
   // ohne gespeicherte Plätze verteilen sich viele auf unten und oben
-  plates().forEach((e,i)=>e.dataset.side=known?places[i]:i<5?'b':'t');
+  plates().forEach((e,i)=>e.dataset.side=known?places[i]:i<4?'b':'t');
   let numbers=[];try{numbers=JSON.parse(localStorage.numbers||'[]')}catch(e){}
   if(numbers.length==plates().length&&new Set(numbers).size==numbers.length&&numbers.every(n=>n>0))plates().forEach((e,i)=>{e.dataset.nr=numbers[i];e.placeholder='Name '+numbers[i]});
 }
