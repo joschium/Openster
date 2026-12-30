@@ -90,7 +90,13 @@ input{border:1px solid #cfc6b6;background:#fff;color:#1f1d1b;border-radius:12px}
   html[data-top=right] #app #disc{left:calc(100% - var(--c))}
 }
 /* am Handy weicht „Karten erstellen“ der Platte aus */
-@media(orientation:landscape) and (max-height:600px){html[data-top=right] body:has(#app:not([hidden])) #cardsLink{right:auto;left:14px}}
+@media(orientation:landscape) and (max-height:600px){
+  html[data-top=right] body:has(#app:not([hidden])) #cardsLink{right:auto;left:14px}
+  /* die Hinweise fangen dann unter dem Knopf an */
+  html[data-top=right] body:has(#app:not([hidden])) main{padding:104px 24px 8px!important}
+  #app #toggle{width:84px;height:84px;margin-top:12px}
+  #app #toggle svg{width:44px;height:44px}
+}
 @media(orientation:landscape) and (min-width:700px) and (min-height:600px){
   body:has(#app:not([hidden])){--d:min(560px,46vw,calc(100dvh - 160px))}
 }
