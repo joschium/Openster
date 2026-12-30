@@ -24,8 +24,11 @@ header i{display:inline-block;width:12px;height:12px;margin-left:4px;border-radi
 .card{display:flex;gap:14px;align-items:center;margin:6px 0;padding:8px 14px;border:2px solid transparent;border-radius:12px;background:var(--card);text-align:left}
 .card b{font-size:22px}.card div{min-width:0;font-size:14px;line-height:1.3}.card i{display:block;color:var(--mut)}
 /* die Zeitleiste der Person am Zug in klein, früher oben */
-#where{margin:12px 0 6px}
-#mini{display:flex;flex-direction:column;gap:4px;margin-bottom:6px}
+#above{display:flex;flex-direction:column;justify-content:center;height:80px;margin:4px 0 0}
+#where{margin:0 0 4px}
+#above #cancel{width:auto;align-self:center;margin:0;padding:6px 18px;font-size:14px;border:1px solid var(--line)}
+/* oben und unten immer Luft für Token, und Token selbst brauchen keine Höhe: so ist die Liste in jedem Zustand gleich hoch */
+#mini{position:relative;display:flex;flex-direction:column;gap:4px;padding:22px 0;margin-bottom:6px}
 #mini>*{display:flex;align-items:center;justify-content:center;gap:10px;box-sizing:border-box;width:100%;margin:0;border-radius:12px;font-size:15px;font-weight:600;line-height:1.2}
 #mini .year{justify-content:flex-start;gap:12px;min-height:44px;padding:5px 12px;background:var(--card);text-align:left;box-shadow:0 0 0 1px var(--line)}
 #mini .year b{flex:none;font-size:19px;font-weight:700}
@@ -35,13 +38,13 @@ header i{display:inline-block;width:12px;height:12px;margin-left:4px;border-radi
 #mini .here{min-height:44px;background:#26231f;border:2px solid var(--gold);color:#e8c27a}
 /* sobald Token liegen oder man eine Lücke aussucht, werden die Karten schmaler; die Token sitzen rechts in den
    Lücken und ragen in beide Karten hinein, so wird die Liste nicht länger */
-#mini.gaps{padding:22px 0}
 #mini.gaps>*{width:calc(100% - 30px);align-self:flex-start}
-#mini.gaps>.tok{align-self:flex-end;flex:none;display:flex;align-items:center;justify-content:center;width:46px;height:46px;min-height:0;margin:-25px 0;padding:0;border-radius:50%;position:relative;z-index:1}
+#mini.gaps>.tok{align-self:flex-end;flex:none;display:flex;align-items:center;justify-content:center;width:40px;height:40px;min-height:0;margin:-22px 0;padding:0;border-radius:50%;position:relative;z-index:1;transition:scale .15s}
+#mini.gaps>.free:active{scale:.86}
 #mini.gaps>.free{border:2px dashed var(--gold);background:linear-gradient(rgba(217,165,76,.2),rgba(217,165,76,.2)),var(--bg);box-shadow:0 1px 5px rgba(31,29,27,.2)}
 #mini.gaps>.bet{border:0;background:transparent;box-shadow:none;opacity:1}
 #mini u{display:flex;flex:none;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 5px;box-sizing:border-box;border-radius:99px;background:#d9a54c;border:1.5px solid #8a6420;color:#1f1d1b;font-size:13px;font-weight:700;text-decoration:none}
-#mini .bet u{min-width:40px;height:40px;font-size:15px;box-shadow:0 2px 6px rgba(31,29,27,.3)}
+#mini .bet u{min-width:38px;height:38px;font-size:15px;box-shadow:0 2px 6px rgba(31,29,27,.3)}
 #mini .bet.own u{outline:2px solid var(--gold);outline-offset:2px}
 #mini .undo{position:absolute;right:-3px;top:-3px;width:18px;height:18px;border-radius:50%;background:var(--fg);color:var(--bg);font-size:11px;line-height:18px;text-align:center}
 #einspruch{font-size:22px;padding:20px}
@@ -79,10 +82,8 @@ header #leave span{color:inherit;font-weight:700}
 <section id="play" hidden>
   <header><button id="leave" title="Name wechseln"><span id="me"></span> ✎</button><span id="tokens"></span></header>
   <h1 id="status"></h1>
-  <button class="main" id="einspruch" hidden>Einspruch!</button>
-  <p id="where" hidden>Wohin gehört die Karte?</p>
+  <div id="above" hidden><button class="main" id="einspruch" hidden>Einspruch!</button><p id="where" hidden>Wohin gehört die Karte?</p><button id="cancel" hidden>Doch nicht</button></div>
   <div id="mini" hidden></div>
-  <button id="cancel" hidden>Doch nicht</button>
   <button id="joker" hidden>Joker-Karte für 5 Token</button>
   <form id="guess" hidden autocomplete="off">
     <input id="title" maxlength="80" placeholder="Titel" autocorrect="off">
@@ -160,28 +161,50 @@ function initials(i){
 // Die kleine Zeitleiste wird nur neu gebaut, wenn sich etwas geändert hat (das iPad meldet sich laufend).
 // Was bleibt, gleitet an seinen neuen Platz, Neues blendet ein
 let miniSeen='';
+const soft='cubic-bezier(.4,0,.2,1)';
 function glide(list){
-  const box=$('mini'),top=e=>e.offsetTop-box.offsetTop;
-  const was=new Map([...box.children].map(e=>[e.dataset.key,top(e)])),wide=new Map([...box.children].map(e=>[e.dataset.key,e.offsetWidth]));
+  const box=$('mini'),old=[...box.children].filter(e=>!e.classList.contains('ghost'));
+  // Maße vorher: wo jeder Eintrag lag und wie breit er war
+  const was=new Map(old.map(e=>[e.dataset.key,{e,top:e.offsetTop,left:e.offsetLeft,w:e.offsetWidth,h:e.offsetHeight}]));
   box.replaceChildren(...list);
   if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
   const first=!was.size;
   list.forEach((e,i)=>{
-    const from=was.get(e.dataset.key),timing={duration:450,easing:'cubic-bezier(.4,0,.2,1)',fill:'backwards'};
-    if(from==null)e.animate([{opacity:0,transform:'translateY(8px) scale(.96)'},{opacity:1,transform:'none'}],{...timing,delay:first?i*60:120});
+    const from=was.get(e.dataset.key),timing={duration:450,easing:soft,fill:'backwards'};
+    const tok=e.classList.contains('tok');
+    if(!from)e.animate(tok?[{opacity:0,transform:'scale(.3)'},{opacity:1,transform:'none'}]:[{opacity:0,transform:'translateY(8px) scale(.96)'},{opacity:1,transform:'none'}],
+      {...timing,easing:tok?'cubic-bezier(.3,1.5,.5,1)':soft,delay:first?i*60:tok?90:120});
     else{
       // werden die Karten schmaler oder wieder breit, geht auch das fließend
-      const w=wide.get(e.dataset.key),now=e.offsetWidth;
-      if(from!=top(e)||w!=now)e.animate([{transform:`translateY(${from-top(e)}px)`,width:w+'px'},{transform:'none',width:now+'px'}],timing);
+      const dy=from.top-e.offsetTop,now=e.offsetWidth;
+      if(dy||from.w!=now)e.animate([{transform:`translateY(${dy}px)`,width:from.w+'px'},{transform:'none',width:now+'px'}],timing);
     }
   });
+  // was verschwindet, verblasst an seiner Stelle (als Abbild, das keinen Platz mehr braucht)
+  const kept=new Set(list.map(e=>e.dataset.key));
+  for(const [key,o] of was){
+    if(kept.has(key))continue;
+    const g=o.e.cloneNode(true);g.classList.add('ghost');g.setAttribute('aria-hidden','true');g.disabled=true;
+    Object.assign(g.style,{position:'absolute',left:o.left+'px',top:o.top+'px',width:o.w+'px',height:o.h+'px',minHeight:'0',margin:'0',pointerEvents:'none'});
+    box.append(g);
+    g.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(.4)'}],{duration:280,easing:'ease-in',fill:'forwards'}).finished.then(()=>g.remove());
+  }
+}
+// ein neuer Inhalt über der Liste blendet ein, statt aufzuspringen
+let aboveSeen='';
+function above(){
+  const now=!$('einspruch').hidden?'button':!$('where').hidden?'where':'';
+  if(now&&now!=aboveSeen)$(now=='button'?'einspruch':'where').animate([{opacity:0},{opacity:1}],{duration:300,easing:'ease-out'});
+  aboveSeen=now;
 }
 // wo die Karte liegt und wer wo Einspruch erhoben hat; beim eigenen Einspruch sind die freien Stellen antippbar
 function timeline(k,picking){
   const turn=state.players[state.turn],at=state.lies,bets=state.bets||[];
   // wer selbst dran ist, schaut aufs iPad: dort liegt die eigene Zeitleiste
   const on=state.turn!=k&&state.phase=='guess'&&at!=null&&turn.cards?.length>0;
-  $('mini').hidden=!on;$('where').hidden=!on||!picking;
+  // der Platz über der Liste bleibt gleich hoch, ob dort „Einspruch!“, die Frage oder nichts steht
+  $('mini').hidden=$('above').hidden=!on;$('where').hidden=!on||!picking;
+  above();
   if(!on){miniSeen='';$('mini').replaceChildren();return}
   const seen=JSON.stringify([round,state.turn,at,bets,picking,k,turn.cards,state.players.map(x=>x.name)]);
   if(seen==miniSeen)return;
