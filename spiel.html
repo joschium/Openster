@@ -1044,11 +1044,12 @@ function needle(){
   // kurzes, dumpfes Knistern, das ausläuft
   for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*(Math.random()<.004?1:.22)*Math.pow(1-i/data.length,3);
   const soft=audio.createBiquadFilter(),level=audio.createGain();
-  soft.type='lowpass';soft.frequency.value=2200;level.gain.value=.16;
+  soft.type='lowpass';soft.frequency.value=3200;level.gain.value=.55;
   noise.buffer=buffer;noise.connect(soft).connect(level).connect(audio.destination);noise.start(t);
   const tap=audio.createOscillator(),gain=audio.createGain();
-  tap.frequency.setValueAtTime(130,t);tap.frequency.exponentialRampToValueAtTime(55,t+.14);
-  gain.gain.setValueAtTime(.001,t);gain.gain.exponentialRampToValueAtTime(.12,t+.012);gain.gain.exponentialRampToValueAtTime(.001,t+.16);
+  // die tiefen Töne geben iPad-Lautsprecher kaum wieder, deshalb etwas höher
+  tap.frequency.setValueAtTime(240,t);tap.frequency.exponentialRampToValueAtTime(110,t+.14);
+  gain.gain.setValueAtTime(.001,t);gain.gain.exponentialRampToValueAtTime(.3,t+.012);gain.gain.exponentialRampToValueAtTime(.001,t+.16);
   tap.connect(gain).connect(audio.destination);tap.start(t);tap.stop(t+.18);
 }
 let pausing;
