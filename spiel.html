@@ -755,7 +755,8 @@ const nearAngle=(from,to)=>from+((to-from)%360+540)%360-180;
 const degrees=e=>parseFloat(getComputedStyle(e).rotate)||0;
 // Schilder gleiten und drehen sich an ihren neuen Platz, neue wachsen hinein
 function glide(change){
-  const state=e=>e.style.left&&{left:e.style.left,top:e.style.top,width:getComputedStyle(e).width,rotate:degrees(e),translate:e.style.translate||'-50% -50%'};
+  // die Lage, die man gerade sieht: läuft noch eine Bewegung, geht die neue von dort aus weiter
+  const state=e=>e.style.left&&{left:getComputedStyle(e).left,top:getComputedStyle(e).top,width:getComputedStyle(e).width,rotate:degrees(e),translate:e.style.translate||'-50% -50%'};
   const before=new Map([...plates(),$('more')].map(e=>[e,state(e)]));
   change();
   if(!edges()||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
@@ -787,11 +788,12 @@ function crossFor(plate){
   return x;
 }
 const ink=document.createElement('canvas').getContext('2d');
-function drawNames(){
+function drawNames(){paintNames();requestAnimationFrame(drawNames)}
+function paintNames(){
   // im Spiel gibt es keine Namensschilder: dann nicht in jedem Bild nachmessen (schont den Akku)
   const away=$('setup').hidden;
   riders.style.display=away?'none':'';
-  if(away)return requestAnimationFrame(drawNames);
+  if(away)return;
   const on=edges();
   for(const map of [tags,crosses])for(const [plate,e] of map)if(!plate.isConnected){e.remove();map.delete(plate)}
   const spare=plates().length>2;
@@ -837,7 +839,6 @@ function drawNames(){
     }
     if(plate.style.backgroundPosition!=beside)plate.style.backgroundPosition=beside;
   }
-  requestAnimationFrame(drawNames);
 }
 requestAnimationFrame(drawNames);
 function order(){glide(sortPlates)}
@@ -885,8 +886,22 @@ function movable(plate){
 }
 new MutationObserver(layoutTable).observe($('names'),{childList:true});
 // wird das iPad gedreht, gleiten auch die Schilder an ihren neuen Platz
-let tableWide;
-new ResizeObserver(()=>{const wide=innerWidth>innerHeight,turnedOver=tableWide!=null&&wide!=tableWide;tableWide=wide;turnedOver?glide(layoutTable):layoutTable()}).observe($('names'));
+let tableSize,tableTurned=0;
+new ResizeObserver(()=>{
+  const t=table(),was=tableSize;if(t.W)tableSize=t;
+  const turnedOver=was&&t.W&&(t.W>t.H)!=(was.W>was.H);
+  // beim Drehen bleiben sie von der Mitte aus gesehen, wo sie waren, und gleiten von dort los
+  if(turnedOver){
+    tableTurned=performance.now();
+    for(const e of [...plates(),$('more')])if(e.style.left){
+      e.style.left=parseFloat(e.style.left)+(t.W-was.W)/2+'px';e.style.top=parseFloat(e.style.top)+(t.H-was.H)/2+'px';
+    }
+  }
+  // iPadOS meldet die neue Größe oft in Etappen: auch die nachgereichten gleiten, statt am Ende zu springen
+  performance.now()-tableTurned<900?glide(layoutTable):layoutTable();
+  // Namen und Kreuze noch im selben Bild nachziehen, sonst hinken sie einen Moment hinterher
+  paintNames();
+}).observe($('names'));
 $('autoturn').checked=!!localStorage.autoturn;
 $('autoturn').onchange=()=>{
   localStorage.autoturn=$('autoturn').checked?'1':'';
