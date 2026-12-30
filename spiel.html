@@ -194,7 +194,8 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 /* quer: die eigene Zeitleiste sitzt tief, nah an den Händen */
 @media(orientation:landscape) and (min-width:900px){
   body.playing{padding-bottom:calc(2px + env(safe-area-inset-bottom))}
-  .playing #controls{height:124px}
+  /* unten Luft lassen für „Drehen“ */
+  .playing #controls{height:124px;margin-bottom:26px}
   .playing #controls>button.main{margin-top:8px}
 }
 /* Hinweis im Hochformat */

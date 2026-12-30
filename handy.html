@@ -36,7 +36,9 @@ body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
 #guess{margin-top:22px}
 #result p{font-size:19px}
 #more{margin-top:auto;padding-top:60px}summary{padding:8px;font-size:14px;color:var(--mut)}
-#leave{margin-top:18px;border:0;font-weight:400;font-size:13px;color:var(--mut)}
+header{margin-top:28px}
+#leave{width:auto;margin:0;padding:6px 0;border:0;font-weight:700;text-align:left}
+header #leave span{color:inherit;font-weight:700}
 </style>
 </head>
 <body>
@@ -53,7 +55,7 @@ body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
   <div id="newName"><input id="name" maxlength="20" placeholder="Neuer Name"><button id="join">Dazukommen</button></div>
 </section>
 <section id="play" hidden>
-  <header><div id="me"></div><span id="tokens"></span></header>
+  <header><button id="leave" title="Name wechseln"><span id="me"></span> ✎</button><span id="tokens"></span></header>
   <h1 id="status"></h1>
   <button class="main" id="einspruch" hidden>Einspruch!</button>
   <div id="choose" hidden><p>Wohin gehört die Karte?</p><div id="slots"></div><button id="cancel">Doch nicht</button></div>
@@ -67,7 +69,6 @@ body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
   <div id="result"></div>
   <details id="more"><summary>Meine Zeitleiste</summary>
     <div id="line"></div>
-    <button id="leave">Name wechseln</button>
   </details>
 </section>
 <p id="net" role="status"></p>
