@@ -83,10 +83,19 @@ function tour(STEPS,quiet){
   let seen,still=0,placed;
   function place2(){
     const s=STEPS[at];
-    // solange getippt wird, macht die Blase Platz (mit Tastatur säße sie sonst irgendwo) und kommt danach wieder
-    const typing=document.activeElement?.isContentEditable;
-    say.hidden=hole.hidden=!!busy||typing;
-    if(typing){placed=null;return}
+    // solange in einer Karte getippt wird, bleibt die Blase klein oben stehen, mit „Weiter“ in Reichweite
+    const typing=document.activeElement?.isContentEditable,text=say.querySelector('p');
+    say.hidden=!!busy;hole.hidden=!!busy||typing;
+    if(text)text.hidden=typing;
+    if(typing){
+      placed=null;
+      // über der Tastatur sichtbar und nie auf dem Feld, in dem man schreibt
+      const view=window.visualViewport,top=(view?.offsetTop||0)+12,field=document.activeElement.getBoundingClientRect(),H=say.offsetHeight;
+      say.style.left=Math.max(12,(innerWidth-say.offsetWidth)/2)+'px';
+      say.style.top=(field.top<top+H+10?field.bottom+16:top)+'px';
+      say.classList.add('on');
+      return;
+    }
     // während Anna legt, ist nur zuzusehen
     if(busy){if(busy()){const n=at+1;busy=()=>false;setTimeout(()=>go(n),900)}return}
     if(s.done?.())return go(at+1);
@@ -125,7 +134,11 @@ function tour(STEPS,quiet){
     !busy&&STEPS[at]?.use&&q(STEPS[at].at).some(x=>x.contains(e.target));
   for(const type of ['pointerdown','click'])addEventListener(type,e=>{
     // vom Programm ausgelöste Klicks sind keine Eingabe
-    if(e.isTrusted&&!allowed(e)){e.stopImmediatePropagation();e.preventDefault()}
+    if(!e.isTrusted)return;
+    // ein Tipp woandershin beendet das Schreiben, auch wenn er sonst gesperrt ist
+    const field=document.activeElement;
+    if(field?.isContentEditable&&!field.contains(e.target))field.blur();
+    if(!allowed(e)){e.stopImmediatePropagation();e.preventDefault()}
   },true);
 
   go(0);
