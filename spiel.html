@@ -962,7 +962,11 @@ async function api(path,method='GET',body){
   if(!path.startsWith('me/player'))spotifyCheck();
   const r=await fetch('https://api.spotify.com/v1/'+path,{method,headers:{Authorization:'Bearer '+localStorage.access},body:body&&JSON.stringify(body)});
   if(r.status==429)throw await spotifyBremse(r);
-  if(!r.ok)throw Object.assign(Error('Spotify-Fehler '+r.status),{status:r.status});
+  if(!r.ok){
+    // Spotify nennt meist den Grund: bei einer Ablehnung (403) mit anzeigen
+    const why=r.status==403?(await r.json().catch(()=>null))?.error:null;
+    throw Object.assign(Error('Spotify-Fehler '+r.status+(why?.message?': '+why.message+(why.reason&&why.reason!='UNKNOWN'?' ('+why.reason+')':''):'')),{status:r.status,why:why?.message||''});
+  }
   return method=='GET'&&r.status!=204?r.json():null;
 }
 
@@ -1073,6 +1077,8 @@ async function play(uri){
   try{
     if(!id)throw Object.assign(Error(),{status:404});
     await send().catch(async e=>{
+      // „Weiter“, obwohl es schon läuft, lehnt Spotify ab: dann ist nichts zu tun
+      if(!uri&&e.status==403&&/restriction/i.test(e.why))return;
       if(!web||e.status!=404)throw e;
       // direkt nach dem Verbinden ist er manchmal noch nicht bekannt
       await wait(1200);
