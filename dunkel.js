@@ -26,4 +26,5 @@
   });
   // beim Zurückblättern kann die Wahl auf einer anderen Seite geändert worden sein
   addEventListener('pageshow',apply);
+  system.addEventListener?.('change',apply);
 })();

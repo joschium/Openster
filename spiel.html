@@ -519,7 +519,9 @@ html body #menu>*{position:static!important;transform:none!important;margin:0!im
 #menu #speaker{display:flex;align-items:center;gap:10px}
 #menu #dev2{flex:1;min-width:0;max-width:none;font-size:15px}
 #menu #theme{display:flex;align-items:center;gap:10px}
-#menu #theme::after{content:'Hell oder dunkel'}
+/* angeboten wird, was gerade nicht gilt */
+#menu #theme::after{content:'Dunkel'}
+#menu #theme[aria-pressed=true]::after{content:'Hell'}
 .webapp.upside body.playing #menuBtn{bottom:calc(34px + env(safe-area-inset-top))}
 .webapp.upside body.playing #menu{bottom:calc(86px + env(safe-area-inset-top))}
 </style>
