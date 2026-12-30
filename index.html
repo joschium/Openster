@@ -225,19 +225,36 @@ $('target').onchange=async()=>{
   }
 };
 
+// spielt die Seite selbst, hilft bei abgerissener Verbindung nur ein Neustart von Openster
+const LOST='Die Verbindung zu Spotify ist abgerissen. Schließ Openster ganz und öffne es neu.';
+const gone=e=>e.message.startsWith('Kein Gerät');
+let webDev;
 async function play(id){
   pending=null;$('open').hidden=true;say('');
   sessionStorage.song=id;
   const other=current=$('target').value;
   wantPhone=false;
   await pendingPause;
-  const web=other?null:await webDevice();
+  let web=other?null:await webDevice();
   if(web){
-    device=web;
+    device=webDev=web;
     $('dev').hidden=true;
     const send=()=>api('/play?device_id='+web,'PUT',{uris:['spotify:track:'+id]});
     // direkt nach dem Verbinden kennt Spotify den Player manchmal noch nicht
-    await send().catch(async()=>{await wait(1200);await send()});
+    await send().catch(async()=>{
+      await wait(1200);
+      try{return await send()}catch(e){if(!gone(e))throw e}
+      // die alte Verbindung ist tot: den Player neu anmelden, die Spotify-App hat damit nichts zu tun
+      say('Verbindung zu Spotify wird erneuert …');
+      webId=null;player.disconnect();player.connect();
+      web=await webDevice();
+      if(!web)throw Error(LOST);
+      device=webDev=web;
+      for(let n=1;;n++){
+        await wait(n*800);
+        try{await send();return say('')}catch(e){if(!gone(e))throw e;if(n==3)throw Error(LOST)}
+      }
+    });
     setPlaying(true);
     return verify();
   }
@@ -377,7 +394,7 @@ $('toggle').onclick=()=>{
   if(!playing&&webId&&!$('target').value&&sessionStorage.song)return play(sessionStorage.song).catch(e=>say(e.message));
   const pausing=playing;
   setPlaying(!pausing);
-  pendingPause=api((pausing?'/pause':'/play')+'?device_id='+device,'PUT').catch(e=>{setPlaying(pausing);say(e.message)});
+  pendingPause=api((pausing?'/pause':'/play')+'?device_id='+device,'PUT').catch(e=>{setPlaying(pausing);say(device==webDev&&gone(e)?LOST:e.message)});
 };
 
 // digitales Spiel nur auf iPad und Android-Tablet anbieten
