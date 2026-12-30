@@ -97,6 +97,8 @@ async function connect(){
     stream?.close();
     stream=Netz.listen(`rooms/${room}/state`,raw=>{
       try{state=JSON.parse(raw||'null')}catch(e){state=null}
+      // damit die Startseite „Zurück zum Spiel“ anbieten kann
+      if(state?.seats?.[uid]!=null)localStorage.joinedAt=Date.now();
       net(state?'':'Warte auf das iPad …');render();
     },()=>net('Verbindung unterbrochen, neuer Versuch …'));
   }catch(e){net(e.message)}

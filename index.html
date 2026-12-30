@@ -417,6 +417,25 @@ document.addEventListener('visibilitychange',()=>restore().catch(()=>{}));
   restore().catch(()=>{});
 })().catch(e=>{say(e.message);$('setup').hidden=false});
 </script>
+<a id="rejoin" href="handy.html" hidden>Zurück zum Spiel ›</a>
+<style>#rejoin{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(62px + env(safe-area-inset-bottom));z-index:7;white-space:nowrap;padding:12px 22px;border-radius:99px;background:#d9a54c;color:#1f1d1b;font-weight:700;text-decoration:none;box-shadow:0 6px 18px rgba(31,29,27,.25)}</style>
+<script src="netz-config.js"></script>
+<script src="netz.js"></script>
+<script>
+// wer gerade am Handy mitspielt, kommt ohne neues Scannen zurück
+async function checkRejoin(){
+  const link=document.getElementById('rejoin');
+  if(document.hidden)return;
+  let running=false;
+  if(localStorage.joined&&Date.now()-localStorage.joinedAt<6*36e5&&Netz.cfg())try{
+    const state=JSON.parse(await Netz.get(`rooms/${localStorage.joined}/state`)||'null');
+    running=!!state&&state.phase!='won'&&state.seats?.[(await Netz.signIn()).uid]!=null;
+  }catch(e){}
+  link.hidden=!running;
+}
+addEventListener('pageshow',checkRejoin);
+document.addEventListener('visibilitychange',checkRejoin);
+</script>
 <script src="aktuell.js"></script>
 </body>
 </html>
