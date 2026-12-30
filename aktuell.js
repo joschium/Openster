@@ -37,7 +37,7 @@ for(const list of document.querySelectorAll('#lists,#sets,#list')){
 // Beim Tippen bleibt sie beweglich, damit die Tastatur das Feld hochschieben kann
 {
   const root=document.documentElement;
-  const typing=()=>document.activeElement?.matches('input:not([type=checkbox],[type=radio],[type=button]),textarea');
+  const typing=()=>document.activeElement?.matches('input:not([type=checkbox],[type=radio],[type=button]),textarea,[contenteditable]');
   const fit=()=>{
     const fits=!typing()&&root.scrollHeight<=innerHeight+1&&root.scrollWidth<=root.clientWidth+1;
     if(fits&&!root.classList.contains('fits')&&scrollY)scrollTo(0,0);

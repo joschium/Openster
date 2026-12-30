@@ -83,7 +83,10 @@ function tour(STEPS,quiet){
   let seen,still=0,placed;
   function place2(){
     const s=STEPS[at];
-    say.hidden=!!busy;hole.hidden=!!busy;
+    // solange getippt wird, macht die Blase Platz (mit Tastatur säße sie sonst irgendwo) und kommt danach wieder
+    const typing=document.activeElement?.isContentEditable;
+    say.hidden=hole.hidden=!!busy||typing;
+    if(typing){placed=null;return}
     // während Anna legt, ist nur zuzusehen
     if(busy){if(busy()){const n=at+1;busy=()=>false;setTimeout(()=>go(n),900)}return}
     if(s.done?.())return go(at+1);
@@ -188,7 +191,7 @@ function cards(){
   tour([
     {title:'Spielen mit echten Karten',text:'Zuerst macht ihr euch Karten. Beim Spielen spielt '+gadget+' die Songs dazu ab.',next:'Los'},
     {at:'#pickbox',title:'Welche Songs?',text:'Unter „Meine Playlists“ wählst du aus, welche Songs auf die Karten kommen. Dort kannst du auch einen neuen Mix erstellen.',next:'Weiter'},
-    {at:'#out .page.back .card',title:'Deine Karten',text:'Jede Karte bekommt vorne einen QR-Code und hinten Interpret, Jahr und Titel. Hier siehst du vier Beispiele für Rückseiten. Die Texte kannst du antippen und ändern.',next:'Weiter',
+    {at:'#out .page.back .card',use:true,title:'Deine Karten',text:'Jede Karte bekommt vorne einen QR-Code und hinten Interpret, Jahr und Titel. Hier siehst du vier Beispiele für Rückseiten. Probier es aus: Jeden Text kannst du antippen und ändern.',next:'Weiter',
       enter:()=>{render(demo);$('pickbox').open=false}},
     {at:'#dgbox summary',title:'Jahre prüfen',text:'Spotify nennt manchmal ein zu spätes Jahr. Hier kannst du die Jahre nachschlagen lassen. Fragliche Karten werden golden markiert.',next:'Weiter'},
     {at:'#print',title:'Drucken',text:'Speichere die Karten als PDF und drucke sie beidseitig, an der langen Kante gespiegelt. Dann ausschneiden.',next:'Weiter zum Abspielen',
