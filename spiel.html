@@ -261,6 +261,10 @@ label:has(#strict,#autoturn){display:flex;align-items:center;justify-content:cen
 .card.hear{touch-action:manipulation}
 #fix summary{display:inline-block;padding:4px 12px;border:1px solid #c6bba7;border-radius:99px;background:#fff;color:#6d675e;text-decoration:none;white-space:nowrap}
 #fix.at{position:absolute;z-index:11;margin:0;transform:translateX(-50%)}
+#fix.at summary{padding:2px 10px;font-size:11.5px}
+/* auf der aufgedeckten Kachel unten Platz für den Knopf, oben gleich viel, damit die Jahreszahl auf Höhe der anderen bleibt */
+@media(orientation:landscape){#line .card:is(.good,.bad) .face{padding:28px 9px}}
+#line.tall .card:is(.good,.bad) .face{padding:20px 9px}
 #fix.new{animation:drop .4s .55s cubic-bezier(.3,1.5,.5,1) backwards}
 @keyframes drop{from{opacity:0;translate:0 -10px;scale:.85}}
 #after{margin-top:14px}
@@ -1512,7 +1516,9 @@ function card(s,cls){
 function fitText(){
   for(const f of document.querySelectorAll('#line .card:not(.hidden) .face,#stage .card:not(.hidden) .face,#winCards .face')){
     const year=f.querySelector('b'),row=getComputedStyle(f).gridTemplateColumns.split(' ').length>1;
-    const room=(row?f.clientHeight:f.clientHeight-year.offsetHeight)/2-(row?1:4);
+    // ohne den Innenabstand: auf der aufgedeckten Kachel hält er unten den Platz für „Jahr falsch?“ frei
+    const css=getComputedStyle(f),inner=f.clientHeight-parseFloat(css.paddingTop)-parseFloat(css.paddingBottom);
+    const room=(row?inner:inner-year.offsetHeight)/2-(row?0:2);
     for(const e of f.querySelectorAll('span,i')){
       e.style.cssText='';
       if(!e.offsetParent||room<=0)continue;
@@ -1887,7 +1893,8 @@ function placeFix(){
   $('line').append(box);box.classList.add('at');
   const side=vertical()&&!$('line').classList.contains('tall');
   box.style.left=(side?c.offsetLeft+c.offsetWidth-8:c.offsetLeft+c.offsetWidth/2)+'px';
-  box.style.top=(side?c.offsetTop+c.offsetHeight/2:c.offsetTop+c.offsetHeight-14)+'px';
+  // unten auf der Kachel selbst, nicht über ihrem Rand
+  box.style.top=(side?c.offsetTop+c.offsetHeight/2:c.offsetTop+c.offsetHeight-box.querySelector('summary').offsetHeight-7)+'px';
 }
 function centerStage(){
   const stage=$('stage');
