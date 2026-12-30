@@ -452,6 +452,12 @@ html body #menu>*{position:static!important;transform:none!important;margin:0!im
 /* zur kurzen Seite gedreht: der Inhalt wird hochkant aufgebaut und um 90 Grad gedreht */
 html.quer:has(body.playing){height:100%;overflow:hidden}
 html.quer body #rotate{display:none}
+/* als Web-App verschwimmt der obere Bildschirmrand: gedreht ist das links oder rechts, dort Abstand halten */
+html.webapp.quer body.playing{--weg:calc(56px + env(safe-area-inset-top))}
+html.webapp.quer.q90 body.playing{padding-left:var(--weg);padding-right:18px}
+html.webapp.quer.q270 body.playing{padding-right:var(--weg);padding-left:18px}
+html.webapp.quer.q90 body.playing #back{left:var(--weg)}
+html.webapp.quer.q270 body.playing :is(#menuBtn,#menu){right:var(--weg)}
 html.quer body.playing{position:fixed;left:50%;top:50%;width:100vh;width:100dvh;height:100vw;height:100dvw;min-height:0;max-width:none;margin:0;box-sizing:border-box;overflow:hidden;translate:-50% -50%;rotate:var(--turn)}
 </style>
 <link rel="stylesheet" href="stil.css" media="screen">
@@ -1045,6 +1051,7 @@ function applyTurn(){
   const on=sideways(),root=document.documentElement;
   root.classList.toggle('upside',angle==180);
   root.classList.toggle('quer',on);
+  root.classList.toggle('q90',angle==90);root.classList.toggle('q270',angle==270);
   root.style.setProperty('--turn',angle==270?'-90deg':'90deg');
   if(on||styled){
     if(!sizeRules)collect();
