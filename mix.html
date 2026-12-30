@@ -316,7 +316,7 @@ $('create').onclick=async()=>{
     $('done').append(a);
     // auf dem Tablet auch direkt digital spielen
     if(/iPad/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1||/Android/.test(navigator.userAgent)&&!/Mobile/.test(navigator.userAgent)){
-      const g=document.createElement('a');g.href='spiel.html?playlist='+list.id;g.textContent='Digital spielen';g.className='main';
+      const g=document.createElement('a');g.href='spiel.html?playlist='+list.id;g.textContent='Ohne Karten spielen';g.className='main';
       $('done').append(g);
     }
     $('save').hidden=true;
