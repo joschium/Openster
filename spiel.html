@@ -2231,7 +2231,9 @@ function songCard(){
 // kurz golden: von hier kommt der neue Token
 function glow(card){
   const rest=getComputedStyle(card).boxShadow,base=rest=='none'?'0 0 0 0 transparent':rest;
-  card.animate([{boxShadow:base},{boxShadow:'0 0 0 4px #e2b055,0 0 30px 9px rgba(226,176,85,.85)',offset:.3},{boxShadow:base}],{duration:900,easing:'ease-out'});
+  // sanft an- und wieder abschwellen: je Abschnitt weich, nicht nur über das Ganze
+  const soft='cubic-bezier(.45,0,.55,1)';
+  card.animate([{boxShadow:base,easing:soft},{boxShadow:'0 0 0 3px rgba(226,176,85,.95),0 0 26px 7px rgba(226,176,85,.65)',offset:.45,easing:soft},{boxShadow:base}],{duration:1700});
 }
 function coinMoves(was){
   const game=G,now={game,bets:betsShown().map(b=>b.p),counts:G.players.map((x,k)=>coinsOf(k))},last=coinState;
@@ -2261,7 +2263,7 @@ function coinMoves(was){
       // wandert der Token weiter, kommt er von der Person davor, sonst von der gerade aufgedeckten Karte
       const prev=losers.shift(),card=prev==null&&songCard(),from=prev!=null?was.rows[prev]:spots.of(card)||spots.of($('who'));
       if(card)glow(card);
-      if(from)toss(from,spots.rows[k],rowCoin(k),card?180:0,null,prev!=null);
+      if(from)toss(from,spots.rows[k],rowCoin(k),card?550:0,null,prev!=null);
     });
     for(const k of losers){
       const from=was.rows[k];if(!from)continue;
