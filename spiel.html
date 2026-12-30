@@ -1082,8 +1082,14 @@ async function play(uri){
   try{
     if(!id)throw Object.assign(Error(),{status:404});
     await send().catch(async e=>{
-      // „Weiter“, obwohl es schon läuft, lehnt Spotify ab: dann ist nichts zu tun
-      if(!uri&&e.status==403&&/restriction/i.test(e.why))return;
+      if(e.status==403&&/restriction/i.test(e.why)){
+        // „Weiter“, obwohl es schon läuft, lehnt Spotify ab: dann ist nichts zu tun
+        if(!uri)return;
+        // bei einem neuen Song hilft oft, das Gerät erst zu übernehmen und es nochmal zu versuchen
+        await api('me/player','PUT',{device_ids:[id],play:false}).catch(()=>{});
+        await wait(800);
+        return send();
+      }
       if(!web||e.status!=404)throw e;
       // direkt nach dem Verbinden ist er manchmal noch nicht bekannt
       await wait(1200);
