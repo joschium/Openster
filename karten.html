@@ -107,7 +107,7 @@ a.zurueck{display:inline-block;margin-top:40px;padding:9px 16px;border:1.5px sol
 <details id="setbox" hidden><summary>Gespeicherte Karten</summary><div id="sets"></div></details>
 <details id="dgbox">
 <summary><span>Jahreszahlen prüfen<span id="rec"> (empfohlen)</span><small id="dgstate"></small></span></summary>
-<p>Spotify nennt manchmal ein zu spätes Jahr, z. B. bei Best-of-Alben. Die App sucht nach einem früheren und markiert solche Karten golden. Es gibt zwei Wege:</p>
+<p>Spotify nennt manchmal ein zu spätes Jahr, z. B. bei Best-of-Alben. Die App kann nach einem früheren suchen. Findet sie eins, wird die Karte golden. Es gibt zwei Wege:</p>
 <p><b>Wikipedia</b><br>Geht sofort, findet aber nicht jeden Song.</p>
 <button id="onlywd">Nur mit Wikipedia prüfen</button>
 <p><b>Zusätzlich Discogs</b><br>Eine große Musikdatenbank, die mehr Songs kennt. Dafür einmal einrichten:</p>
@@ -115,7 +115,7 @@ a.zurueck{display:inline-block;margin-top:40px;padding:9px 16px;border:1.5px sol
 <p>Der Token ist wie ein Passwort: nicht weitergeben.</p>
 <input id="dg" placeholder="Discogs-Token" aria-label="Discogs-Token">
 <button id="withdg">Mit Wikipedia und Discogs prüfen</button>
-<p><b>Achtung:</b> Auch Wikipedia und Discogs können falsch liegen. Selbst weiße Karten sind nicht garantiert richtig.</p>
+<p><b>Achtung:</b> Auch Wikipedia und Discogs können falsch liegen. Auch Karten, die nicht golden sind, können ein falsches Jahr haben.</p>
 <button id="recheck">Jahreszahlen jetzt prüfen</button>
 </details>
 <p id="msg" role="status"></p>
@@ -179,7 +179,7 @@ let dropped=null;
 function dropState(){
   const n=document.querySelectorAll('.back .card.warn').length,checking=!$('stop').hidden;
   $('drop').hidden=!n||checking;
-  $('drop').textContent=`Unsichere Karten entfernen (${n})`;
+  $('drop').textContent=`Goldene Karten entfernen (${n})`;
   $('undrop').hidden=!dropped||checking;
 }
 function render(cards){
@@ -441,7 +441,7 @@ $('drop').onclick=()=>{
   render(rest);dropped=all;pdf=null;
   if(saved)store();
   dropState();
-  say(`${n} unsichere Karten entfernt, ${rest.length} bleiben.`);
+  say(`${n} goldene Karten entfernt, ${rest.length} bleiben.`);
 };
 $('undrop').onclick=()=>{
   render(dropped);pdf=null;
