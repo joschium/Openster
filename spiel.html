@@ -240,7 +240,7 @@ label:has(#strict,#autoturn){display:flex;align-items:center;justify-content:cen
 @media(orientation:portrait){.slot .coin,#game .token.big{min-width:22px;height:22px;font-size:10px;box-shadow:0 1px 3px rgba(31,29,27,.22)}}
 #game .token{position:absolute;z-index:30;width:13px;height:13px;margin:-6.5px;border-radius:50%;background:#e2b055;border:1.5px solid #8a6420;box-sizing:border-box;box-shadow:0 2px 6px rgba(31,29,27,.3);pointer-events:none;text-decoration:none}
 /* dieselbe Marke unterwegs: sie wächst im Flug aus dem kleinen Token */
-#game .token.big{margin:0;min-width:0;max-width:none;overflow:hidden;box-sizing:border-box}
+#game .token.big{margin:0;min-width:0;max-width:none;overflow:hidden;box-sizing:border-box;will-change:transform}
 #game .token.bit{width:6px;height:6px;margin:-3px;border:0;box-shadow:none}
 #game .ask{padding:7px 18px;border-radius:99px;background:#d9a54c;color:#1f1d1b;font-size:17px;font-weight:700;line-height:1.4;box-shadow:0 3px 10px rgba(31,29,27,.16)}
 #game .ask.new{animation:ask .35s ease-out}
@@ -2161,18 +2161,22 @@ function toss(from,to,target,delay=0,done,flat){
   u.animate([{transform:'translate(0,0) scale(1)'},{transform:`translate(${dx*.5}px,${dy*.5-lift}px) scale(${flat?1.3:1.7})`},{transform:`translate(${dx}px,${dy}px) scale(1)`}],{duration:700,delay,easing:'cubic-bezier(.45,0,.35,1)',fill:'both'})
     .finished.then(()=>{u.remove();if(target)target.style.visibility='';done?.()});
 }
-// Beim Setzen wird aus dem Token fließend die Marke mit den Buchstaben, beim Zurücknehmen wieder der Token:
-// ein und dasselbe Ding ändert unterwegs Größe und Beschriftung, nichts wird ausgetauscht
+// Beim Setzen wächst der Token im Flug zur Marke, dann blenden die Buchstaben ein; beim Zurücknehmen umgekehrt.
+// Bewegt und vergrößert wird nur per transform, das rechnet die Grafik allein: ohne Stufen und ohne Ruckeln
+const FLY=800,INK=320;
 function morph(row,mark,target,back){
-  const u=coin(mark,'big');u.textContent=mark.text;
-  const d={x:row.x-mark.x,y:row.y-mark.y},at=(k,w,h,ink,size)=>({width:w+'px',height:h+'px',color:ink?'#1f1d1b':'rgba(31,29,27,0)',boxShadow:size,
-    transform:`translate(${d.x*k}px,${d.y*k-Math.sin(Math.PI*k)*18}px) translate(-50%,-50%)`});
-  const small='inset 0 0 0 0 #d9a54c,inset 0 0 0 0 rgba(31,29,27,0),0 2px 6px rgba(31,29,27,.3)';
-  const big='inset 0 0 0 3px #d9a54c,inset 0 0 0 4px rgba(31,29,27,.35),0 2px 5px rgba(31,29,27,.22)';
-  const steps=[at(1,13,13,false,small),{...at(.5,13+(mark.w-13)*.45,13+(mark.h-13)*.45,false,small),offset:.45},{...at(.12,13+(mark.w-13)*.9,13+(mark.h-13)*.9,false,big),offset:.75},at(0,mark.w,mark.h,true,big)];
-  if(back)steps.reverse().forEach((f,i)=>{if(f.offset!=null)f.offset=1-f.offset});
+  const u=coin(mark,'big'),ink=el('span','',mark.text);u.append(ink);
+  u.style.width=mark.w+'px';u.style.height=mark.h+'px';
+  const dx=row.x-mark.x,dy=row.y-mark.y,steps=[];
+  for(let n=0;n<=40;n++){
+    // sanft anfahren und auslaufen; e ist der Anteil des Weges zur Marke, die Größe wächst im selben Maß
+    const t=n/40,e=t*t*t*(t*(t*6-15)+10),grow=back?1-e:e,left=1-grow;
+    steps.push({offset:t,transform:`translate(${dx*left}px,${dy*left-Math.sin(Math.PI*grow)*18}px) translate(-50%,-50%) scale(${13/mark.w+(1-13/mark.w)*grow},${13/mark.h+(1-13/mark.h)*grow})`});
+  }
   if(target)target.style.visibility='hidden';
-  u.animate(steps,{duration:850,easing:'cubic-bezier(.45,0,.25,1)',fill:'both'}).finished.then(()=>{u.remove();if(target)target.style.visibility=''});
+  const flight=u.animate(steps,{duration:FLY,delay:back?INK*.6:0,fill:'both'});
+  const letters=ink.animate([{opacity:0},{opacity:1}],back?{duration:INK*.7,direction:'reverse',fill:'both'}:{duration:INK,delay:FLY-60,easing:'ease-in-out',fill:'both'});
+  Promise.all([flight.finished,letters.finished]).then(()=>{u.remove();if(target)target.style.visibility=''});
 }
 function coinMoves(was){
   const game=G,now={game,bets:betsShown().map(b=>b.p),counts:G.players.map((x,k)=>coinsOf(k))},last=coinState;
@@ -2188,7 +2192,7 @@ function coinMoves(was){
       const u=$('line').querySelector(`.slot .coin[data-p="${k}"]`),to=spots.slots.get(k);
       if(!was.rows[k]||!to)continue;
       // das Feld füllt sich im selben Takt, statt schlagartig golden zu sein
-      u.parentNode.animate([{backgroundColor:'transparent',borderColor:'rgba(217,165,76,.25)'},{}],{duration:850,easing:'ease-in'});
+      u.parentNode.animate([{backgroundColor:'transparent',borderColor:'rgba(217,165,76,.25)'},{}],{duration:FLY,easing:'ease-in'});
       morph(was.rows[k],to,u);
     }
     for(const k of gone){
