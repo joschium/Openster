@@ -76,3 +76,5 @@ html body .mehr-oben{-webkit-mask-image:linear-gradient(transparent,#000 30px);m
 html body .mehr-oben.mehr-unten{-webkit-mask-image:linear-gradient(transparent,#000 30px,#000 calc(100% - 46px),transparent);mask-image:linear-gradient(transparent,#000 30px,#000 calc(100% - 46px),transparent)}
 .scrollhint{position:relative;height:0;pointer-events:none}
 .scrollhint.an::after{content:'';position:absolute;left:50%;top:-10px;width:8px;height:8px;border:solid #9a8f7c;border-width:0 2px 2px 0;transform:translateX(-50%) rotate(45deg)}
+/* das QR-Fenster ist auch im Dunkelmodus hell: sein Knopf braucht eigene Farben */
+html #roomBox button{border:0;border-radius:99px;padding:12px 26px;background:#1f1d1b;color:#f4efe6;box-shadow:var(--sh2)}
