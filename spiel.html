@@ -1947,7 +1947,12 @@ function render(keepMsg){
   const keep=sig==lineSig&&lineGame==G&&!!$('line').firstChild;
   lineSig=sig;lineGame=G;
   const add=(...x)=>{if(!keep)$('line').append(...x)};
-  $('controls').textContent='';$('stage').textContent='';$('fix')?.remove();
+  $('controls').textContent='';$('fix')?.remove();
+  // die verdeckte Karte auf dem Stapel bleibt beim Play dieselbe: neu gebaut würde sie mitten im Gleiten aufblitzen
+  const top=$('stage').querySelector(':scope>.card.hidden');
+  const stays=top&&(G.phase=='ready'?!top.matches('.drag,.live'):G.phase=='guess'&&G.slot==null&&(keep||!top.classList.contains('live')));
+  if(!stays)$('stage').textContent='';
+  else{top.classList.remove('nudge');top.style.transform=''}
   if(!keep)$('line').textContent='';
   centerStage();
   // nur verschieben statt die Breite zu animieren: das läuft ohne neues Layout und damit flüssig
@@ -1955,7 +1960,9 @@ function render(keepMsg){
     const timing=MOVE;
     const d=$('others').offsetWidth-before,dx=stageWas-rect($('stage')).left;
     if(grew&&!opened&&before&&d>0)$('others').animate([{transform:`translateX(${d}px)`},{transform:'none'}],timing);
-    if(stageWas&&before&&Math.abs(dx)>1&&!vertical())$('stage').animate([{transform:`translateX(${dx}px)`},{transform:'none'}],timing);
+    // im selben Bild wie Kasten und Zeitleiste loslaufen
+    if(stageWas&&before&&Math.abs(dx)>1&&!vertical())requestAnimationFrame(()=>
+      $('stage').animate([{transform:`translate3d(${dx}px,0,0)`},{transform:'translate3d(0,0,0)'}],timing));
   }
   status();
   // vor dem ersten Play bleibt die Zeitleiste noch weg, nach der Joker-Karte sieht man sie
@@ -1968,9 +1975,9 @@ function render(keepMsg){
   if(!keep)$('line').classList.toggle('opening',G.phase=='guess'&&shownPhase!='guess');
   shownPhase=G.phase;
   const items=p.cards.map(s=>hearable(card(s),s));
-  if(G.phase=='ready')$('stage').append(card(null));
+  if(G.phase=='ready'&&!stays)$('stage').append(card(null));
   if(G.phase=='guess'){
-    if(G.slot==null){const c=card(null);draggable(c);$('stage').append(c)}
+    if(G.slot==null){const c=stays?top:card(null);draggable(c);if(!stays)$('stage').append(c)}
     for(let i=0;i<=p.cards.length;i++){
       if(G.slot==i){
         const c=card(null);draggable(c);add(c);
