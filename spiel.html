@@ -1977,6 +1977,8 @@ function render(keepMsg){
   // die verdeckte Karte hat noch keinen Schlüssel: merken, wo sie liegt, damit sie nach dem Umdrehen mitgleitet
   const down=$('line').querySelector('.card.hidden');
   if(down){const r=rect(down),w=down.offsetWidth,h=down.offsetHeight;old.set('',{left:r.left+r.width/2-w/2,top:r.top+r.height/2-h/2,width:w,height:h})}
+  // „Jahr falsch?“ wird neu gebaut: merken, wo es hing, damit es mit seiner Karte gleitet
+  if($('fix')?.classList.contains('at'))old.set('fix',rect($('fix').querySelector('summary')));
   const before=$('others').offsetWidth,parts=['stage','who','controls'].map(id=>[$(id),rect($(id))]),grew=shownCols&&cols>shownCols;
   shownCols=cols;
   $('others').style.setProperty('--cols',cols);
@@ -2254,6 +2256,12 @@ function slide(old){
   requestAnimationFrame(()=>{
     if(!G||$('game').hidden)return;
     sizeLine();
+    placeFix();
+    const fix=$('fix'),was=old.get('fix');
+    if(was&&fix?.classList.contains('at')){
+      const to=rect(fix.querySelector('summary')),dx=was.left-to.left,dy=was.top-to.top;
+      if(Math.abs(dx)+Math.abs(dy)>1)fix.animate([{translate:`${dx}px ${dy}px`},{translate:'0px 0px'}],MOVE);
+    }
     const moving=[],shifted=reflow;reflow=false;
     // beim Klappen wandert auch die schon gelegte, verdeckte Karte mit
     for(const c of $('line').querySelectorAll(shifted?'.card':'.card[data-key]')){
