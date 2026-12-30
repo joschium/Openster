@@ -43,6 +43,7 @@ button{background:#1f1d1b;color:#fff;font-weight:700}
 @media screen{#pickbox,#setbox{background:#fff;border:1px solid #cfc6b6;border-radius:14px;margin:8px 0;padding:0 14px}
 #pickbox summary,#setbox summary{padding:14px 0;font-weight:600}
 #lists,#sets{max-height:45vh;overflow:auto}
+#allLists{display:none}
 #ui #lists button,#ui .row button{background:#f4efe6;color:#1f1d1b;border:0;text-align:left;margin:0 0 8px}
 .row{display:flex;gap:8px}
 #ui .row .del{width:auto}}
@@ -238,6 +239,15 @@ function showSets(){
   }
 }
 
+// am Handy scrollt die Liste nicht in sich, sonst erwischt man statt der Seite nur die Playlists:
+// sie zeigt erst sechs und klappt auf Wunsch ganz auf
+function shorten(box,count){
+  if(count<=6)return;
+  const more=document.createElement('button'),label=()=>more.textContent=box.classList.contains('short')?`Alle ${count} Playlists zeigen`:'Weniger zeigen';
+  more.type='button';more.id='allLists';
+  more.onclick=()=>{box.classList.toggle('short');label();if(box.classList.contains('short'))$('pickbox').scrollIntoView({block:'start'})};
+  box.classList.add('short');label();box.after(more);
+}
 async function showPlaylists(){
   const box=$('lists');
   if(!$('pickbox').open||box.childElementCount)return;
@@ -256,6 +266,7 @@ async function showPlaylists(){
       $('link').value='https://open.spotify.com/playlist/'+x.id;
       start();
     };
+    shorten(box,all.length);
   }catch(e){box.textContent='';say(e.message)}
 }
 

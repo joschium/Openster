@@ -115,3 +115,10 @@ html body :is(#cid,#link,#dg,#name,#title,#artist,#year,#fix input){border:1.5px
 html body :is(#cid,#link,#dg,#name,#title,#artist,#year,#fix input):focus{outline:0;border-color:#b98a35;box-shadow:inset 0 2px 5px rgba(31,29,27,.12),0 0 0 3px rgba(217,165,76,.35)}
 html body.p-handy :is(#name,#title,#artist,#year){border-color:var(--line);background:var(--card)}
 .feld{display:block;margin:12px 0 5px;text-align:left;font-size:14px;font-weight:700}
+
+/* am Handy keine Liste, die in sich scrollt */
+@media(max-width:699px){
+  html body.p-karten #ui :is(#lists,#sets){max-height:none;overflow:visible}
+  html body.p-karten #ui #lists.short>:nth-child(n+7){display:none}
+  html body.p-karten #ui #allLists{display:block;width:100%;margin:4px 0 8px;padding:10px;border:0;background:transparent;box-shadow:none;color:inherit;font-weight:600;text-decoration:underline;text-align:center}
+}
