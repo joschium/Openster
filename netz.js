@@ -26,7 +26,7 @@ const Netz=(()=>{
   const url=(path,me)=>cfg().databaseURL.replace(/\/$/,'')+'/'+path+'.json?auth='+me.token;
   async function call(method,path,value){
     // kurze Nachrichten gehen auch dann noch raus, wenn die Seite gerade geschlossen wird
-    const r=await fetch(url(path,await signIn()),{method,keepalive:method=='POST',body:value===undefined?undefined:JSON.stringify(value)});
+    const r=await fetch(url(path,await signIn()),{method,keepalive:method=='POST'||method=='PUT'&&document.hidden,body:value===undefined?undefined:JSON.stringify(value)});
     if(!r.ok)throw Object.assign(Error('Datenbank-Fehler '+r.status),{status:r.status});
     return r.json();
   }
