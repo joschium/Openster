@@ -496,7 +496,7 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 }
 /* Die Namen sind das Wichtigste: große goldene Schilder. Quer stehen Platte und Bedienung nebeneinander */
 @media(min-width:700px){
-  #setup[data-step="1"]:not([hidden]){padding-top:112px;padding-bottom:112px}
+  #setup[data-step="1"]:not([hidden]){padding-top:130px;padding-bottom:130px}
   #setup[data-step="1"] #names input{height:96px;font-size:30px;background:#d9a54c;color:#1f1d1b;box-shadow:0 10px 22px -7px rgba(31,29,27,.45)}
   #setup[data-step="1"] #names input::placeholder{color:rgba(31,29,27,.6);font-weight:600}
   #setup[data-step="1"] #names input.ready{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 22'%3E%3Crect width='14' height='22' rx='3.5' fill='%231f1d1b'/%3E%3Crect x='1.8' y='2.8' width='10.4' height='15' rx='1' fill='%23d9a54c'/%3E%3Cpath d='M4 10.6l2.2 2.2 3.8-4.2' fill='none' stroke='%231f1d1b' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='5' y='19.3' width='4' height='1.2' rx='.6' fill='%23d9a54c'/%3E%3C/svg%3E") no-repeat right 9px center/13px #d9a54c;box-shadow:0 0 0 3px #1f1d1b,0 10px 22px -7px rgba(31,29,27,.45)}
@@ -508,7 +508,7 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 @media(min-width:700px) and (orientation:portrait){
   #setup[data-step="1"] #names input{height:80px;font-size:24px}
   #setup[data-step="1"] #more{width:60px;height:60px}
-  html #setup[data-step="1"],html .webapp #setup[data-step="1"]{--platte:max(150px,min(460px,calc(100dvh - 600px - var(--weiter,0px)),58vw))}
+  html #setup[data-step="1"],html .webapp #setup[data-step="1"]{--platte:max(150px,min(420px,calc(100dvh - 636px - var(--weiter,0px)),53vw))}
   #setup[data-step="1"]:not([hidden]){gap:20px}
 }
 @media(min-width:900px) and (orientation:landscape){
@@ -522,8 +522,8 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
   #setup[data-step="1"] #lobby:not([hidden]){display:contents}
   #setup[data-step="1"] #lobby .qr{grid-area:disc;align-self:center}
   #setup[data-step="1"] #lobby .who{grid-area:who;align-self:start;text-align:center;font-size:18px;font-weight:600}
-  #setup[data-step="1"]{--platte:max(220px,min(460px,calc(100dvh - 270px - var(--weiter,0px) / 2),40vw))}
-  .webapp #setup[data-step="1"]{--platte:max(220px,min(460px,calc(100dvh - 320px),40vw))}
+  #setup[data-step="1"]{--platte:max(220px,min(420px,calc(100dvh - 306px - var(--weiter,0px) / 2),36vw))}
+  .webapp #setup[data-step="1"]{--platte:max(220px,min(420px,calc(100dvh - 356px),36vw))}
 }
 /* im Spiel */
 #line>:is(.card,.slot):not(.drag){transition:translate .25s cubic-bezier(.3,.7,.3,1),background-color .2s,border-color .2s}
@@ -737,7 +737,7 @@ function layoutTable(){
   if(!t.W||!edges()){for(const e of [...list,more])e.style.left=e.style.top=e.style.width=e.style.rotate='';return}
   const next=!lifted&&list.length<8?freeSide():null;
   // halbe Schildhöhe und etwas Luft zum Rand
-  const edge=(list[0]?.offsetHeight||72)/2+6;
+  const edge=(list[0]?.offsetHeight||72)/2+24;
   more.style.visibility=next?'':'hidden';
   for(const side of SIDES){
     const here=onSide(side).filter(e=>e!=lifted?.plate),plus=side==next?1:0;
