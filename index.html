@@ -21,7 +21,9 @@ input,textarea{box-sizing:border-box;width:100%;font:inherit;padding:10px;margin
 [hidden]{display:none!important}
 #disc{position:relative;overflow:hidden;width:260px;height:260px}
 #reader{position:absolute;inset:0;border:0!important}
-#reader video{width:100%!important;height:100%!important;object-fit:cover}
+/* die Scan-Bibliothek setzt den Behälter selbst auf "relative": dann füllt das Bild die Platte nicht. Also festhalten */
+#reader{position:absolute!important;inset:0;overflow:hidden;border-radius:50%;isolation:isolate;-webkit-mask-image:-webkit-radial-gradient(white,black)}
+#reader video{position:absolute;left:0;top:0;width:100%!important;height:100%!important;object-fit:cover;border-radius:50%}
 select{width:100%;font:inherit;padding:12px;border-radius:8px}
 #target{width:auto;max-width:100%;margin-top:16px;padding:6px;border:0;background:none;color:var(--fg);font-size:14px;opacity:.6;text-align:center}
 #disc{cursor:pointer;-webkit-tap-highlight-color:transparent}
