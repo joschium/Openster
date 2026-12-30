@@ -22,6 +22,10 @@ button.main,#open{display:block;width:100%;max-width:420px;margin:18px auto 0;pa
 #playrow{display:grid;grid-template-columns:1fr auto 1fr;gap:18px;align-items:center;margin-top:12px}
 #playrow>*{grid-column:auto}#playrow>:first-child{justify-self:end}#playrow>:last-child{justify-self:start}#playrow>#toggle{grid-column:2;justify-self:center}
 #toggle{width:84px;height:84px;padding:0;border-radius:50%}#toggle svg{width:42px;height:42px;vertical-align:middle}
+#playrow .round{position:relative;align-self:center;width:60px;height:60px;min-height:0;padding:0;border-radius:50%}
+#playrow .round svg{width:28px;height:28px;vertical-align:middle}
+/* der Token, den ein anderer Song kostet, sitzt als Punkt am Rand */
+#playrow .round .chips-t{position:absolute;right:3px;top:3px;display:flex;margin:0}
 button.link{border:0;text-decoration:underline;color:#6d675e;font-size:14px;margin-top:18px}
 input,select{font:inherit;padding:11px;border:1.5px solid #1f1d1b;border-radius:12px;background:transparent;color:inherit}
 .hint{color:#6d675e;font-size:14px;margin:10px 0}
@@ -2037,8 +2041,13 @@ function render(keepMsg){
   }
   if(G.phase=='guess'){
     const row=el('div');row.id='playrow';$('controls').append(row);
-    const small=(text,click)=>{const x=el('button','',text);x.onclick=click;row.append(x);return x};
-    small('Von vorn',()=>play(G.song.uri).then(()=>render()).catch(e=>say(e.message)));
+    // die beiden Nebenknöpfe: gleich groß, rund, nur mit Zeichen, links und rechts vom Play-Knopf
+    const small=(path,label,click)=>{
+      const x=el('button','round');x.onclick=click;x.setAttribute('aria-label',label);x.title=label;
+      x.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="'+path+'"/></svg>';
+      row.append(x);return x;
+    };
+    small('M12 5V1.5L6.5 6 12 10.500V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z','Von vorn',()=>play(G.song.uri).then(()=>render()).catch(e=>say(e.message)));
     const on=playing&&!other;
     const t=playButton(row,on,on?'Pause':'Weiter',async()=>{
       try{
@@ -2050,11 +2059,11 @@ function render(keepMsg){
     });
     if(!on&&!other&&!device)t.classList.add('nudge');
     // ein neuer Song kostet die Person am Zug einen Token
-    const swap=small('Anderer Song',()=>{
+    const swap=small('M5 18l9-6-9-6v12zM16 6v12h2.6V6z','Anderer Song',()=>{
       if(swap.disabled||p.tokens<1)return;
       swap.disabled=true;p.tokens--;G.song=null;G.slot=null;G.bets=[];G.picking=null;save();next();
     });
-    const chip=el('span','chips-t');chip.append(el('u'));swap.append(' ',chip);
+    const chip=el('span','chips-t');chip.append(el('u'));swap.append(chip);
     swap.disabled=p.tokens<1;swap.setAttribute('aria-label',p.tokens<1?'Anderer Song: kein Token übrig':'Anderer Song, kostet 1 Token');
   }
   if(G.phase=='shown'||G.phase=='won'){
