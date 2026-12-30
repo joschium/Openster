@@ -4,8 +4,8 @@ if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)docume
 // Als Web-App zeigt iOS oft noch lange den alten Stand aus dem Zwischenspeicher.
 // Beim Öffnen kurz nachfragen, ob es eine neuere Fassung gibt, und sie dann gleich laden.
 (async()=>{
-  // nicht mitten in der Spotify-Anmeldung oder mit Angaben in der Adresse
-  if(location.search)return;
+  // nicht mitten in der Spotify-Anmeldung
+  if(/[?&](code|error)=/.test(location.search))return;
   const url=location.href.split('#')[0];
   const key='stand '+location.pathname;
   try{

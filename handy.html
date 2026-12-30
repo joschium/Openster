@@ -28,6 +28,8 @@ header i{display:inline-block;width:12px;height:12px;margin-left:4px;border-radi
 #slots button:disabled{opacity:1;border-style:solid;border-color:var(--line);background:var(--line);color:var(--mut)}
 /* wo die Karte liegt, fällt am meisten auf: dunkel wie die verdeckte Karte, mit goldenem Rand */
 #slots button.card-here:disabled{background:#26231f;border:2px solid var(--gold);color:#e8c27a}
+#where{margin:4px 0 12px;padding:12px 14px;border:2px solid var(--gold);border-radius:14px;background:#26231f;color:#e8c27a}
+#where b{display:block;font-size:20px}
 #slots button small{display:block;font-size:13px;font-weight:400}
 #einspruch{font-size:22px;padding:20px}
 #net{font-size:13px;color:var(--mut)}
@@ -64,6 +66,7 @@ header #leave span{color:inherit;font-weight:700}
 <section id="play" hidden>
   <header><button id="leave" title="Name wechseln"><span id="me"></span> ✎</button><span id="tokens"></span></header>
   <h1 id="status"></h1>
+  <p id="where" hidden></p>
   <button class="main" id="einspruch" hidden>Einspruch!</button>
   <button id="withdraw" hidden>Einspruch zurücknehmen</button>
   <button id="joker" hidden>Joker-Karte für 5 Token</button>
@@ -163,6 +166,10 @@ function render(){
   $('einspruch').disabled=state.picking!=null;
   $('einspruch').textContent=state.picking!=null&&!picking?`${state.players[state.picking].name} war schneller …`:'Einspruch!';
   $('choose').hidden=!picking;
+  // schon vor dem Einspruch sieht man, wo die Karte liegt
+  const at=state.lies;
+  $('where').hidden=!guessing||mine||picking||at==null||!turn.cards.length;
+  if(!$('where').hidden)$('where').replaceChildren(`${turn.name} legt die Karte `,el('b',null,at==0?`vor ${turn.cards[0].year}`:at>=turn.cards.length?`nach ${turn.cards.at(-1).year}`:`zwischen ${turn.cards[at-1].year} und ${turn.cards[at].year}`));
   $('withdraw').hidden=!bet||mine;$('withdraw').disabled=false;
   $('joker').hidden=!(state.phase=='ready'&&mine&&me.tokens>=5);$('joker').disabled=false;
   if(picking){
@@ -233,5 +240,6 @@ $('guess').onsubmit=e=>{
 document.addEventListener('pointerdown',async()=>{try{if(!lock){lock=await navigator.wakeLock?.request('screen');lock?.addEventListener('release',()=>lock=null)}}catch(e){}});
 connect();
 </script>
+<script src="aktuell.js"></script>
 </body>
 </html>
