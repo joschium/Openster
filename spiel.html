@@ -402,9 +402,10 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
   .playing #game:has(#line.veiled) :is(#stage,#who,#controls){transform:translateX(calc(-50% - 10px))}
 }
 #line.veiled{opacity:0;visibility:hidden}
-#intro{position:fixed;inset:0;z-index:15;display:flex;align-items:center;justify-content:center;pointer-events:none}
-#intro p{margin:0;padding:22px 44px;border-radius:99px;background:#1f1d1b;color:#f4efe6;box-shadow:0 0 0 2px #d9a54c,0 18px 50px rgba(0,0,0,.35);font-size:clamp(28px,5vw,48px);font-weight:800;text-align:center;max-width:80vw;overflow-wrap:anywhere;animation:intro 1.5s ease both}
-@keyframes intro{0%{opacity:0;scale:.92}14%,78%{opacity:1;scale:1}100%{opacity:0}}
+#who.arrive>span:first-child{position:relative;z-index:15;pointer-events:none;display:inline-block;padding:4px 16px;margin:-4px -16px;border-radius:99px;white-space:nowrap;animation:arrive 1.8s cubic-bezier(.3,.7,.2,1) both}
+@keyframes arrive{0%{opacity:0;scale:1.6}
+  16%,62%{opacity:1;scale:2;background:#1f1d1b;color:#f4efe6;box-shadow:0 0 0 1px #d9a54c,0 12px 30px rgba(0,0,0,.3)}}
+@media(prefers-reduced-motion:reduce){#who.arrive>span:first-child{animation:none}}
 #others .peek{width:auto;align-self:center;margin:2px auto 0;padding:5px 14px;min-height:30px;border:0;border-radius:99px;background:transparent;box-shadow:none;font-size:12px;font-weight:600;opacity:.6}
 #others.compact .cells{display:none}
 #others.compact .row{grid-template-columns:var(--nw,92px)}
@@ -1376,14 +1377,14 @@ let refitting=0;
 const refit=()=>refitting||=requestAnimationFrame(()=>{refitting=0;if(G&&!$('game').hidden&&upright()!=wasUpright)status();nameWidth();centerStage();sizeLine();placeFix();fitText()});
 addEventListener('resize',refit);
 new ResizeObserver(refit).observe($('line'));
-// zum Zugbeginn kurz groß: wer ist dran
+// zum Zugbeginn erscheint die Überschrift kurz groß und schrumpft dann an ihren Platz
 let introTurn=null;
-function intro(p){
-  if(G.phase!='ready'){introTurn=null;$('intro')?.remove();return}
+function intro(){
+  const who=$('who');
+  if(G.phase!='ready'){introTurn=null;who.classList.remove('arrive');return}
   if(introTurn==G.turn)return;introTurn=G.turn;
-  $('intro')?.remove();
-  const box=el('div'),name=el('p','',`${p.name} ist dran`);box.id='intro';box.setAttribute('aria-hidden','true');
-  box.append(name);name.onanimationend=()=>box.remove();$('game').append(box);
+  who.classList.remove('arrive');void who.offsetWidth;who.classList.add('arrive');
+  who.onanimationend=()=>who.classList.remove('arrive');
 }
 // während des Songs zeigt der Kasten nur den Stand; die Zeitleisten kommen beim Aufdecken und zwischen den Zügen
 let peek=null,peekKey,wasOpen=true;
@@ -1475,7 +1476,7 @@ function render(keepMsg){
   status();
   // vor dem ersten Play bleibt die Zeitleiste noch weg, nach der Joker-Karte sieht man sie
   $('line').classList.toggle('veiled',G.phase=='ready'&&!G.peek);
-  intro(p);
+  intro();
 
   $('line').classList.toggle('full',p.cards.length-(G.right&&(G.phase=='shown'||G.phase=='won')?1:0)>4);
   sizeLine();
