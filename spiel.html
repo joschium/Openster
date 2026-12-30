@@ -1930,8 +1930,9 @@ function glideBox(){
     // selbst wächst oder schrumpft darin und wandert von seinem alten Ort herüber
     if(upright()){
       const side=(to.w-from.w)/2;
-      steps=[{width:from.w+'px',height:from.h+'px',margin:`0 ${side}px ${to.h+to.m-from.h}px`,translate:`${old.left+old.width/2-end.left-end.width/2}px ${old.top-end.top}px`},
-        {width:to.w+'px',height:to.h+'px',margin:`0 0px ${to.m}px`,translate:'0px 0px'}];
+      // den oberen Abstand aus dem Stil nicht überschreiben, sonst rutscht der Kasten für die Dauer nach oben
+      steps=[{width:from.w+'px',height:from.h+'px',marginLeft:side+'px',marginRight:side+'px',marginBottom:to.h+to.m-from.h+'px',translate:`${old.left+old.width/2-end.left-end.width/2}px ${old.top-end.top}px`},
+        {width:to.w+'px',height:to.h+'px',marginLeft:'0px',marginRight:'0px',marginBottom:to.m+'px',translate:'0px 0px'}];
     }
     const all=[box.animate(steps,timing)];
     box.querySelectorAll('.row').forEach((r,i)=>{if(from.rows[i])all.push(r.animate([{height:from.rows[i]+'px'},{height:to.rows[i]+'px'}],timing))});
