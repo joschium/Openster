@@ -19,7 +19,7 @@ async function find(artist,title,get){
 }
 const sound=localStorage.refresh?'Die Songs spielen über dein Spotify.':'Ohne Spotify-Verbindung bleibt es still.';
 // hochkant liegt die Zeitleiste untereinander
-const up=()=>innerHeight>innerWidth;
+const up=()=>getComputedStyle(document.getElementById('line')).flexDirection=='column';
 
 function tour(STEPS,quiet){
   const style=document.createElement('style');
@@ -36,7 +36,7 @@ function tour(STEPS,quiet){
   hole.id='tourHole';say.id='tourSay';say.setAttribute('role','dialog');say.setAttribute('aria-live','polite');
   document.head.append(style);document.body.append(hole,say);
 
-  let at=-1,busy=null,started=0;
+  let at=-1,busy=null,started=0,words;
   function go(n){
     at=n;busy=null;placed=null;still=started=performance.now();const s=STEPS[at];
     say.classList.remove('on');
@@ -47,7 +47,12 @@ function tour(STEPS,quiet){
     const value=x=>typeof x=='function'?x():x;
     say.textContent='';
     const h=document.createElement('h3'),p=document.createElement('p'),foot=document.createElement('footer');
-    h.textContent=value(s.title);p.textContent=value(s.text);
+    // beim Drehen kann sich der Wortlaut ändern (oben/unten statt links/rechts)
+    words=()=>{
+      const t=value(s.title),x=value(s.text);
+      if(h.textContent!=t||p.textContent!=x){h.textContent=t;p.textContent=x;placed=null}
+    };
+    words();
     const link=(text,href,cls)=>{const a=document.createElement('a');a.textContent=text;a.href=href;a.className=cls||'';return a};
     if(s.end)foot.append(link(...s.back,'quit'),link(...s.end));
     else{
@@ -80,6 +85,7 @@ function tour(STEPS,quiet){
     // während Anna legt, ist nur zuzusehen
     if(busy){if(busy()){const n=at+1;busy=()=>false;setTimeout(()=>go(n),900)}return}
     if(s.done?.())return go(at+1);
+    words();
     // beim Ziehen bleibt alles liegen
     if(document.documentElement.classList.contains('dragging'))return;
     const a=area(),keep=covered(s),box=a||{l:innerWidth/2,t:innerHeight/2,w:0,h:0};
