@@ -76,7 +76,6 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 #line{display:flex;flex-wrap:nowrap;gap:3px;justify-content:center;align-items:stretch;height:clamp(150px,20vh,230px);margin:16px 0 4px}
 .card{box-sizing:border-box;container-type:inline-size;border-radius:14px;background:#fff;box-shadow:0 4px 14px rgba(31,29,27,.14);overflow:hidden}
 #line .card{flex:0 1 var(--cardw,170px);min-width:0;height:100%}
-#line.opening .slot{animation:fade .35s .75s both}
 .face{height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px;overflow-wrap:anywhere;line-height:1.3}
 .face span,.face i{font-size:clamp(10px,9cqw,22px);max-width:100%;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow-wrap:normal;hyphens:manual;text-wrap:balance}
 .face .long{font-size:clamp(10px,8cqw,19px)}.face .xlong{font-size:clamp(9.5px,7cqw,16px);line-height:1.2;-webkit-line-clamp:4}
@@ -254,6 +253,8 @@ label:has(#strict,#autoturn){display:flex;align-items:center;justify-content:cen
 /* quer ist darunter Luft: die Zeitleiste darf höher sein */
 @media(orientation:landscape) and (min-width:900px) and (min-height:700px){.playing #line{height:clamp(150px,25vh,250px)}}
 #line{position:relative}
+/* doppelt tippen soll nicht heranzoomen */
+.card.hear{touch-action:manipulation}
 #fix summary{display:inline-block;padding:4px 12px;border:1px solid #c6bba7;border-radius:99px;background:#fff;color:#6d675e;text-decoration:none;white-space:nowrap}
 #fix.at{position:absolute;z-index:11;margin:0;transform:translateX(-50%)}
 #fix.new{animation:drop .4s .55s cubic-bezier(.3,1.5,.5,1) backwards}
@@ -1085,9 +1086,18 @@ async function rehear(song){
     render(true);
   }catch(e){say(e.message)}
 }
+// Alte Karten spielen erst beim zweiten Antippen, damit nichts aus Versehen losgeht. Gemerkt wird der Song,
+// nicht die Karte: dazwischen kann neu gezeichnet werden. Mit der Tastatur genügt einmal
+let tapped={song:null,at:0};
 function hearable(c,song){
   c.classList.add('hear');
-  return pressable(c,`${song.year}, ${song.artist}, ${song.title}: anhören`,()=>rehear(song));
+  pressable(c,`${song.year}, ${song.artist}, ${song.title}: doppelt antippen zum Anhören`,()=>rehear(song));
+  c.onclick=e=>{
+    const again=tapped.song==song&&e.timeStamp-tapped.at<500;
+    tapped=again?{song:null,at:0}:{song,at:e.timeStamp};
+    if(again)rehear(song);
+  };
+  return c;
 }
 
 // ---------- eigene Playlists ----------
@@ -1896,25 +1906,49 @@ function glideBox(){
     for(const old of document.querySelectorAll('.glide'))old.remove();
     box.getAnimations().forEach(a=>a.cancel());
     const to=rect(box),wide=small?box.cloneNode(true):before,w=small?to:from,n=small?from:to;
-    // ein Fenster in der Größe des breiten Kastens schneidet rechts und unten ab, das Abbild darin hält links dagegen
+    // Der Rahmen besteht aus Ecken, Kanten und Flächen, die nur verschoben und gestreckt werden: so bleiben
+    // Rand und Rundungen auch unterwegs heil. Darin schneidet ein Fenster den Inhalt des breiten Kastens ab
+    const look=getComputedStyle(box),R=16,line='1px solid '+look.borderTopColor,fill=look.backgroundColor;
+    const W=w.width,H=w.height,dw=W-n.width,dh=H-n.height;
     const win=el('div','glide');
     win.setAttribute('aria-hidden','true');
-    Object.assign(win.style,{position:'fixed',left:w.left+'px',top:w.top+'px',width:w.width+'px',height:w.height+'px',
-      overflow:'hidden',borderRadius:'16px',zIndex:5,pointerEvents:'none',willChange:'transform,opacity'});
-    Object.assign(wide.style,{position:'absolute',left:0,top:0,width:w.width+'px',height:w.height+'px',margin:0,willChange:'transform'});
-    win.append(wide);$('game').append(win);
-    const dw=w.width-n.width,dh=w.height-n.height;
-    const closed={win:`translate3d(${n.left+n.width-w.left-w.width}px,${n.top-w.top-dh}px,0)`,box:`translate3d(${dw}px,${dh}px,0)`};
-    const open={win:'translate3d(0,0,0)',box:'translate3d(0,0,0)'};
-    const [start,end]=small?[closed,open]:[open,closed];
-    const timing={...MOVE,fill:'both'};
+    Object.assign(win.style,{position:'fixed',left:w.left+'px',top:w.top+'px',width:W+'px',height:H+'px',zIndex:5,pointerEvents:'none'});
+    // geschlossen sitzt der schmale Kasten an (ox|oy) innerhalb des breiten
+    const ox=n.left-w.left,oy=n.top-w.top,timing={...MOVE,fill:'both'};
+    const move=(e,shut)=>{const open='translate3d(0px,0px,0) scale(1,1)';e.animate((small?[shut,open]:[open,shut]).map(transform=>({transform})),timing)};
+    const part=(x,y,width,height,css,shut)=>{
+      const e=el('div');Object.assign(e.style,{position:'absolute',left:x+'px',top:y+'px',width:width+'px',height:height+'px',boxSizing:'border-box',transformOrigin:'0 0',willChange:'transform',...css});
+      win.append(e);move(e,shut);return e;
+    };
+    const at=(x,y,sx=1,sy=1)=>`translate3d(${x}px,${y}px,0) scale(${sx},${sy})`;
+    part(0,0,W,H,{borderRadius:R+'px',boxShadow:look.boxShadow},at(ox,oy,n.width/W,n.height/H));
+    const sx=(n.width-2*R)/(W-2*R),sy=(n.height-2*R)/(H-2*R),ex=ox+n.width-W,ey=oy+n.height-H;
+    // Fläche: Mitte und zwei Seitenstreifen, je ein halbes Pixel überlappend. Gestreckt wird um die eigene
+    // linke obere Ecke, verschoben also nur um den Versatz des schmalen Kastens
+    part(R-.5,.5,W-2*R+1,H-1,{background:fill},at(ox,oy,sx,(n.height-1)/(H-1)));
+    part(.5,R-.5,R,H-2*R+1,{background:fill},at(ox,oy,1,sy));
+    part(W-R-.5,R-.5,R,H-2*R+1,{background:fill},at(ex,oy,1,sy));
+    // Kanten
+    part(R,0,W-2*R,1,{background:look.borderTopColor},at(ox,oy,sx,1));
+    part(R,H-1,W-2*R,1,{background:look.borderTopColor},at(ox,ey,sx,1));
+    part(0,R,1,H-2*R,{background:look.borderTopColor},at(ox,oy,1,sy));
+    part(W-1,R,1,H-2*R,{background:look.borderTopColor},at(ex,oy,1,sy));
+    // Ecken
+    for(const [right,low] of [[0,0],[1,0],[0,1],[1,1]])part(right?W-R:0,low?H-R:0,R,R,{background:fill,
+      [low?'borderBottom':'borderTop']:line,[right?'borderRight':'borderLeft']:line,['border'+(low?'Bottom':'Top')+(right?'Right':'Left')+'Radius']:R+'px'},
+      at(right?ex:ox,low?ey:oy));
+    // Inhalt: das Fenster wandert mit der rechten unteren Ecke, das Abbild darin hält dagegen
+    const clip=el('div'),inner=el('div');
+    Object.assign(clip.style,{position:'absolute',left:0,top:0,width:W-6+'px',height:H-6+'px',overflow:'hidden',willChange:'transform'});
+    Object.assign(wide.style,{position:'absolute',left:0,top:0,width:W+'px',height:H+'px',margin:0,background:'transparent',borderColor:'transparent',boxShadow:'none',willChange:'transform'});
+    inner.append(wide);clip.append(inner);win.append(clip);$('game').append(win);
+    move(clip,at(ex,ey));move(inner,at(dw-ox,dh-oy));move(wide,at(ox,oy));
     // die kleinen Karten blenden unterwegs ein oder aus
     for(const cells of wide.querySelectorAll('.cells'))cells.animate(small?[{opacity:0},{opacity:0,offset:.25},{opacity:1}]:[{opacity:1},{opacity:0,offset:.7},{opacity:0}],timing);
-    wide.animate([{transform:start.box},{transform:end.box}],timing);
-    // getauscht wird nach der Uhr und erst ganz am Ende, sonst sieht man kurz beide übereinander
-    box.animate([{opacity:0},{opacity:0,offset:.85},{opacity:1}],{duration:MOVE.duration});
-    win.animate([{opacity:1},{opacity:1,offset:.85},{opacity:0}],{duration:MOVE.duration,fill:'both'});
-    win.animate([{transform:start.win},{transform:end.win}],timing).onfinish=()=>win.remove();
+    // der echte Kasten kommt erst, wenn der Rahmen praktisch steht; der Inhalt des Abbilds geht gleichzeitig
+    const swap={duration:MOVE.duration,fill:'both'};
+    box.animate([{opacity:0},{opacity:0,offset:.9},{opacity:1}],{duration:MOVE.duration});
+    win.animate([{opacity:1},{opacity:1,offset:.9},{opacity:0}],swap).onfinish=()=>win.remove();
   });
 }
 let freshTimer;
@@ -2015,6 +2049,7 @@ function render(keepMsg){
   sizeLine();
   // die Lücken blenden nur ein, wenn sie neu dazukommen
   if(!keep)$('line').classList.toggle('opening',G.phase=='guess'&&shownPhase!='guess');
+  const opening=!keep&&G.phase=='guess'&&shownPhase!='guess'&&!matchMedia('(prefers-reduced-motion:reduce)').matches;
   shownPhase=G.phase;
   const items=p.cards.map(s=>hearable(card(s),s));
   if(G.phase=='ready'&&!stays)$('stage').append(card(null));
@@ -2053,6 +2088,8 @@ function render(keepMsg){
       $('controls').append(el('p','info',`${G.song.year}: ${G.song.artist} – ${G.song.title}`));
   }
 
+  // unsichtbar, bis die Karten an ihrem Platz sind (slide)
+  if(opening)for(const x of $('line').querySelectorAll('.slot'))x.style.opacity=0;
   discs();
   direction();
   for(const c of $('line').querySelectorAll('.card[data-key]'))c.classList.toggle('sounding',playing&&c.dataset.key==other);
@@ -2222,15 +2259,21 @@ function slide(old){
   requestAnimationFrame(()=>{
     if(!G||$('game').hidden)return;
     sizeLine();
+    const moving=[];
     for(const c of $('line').querySelectorAll('.card[data-key]')){
       const turning=c.classList.contains('flip'),from=old.get(c.dataset.key)||turning&&old.get('');if(!from||!from.width)continue;
       const to=rect(c),dx=from.left+from.width/2-to.left-to.width/2,dy=from.top+from.height/2-to.top-to.height/2;
       const sx=from.width/to.width,sy=from.height/to.height;
       if(Math.abs(dx)+Math.abs(dy)<1&&Math.abs(sx-1)+Math.abs(sy-1)<.02)continue;
       // beim Umdrehen gehört transform schon der Drehung, deshalb hier translate und scale
-      c.animate(turning?[{translate:`${dx}px ${dy}px`,scale:`${sx} ${sy}`},{translate:'0px 0px',scale:'1 1'}]
-        :[{transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`},{transform:'none'}],MOVE);
+      moving.push(c.animate(turning?[{translate:`${dx}px ${dy}px`,scale:`${sx} ${sy}`},{translate:'0px 0px',scale:'1 1'}]
+        :[{transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`},{transform:'none'}],MOVE).finished);
     }
+    // nicht nach der Uhr, sondern wenn die Karten fertig sind: lädt das iPad gerade, starten sie später
+    const hidden=[...$('line').querySelectorAll('.slot')].filter(x=>x.style.opacity==='0');
+    if(hidden.length)Promise.all(moving).catch(()=>{}).then(()=>{
+      for(const x of hidden){x.style.opacity='';x.animate([{opacity:0},{opacity:1}],{duration:350,easing:'ease-out'})}
+    });
   });
 }
 
