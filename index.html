@@ -97,8 +97,12 @@ input{border:1px solid #cfc6b6;background:#fff;color:#1f1d1b;border-radius:12px}
   #app #toggle{width:84px;height:84px;margin-top:12px}
   #app #toggle svg{width:44px;height:44px}
 }
+/* das iPad liegt beim Spielen quer: dort gehört die Platte in die Mitte */
 @media(orientation:landscape) and (min-width:700px) and (min-height:600px){
   body:has(#app:not([hidden])){--d:min(560px,46vw,calc(100dvh - 160px))}
+  html[data-top] body:has(#app:not([hidden])) main{width:calc(50% - var(--d)/2);margin:0 auto 0 0}
+  html[data-top] #app #disc{left:50%}
+  #app #toggle{position:fixed;left:calc(75% + var(--d)/4);top:50%;translate:-50% -50%;margin:0}
 }
 /* Beim Drehen rücken die Knöpfe in mehreren Schritten an ihren Platz (iOS meldet Höhe und Ränder verzögert):
    solange sind sie ausgeblendet. Die Platte bleibt sichtbar */
