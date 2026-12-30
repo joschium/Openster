@@ -668,7 +668,7 @@ function startPlayer(){
     player.addListener('ready',e=>{webId=e.device_id;webError=''});
     player.addListener('not_ready',()=>webId=null);
     for(const type of ['initialization_error','authentication_error','account_error','playback_error'])
-      player.addListener(type,e=>{webError=e.message;say('Player in der Seite: '+e.message)});
+      player.addListener(type,e=>{webError=e.message;say('Abspielen auf diesem Gerät klappt nicht ('+e.message+').')});
     player.addListener('autoplay_failed',()=>{playing=false;if(G)render();say('Tippe auf den runden Knopf, um den Song zu starten.')});
     player.connect();
   };
@@ -732,7 +732,7 @@ async function play(uri){
       await wait(1200);
       try{return await send()}catch(x){if(x.status!=404)throw x}
       // sonst neu anmelden; danach ist nichts zum Fortsetzen da
-      say('Player wird neu verbunden …');
+      say('Verbindung zu Spotify wird erneuert …');
       id=await reconnect();
       if(!id)throw e;
       uri||=other||G.song.uri;
@@ -744,7 +744,7 @@ async function play(uri){
     });
   }catch(e){
     if(e.status!=404)throw e;
-    if(web)throw Error('Der Player in der Seite antwortet nicht. Schließ die App ganz und öffne sie neu, oder wähle beim Lautsprecher „Spotify-App auf dem '+PAD+'“.');
+    if(web)throw Error('Auf diesem '+PAD+' lässt sich gerade nichts abspielen. Schließ die App ganz und öffne sie neu, oder wähle beim Lautsprecher „Spotify-App auf dem '+PAD+'“.');
     if(chosen&&chosen!='app')throw Error('Das gewählte Gerät ist nicht erreichbar. Wähle ein anderes.');
     throw Error(needSpotify('Das '+PAD+' ist für Spotify gerade nicht erreichbar'+(seen?' (gemeldet: '+seen+').':'.')));
   }

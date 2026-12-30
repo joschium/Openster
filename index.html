@@ -283,7 +283,7 @@ function startPlayer(){
     player.addListener('ready',e=>{webId=e.device_id;webError='';$('target').hidden=false});
     player.addListener('not_ready',()=>webId=null);
     for(const type of ['initialization_error','authentication_error','account_error','playback_error'])
-      player.addListener(type,e=>{webError=e.message;say('Player in der Seite: '+e.message)});
+      player.addListener(type,e=>{webError=e.message;say('Abspielen auf diesem Gerät klappt nicht ('+e.message+').')});
     player.addListener('autoplay_failed',()=>{setPlaying(false);say('Tippe auf den runden Knopf, um den Song zu starten.')});
     player.connect();
   };
