@@ -74,9 +74,8 @@ const Antwort=(()=>{
       if(box.dataset.room==room)continue;
       const code=qrDisc(joinURL(),'QR-Code zum Mitspielen'),fill=()=>box.innerHTML=code;
       box.dataset.room=room;
-      // die leere Platte dreht sich auf den Code um
-      // nur nach dem Umschalten drehen; beim Öffnen der Seite steht der Code einfach da
-      if(box.closest('#lobby')&&flipNext){flipNext=false;flip(box,fill,box)}else fill();
+      // nur nach dem Umschalten einblenden; beim Öffnen der Seite steht der Code einfach da
+      if(box.closest('#lobby')&&fadeNext){fadeNext=false;fade(box,fill,box)}else fill();
     }
   }
   function show(){
@@ -100,24 +99,22 @@ const Antwort=(()=>{
   $('names').addEventListener('input',mark);
   setInterval(mark,3000);
   new MutationObserver(mark).observe($('names'),{childList:true});
-  // erst halb wegdrehen, tauschen, dann die andere Seite herdrehen
-  function flip(from,swap,to){
+  // das eine blendet sanft aus, das andere an derselben Stelle ein
+  function fade(from,swap,to){
     if(!from.offsetWidth||matchMedia('(prefers-reduced-motion:reduce)').matches)return swap();
-    const turn=a=>({transform:`perspective(900px) rotateY(${a}deg)`});
-    from.animate([turn(0),turn(90)],{duration:220,easing:'ease-in',fill:'forwards'});
+    const gone={opacity:0,transform:'scale(.95)'},here={opacity:1,transform:'none'};
+    from.animate([here,gone],{duration:140,easing:'ease-in',fill:'forwards'});
     setTimeout(()=>{
       from.getAnimations().forEach(x=>x.cancel());swap();
-      to.animate([turn(-90),turn(0)],{duration:280,easing:'ease-out'});
-    },220);
+      to.animate([gone,here],{duration:240,easing:'ease-out'});
+    },140);
   }
-  let flipNext=false;
+  let fadeNext=false;
   function pick(value){
     if(value==on)return;
-    flipNext=value;
+    fadeNext=value;
     const box=lobby.querySelector('.qr'),plate=$('mitte');
-    // ist der Code noch nicht da, sieht die leere Fläche aus wie die Platte und dreht sich erst später
-    if(value&&!box.querySelector(':scope>:not(.cross)'))return choose(value);
-    flip(value?plate:box,()=>choose(value),value?box:plate);
+    fade(value?plate:box,()=>choose(value),value?box:plate);
   }
   function choose(value){
     on=value;localStorage.handys=value?'1':'';
