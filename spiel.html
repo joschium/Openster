@@ -96,8 +96,6 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 .card.live .qm{animation:vanish .6s var(--age,0ms) ease-in-out both}
 .card.live .disc{animation:spin 2.5s linear infinite,appear .9s ease-out both}
 @keyframes appear{from{opacity:0}}
-/* als eigene Ebene gleitet der Stapel ohne Neuzeichnen */
-.playing #stage{will-change:transform}
 @keyframes vanish{to{opacity:0}}
 @media(prefers-reduced-motion:reduce){.card.live .disc{animation:none}.card.live .qm{display:none}}
 .card.drag{touch-action:none;cursor:grab;position:relative;z-index:5}
