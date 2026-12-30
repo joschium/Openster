@@ -159,6 +159,14 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
   #line.tall .slot,#line.tall.full .slot{flex:0 0 26px;width:min(100%,210px);min-height:0}
   #line.tall.full .slot,#line.tall.full .slot.bet{flex-basis:18px}
 }
+/* hochkant mit kleinem Gegnerkasten: er steht rechts über der Karte, die Zeitleiste bekommt die ganze Höhe.
+   Die Zeilen bleiben gleich, damit die Karte nicht springt */
+@media(orientation:portrait) and (min-width:700px){
+  #game:not([hidden]):has(#others.compact):has(#line:not(.veiled)){grid-template-areas:'line others' 'line ask' 'line .' 'line stage' 'line who' 'line controls' 'line .' 'foot foot'}
+  #game:has(#others.compact) #line:not(.veiled){padding:8px 0}
+  .webapp #game:has(#others.compact) #line:not(.veiled){padding:44px 0 8px}
+  body.playing:has(#others.compact):has(#line:not(.veiled)) :is(#msg,#open){left:30%}
+}
 /* Reihenfolge hochkant: Personen, Playlists, Optionen, Start */
 #setup:not([hidden]){display:flex;flex-direction:column}
 #left{display:contents}
@@ -1552,7 +1560,8 @@ function stackLine(){
   const line=$('line'),p=G.players[G.turn],guess=G.phase=='guess';
   // beim Raten schon mit der gelegten Karte rechnen, damit sich beim Ablegen nichts ändert
   const cards=guess?p.cards.length+1:line.querySelectorAll('.card').length,slots=guess?p.cards.length:0;
-  const free=line.clientHeight-16-slots*(slots>4?21:30)-(cards+slots)*4,height=Math.min(150,Math.floor(free/(cards||1)));
+  const css=getComputedStyle(line),pad=parseFloat(css.paddingTop)+parseFloat(css.paddingBottom);
+  const free=line.clientHeight-Math.max(16,pad)-slots*(slots>4?21:30)-(cards+slots)*4,height=Math.min(150,Math.floor(free/(cards||1)));
   line.classList.toggle('tall',height>=92);
   if(height>=92)line.style.setProperty('--cardh',height+'px');
 }
