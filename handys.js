@@ -31,8 +31,11 @@ const Antwort=(()=>{
     return tried.some(g=>names.some(n=>forms(g).some(a=>forms(n).some(b=>near(a,b)))));
   }
   return (g,song)=>{
-    const titleOk=title(g.title,song.title),artistOk=artist(g.artist,song.artist);
-    return {titleOk,artistOk,ok:titleOk&&artistOk,yearOk:+g.year==song.year};
+    const check=(t,a)=>({title:t,artist:a,titleOk:title(t||'',song.title),artistOk:artist(a||'',song.artist)});
+    const hits=x=>x.titleOk+x.artistOk;
+    // Titel und Interpret in die falschen Felder getippt: dann zählt es vertauscht
+    const asTyped=check(g.title,g.artist),swapped=check(g.artist,g.title),best=hits(swapped)>hits(asTyped)?swapped:asTyped;
+    return {...best,ok:best.titleOk&&best.artistOk,yearOk:+g.year==song.year};
   };
 })();
 
