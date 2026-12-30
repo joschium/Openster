@@ -481,7 +481,8 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 }
 #line.veiled{opacity:0;visibility:hidden}
 #line>:is(.card,.slot):not(.drag){transition:translate .25s cubic-bezier(.3,.7,.3,1),background-color .2s,border-color .2s}
-#stage .card.drag,#line .card.drag{transition:scale .2s}
+@property --small{syntax:'<number>';inherits:false;initial-value:1}
+#stage .card.drag,#line .card.drag{transition:--small .2s}
 #line>.slot.aim{background:rgba(217,165,76,.3);border-color:#b98a35}
 #who.arrive>span:first-child{position:relative;z-index:15;pointer-events:none;display:inline-block;padding:4px 16px;margin:-4px -16px;border-radius:99px;white-space:nowrap;animation:arrive 1.8s cubic-bezier(.3,.7,.2,1) var(--wait,0s) both}
 @keyframes arrive{0%{opacity:0;scale:1.6}
@@ -1616,7 +1617,8 @@ function makeRoom(c,event){
   const card=line.querySelector('.card:not(.hidden)');
   const gap=card?Math.min(48,(vertical()?card.offsetHeight:card.offsetWidth)*.32):20;
   // die gezogene Karte wird dabei etwas kleiner, damit man die Lücke darunter sieht
-  c.style.scale=event?'.74':'';
+  // in der transform hinter der Verschiebung: als eigenes „scale“ würde es auch den Weg verkürzen
+  c.style.setProperty('--small',event?'.74':'1');
   if(event)document.querySelectorAll('.dir').forEach(k=>k.remove());
   let n=0;
   for(const k of items){
@@ -1639,7 +1641,7 @@ function draggable(c){
       moved||=Math.hypot(m.clientX-x,m.clientY-y)>8;
       // nach einem Einspruch liegt die Karte fest
       if(!moved||G.picking!=null||G.bets.length)return;
-      c.style.transform=`translate(${m.clientX-x}px,${m.clientY-y}px)`;
+      c.style.transform=`translate(${m.clientX-x}px,${m.clientY-y}px) scale(var(--small,1))`;
       const u=point(event),line=rect($('line')),pile=rect($('stage'));
       const near=vertical()?u.clientX>line.left-90&&u.clientX<line.right+90:u.clientY>line.top-90&&u.clientY<line.bottom+90;
       const home=u.clientX>pile.left&&u.clientX<pile.right&&u.clientY>pile.top&&u.clientY<pile.bottom;
