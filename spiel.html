@@ -759,7 +759,9 @@ function movable(plate){
   };
 }
 new MutationObserver(layoutTable).observe($('names'),{childList:true});
-new ResizeObserver(layoutTable).observe($('names'));
+// wird das iPad gedreht, gleiten auch die Schilder an ihren neuen Platz
+let tableWide;
+new ResizeObserver(()=>{const wide=innerWidth>innerHeight,turnedOver=tableWide!=null&&wide!=tableWide;tableWide=wide;turnedOver?glide(layoutTable):layoutTable()}).observe($('names'));
 $('autoturn').checked=!!localStorage.autoturn;
 $('autoturn').onchange=()=>{
   localStorage.autoturn=$('autoturn').checked?'1':'';
@@ -1227,6 +1229,39 @@ function turnTo(a){
   return true;
 }
 $('turn').onclick=()=>turnTo((angle+90)%360);
+
+// Dreht man das iPad selbst, macht iPadOS die Drehung; danach gleiten die Teile von der alten an die neue Stelle,
+// statt dort einfach zu erscheinen. Dafür merken wir uns laufend, wo sie liegen (vom Mittelpunkt aus gemessen)
+const loose=['#stage','#who','#others','#askRow','#line>*','#controls button','#mode','#mitte','#lobby','#go','#s2>*'];
+let spots=new Map(),spotsWide=innerWidth>innerHeight,settling;
+function whereabouts(){
+  const found=new Map();
+  for(const q of loose)document.querySelectorAll(q).forEach((e,i)=>{
+    const r=rect(e);
+    if(r.width&&r.height)found.set(e.dataset.key||q+i,{e,x:r.left+r.width/2-vw()/2,y:r.top+r.height/2-vh()/2});
+  });
+  return found;
+}
+setInterval(()=>{if(!document.hidden&&!settling&&(innerWidth>innerHeight)==spotsWide)spots=whereabouts()},400);
+addEventListener('resize',()=>{
+  const wide=innerWidth>innerHeight;
+  if(wide==spotsWide)return;
+  spotsWide=wide;settling=true;
+  const old=spots;
+  // erst wenn Karten und Kasten ihre neue Größe haben
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    settling=false;
+    if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+    const now=whereabouts();
+    for(const [key,to] of now){
+      const from=old.get(key);
+      if(!from){to.e.animate([{opacity:0},{opacity:1}],{duration:500});continue}
+      const dx=from.x-to.x,dy=from.y-to.y;
+      if(Math.abs(dx)+Math.abs(dy)>2)to.e.animate([{translate:`${dx}px ${dy}px`},{translate:'0px 0px'}],{duration:650,easing:'cubic-bezier(.3,.7,.25,1)',composite:'add'});
+    }
+    spots=now;
+  }));
+});
 
 // zurück zum Start: das Spiel bleibt gespeichert und lässt sich fortsetzen
 $('back').onclick=()=>{
