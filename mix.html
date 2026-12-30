@@ -60,7 +60,8 @@ a.zurueck+h1{margin-top:28px}
 <div id="msg" role="status"></div>
 <div id="mixbox"><ol id="list"></ol></div>
 <div id="save" hidden>
-<input id="name" aria-label="Name der Playlist">
+<label class="feld" for="name">Name der Playlist</label>
+<input id="name" autocomplete="off" enterkeyhint="done">
 <button class="main" id="create">Playlist in Spotify anlegen</button>
 </div>
 <div id="done" role="status"></div>

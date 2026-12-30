@@ -103,3 +103,6 @@ html body.p-spiel #menuBtn{color:var(--d-mut);border-color:var(--d-edge)}
 /* die selbst gezeichneten Namen auf den Schildern */
 .p-spiel .rider{color:var(--d-fg)}
 .p-spiel .rider.empty{color:#8a8378}
+
+/* Textfelder: eingelassen, also dunkler als die Knöpfe */
+html body:is(.p-index,.p-karten,.p-mix,.p-spiel) :is(#cid,#link,#dg,#name,#title,#artist,#year,#fix input){background:#100e0c;color:var(--d-fg);border-color:var(--d-edge)}
