@@ -2,6 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<script src="spotify.js"></script>
 <script>if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.documentElement.classList.add('webapp')</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Openster Spiel</title>
@@ -922,6 +923,7 @@ async function token(){
 }
 async function api(path,method='GET',body){
   await token();
+  if(!path.startsWith('me/player'))spotifyCheck();
   const r=await fetch('https://api.spotify.com/v1/'+path,{method,headers:{Authorization:'Bearer '+localStorage.access},body:body&&JSON.stringify(body)});
   if(r.status==429)throw await spotifyBremse(r);
   if(!r.ok)throw Object.assign(Error('Spotify-Fehler '+r.status),{status:r.status});
@@ -932,7 +934,9 @@ async function api(path,method='GET',body){
 const PAD=/Android/.test(navigator.userAgent)?'Tablet':'iPad';
 $('dev').options[0].text='Dieses '+PAD;$('dev').options[1].text='Spotify-App auf dem '+PAD;
 // Auswahlliste: „Dieses iPad“ ist Standard, dazu die anderen Geräte
-async function loadDevices(){
+async function loadDevices(asked){
+  // während der Pause nur, wenn man selbst nach den Lautsprechern schaut
+  if(!asked&&spotifyPaused())return;
   try{
     const list=(await api('me/player/devices')).devices.filter(d=>d.id&&!(isPad(d)&&(!localStorage.pad||d.name==localStorage.pad)));
     const sel=$('dev'),chosen=sel.value,name=sel.selectedOptions[0]?.text;
@@ -948,7 +952,7 @@ function syncSpeaker(){
   if(document.activeElement==to)return;
   to.replaceChildren(...[...from.options].map(o=>new Option(o.text,o.value)));to.value=from.value;
 }
-$('dev2').onfocus=()=>loadDevices();
+$('dev2').onfocus=()=>loadDevices(true);
 $('dev2').onchange=async()=>{
   const was=playing&&!other;
   pause();device=null;
@@ -2494,7 +2498,7 @@ addEventListener('DOMContentLoaded',()=>{
     facing=null;if(G){faceTurn();refit()}
     show(false);
   };
-  btn.onclick=()=>{label();show(menu.hidden);if(!menu.hidden&&localStorage.refresh)loadDevices()};
+  btn.onclick=()=>{label();show(menu.hidden);if(!menu.hidden&&localStorage.refresh)loadDevices(true)};
   document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target)&&e.target!=btn)show(false)},true);
   menu.addEventListener('click',e=>{if(e.target.closest('#quit,#roomBtn'))show(false)});
 });

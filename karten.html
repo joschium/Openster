@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Openster Karten</title>
+<script src="spotify.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
@@ -160,6 +161,7 @@ function el(parent,tag,cls,text){
 
 
 async function get(path){
+  spotifyCheck();
   const r=await fetch('https://api.spotify.com/v1/'+path,{headers:{Authorization:'Bearer '+access}});
   if(r.status==429)throw await spotifyBremse(r);
   if(!r.ok)throw Error('Daten konnten nicht geladen werden (Spotify-Fehler '+r.status+').');
@@ -365,6 +367,7 @@ async function build(id,isAlbum){
     }
   }
   for(let offset=0;!isAlbum;offset+=50){
+    spotifyCheck();
     const r=await fetch(`https://api.spotify.com/v1/playlists/${id}/items?limit=50&offset=${offset}`,{headers:{Authorization:'Bearer '+access}});
     if(r.status==403||r.status==404)throw Error(OWN);
     if(r.status==429)throw await spotifyBremse(r);
