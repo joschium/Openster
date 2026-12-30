@@ -2631,7 +2631,7 @@ addEventListener('DOMContentLoaded',()=>{
     auto.textContent='Automatisch drehen: '+($('autoturn').checked?'an':'aus');
     auto.setAttribute('aria-pressed',$('autoturn').checked);
     // sitzen alle auf einer Seite, gibt es nichts zu drehen
-    auto.hidden=!$('autoturn').checked&&new Set((G?.players||[]).map(p=>p.side||(p.top?'t':'b'))).size<2;
+    auto.hidden=new Set((G?.players||[]).map(p=>p.side||(p.top?'t':'b'))).size<2;
   };
   auto.onclick=()=>{
     $('autoturn').checked=!$('autoturn').checked;$('autoturn').onchange();
