@@ -502,9 +502,12 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 #others .peek{width:auto;align-self:center;margin:2px auto 0;padding:5px 14px;min-height:30px;border:0;border-radius:99px;background:transparent;box-shadow:none;font-size:12px;font-weight:600;opacity:.6}
 #others.compact .cells{display:none}
 #others.compact .row{grid-template-columns:var(--nw,92px)}
-#others.gliding{overflow:hidden;position:relative;z-index:6;max-width:none;min-width:0}
-#others.gliding .row{display:grid;grid-template-columns:var(--nw,92px) minmax(0,1fr);box-sizing:border-box;min-height:0;min-width:0;overflow:hidden;flex:none}
-#others.gliding .cells{display:grid;min-width:0;min-height:0;overflow:hidden;align-content:center;height:100%}
+/* beim Klappen wird je Bild nur das Nötigste neu gerechnet und gezeichnet: die Plätze behalten ihre Breite
+   und werden bloß abgeschnitten, liegen als eigene Ebene zum Ausblenden und verzichten so lange auf Schatten */
+#others.gliding{overflow:hidden;position:relative;z-index:6;max-width:none;min-width:0;contain:layout paint}
+#others.gliding .row{display:grid;grid-template-columns:var(--nw,92px) max-content;box-sizing:border-box;min-height:0;min-width:0;overflow:hidden;flex:none;contain:layout paint}
+#others.gliding .cells{display:grid;will-change:opacity}
+#others.gliding .cells span{box-shadow:none}
 #others.gliding .peek{flex:none;white-space:nowrap}
 /* alles Seltene liegt hinter einem Knopf in der Ecke */
 #menuBtn{display:none;position:fixed;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:13;width:44px;height:44px;margin:0;padding:0;border:1px solid rgba(140,122,92,.4);border-radius:50%;background:radial-gradient(circle,currentColor 2.2px,transparent 2.8px) center/9px 9px repeat-x content-box;color:#6d675e;cursor:pointer}
