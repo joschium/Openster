@@ -6,7 +6,9 @@ body.p-handy{--fl:var(--card);--sh:0 0 0 1px var(--line),0 6px 14px -10px rgba(0
 html :where(body:is(.p-spiel,.p-mix,.p-handy) button:not(.slot,.link,.qr,.main,#toggle,#theme)){border-color:transparent;background-color:var(--fl);box-shadow:var(--sh)}
 html :where(input:not([type=checkbox],[type=range]),select,textarea){border-color:transparent;background-color:var(--fl);box-shadow:var(--sh)}
 html button.main,html a.main{border-color:transparent;box-shadow:var(--sh2)}
-html a.back,html a.zurueck,html #back,html #cardsLink,html #gameLink{border-color:transparent;background:var(--fl);box-shadow:var(--sh)}
+html a.back,html a.zurueck,html #back,html #cardsLink{border-color:transparent;background:var(--fl);box-shadow:var(--sh)}
+/* „Digital spielen“ bleibt golden */
+html #gameLink{border-color:transparent;box-shadow:var(--sh)}
 html button[aria-pressed=true]{box-shadow:var(--sh2)}
 html #toggle{border-color:transparent;box-shadow:var(--sh)}
 /* Spielansicht */
