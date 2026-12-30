@@ -1436,7 +1436,7 @@ function status(){
     G.phase!='guess'||G.slot==null?'':G.picking!=null?`${G.players[G.picking].name}: freie Stelle antippen`:
     openSlots()>0&&G.players.some((x,k)=>k!=G.turn&&x.tokens>0&&!G.bets.some(b=>b.p==k))?'Einspruch? Jetzt Namen antippen':'';
   const text=G.phase=='shown'?G.right?`Richtig, ${p.name}!`:thief?`Falsch. ${thief} bekommt die Karte!`:`Leider falsch, ${p.name}.`:
-    G.phase=='won'?`${G.players[G.winner??G.turn].name} gewinnt!`:G.phase=='ready'&&!G.peek?`${p.name} ist dran`:ask&&!below?'':/\d$/.test(p.name)?`Zeitleiste von ${p.name}`:`${p.name}${/[sßxz]$/i.test(p.name)?'’':'s'} Zeitleiste`;
+    G.phase=='won'?`${G.players[G.winner??G.turn].name} gewinnt!`:`${p.name} ist dran`;
   const parts=[];
   if(text)parts.push(el('span','',text));
   const chip=ask&&el('span','ask',ask);
