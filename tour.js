@@ -158,7 +158,7 @@ function game(){
     {at:'#line>*',use:true,title:'Wohin gehört er?',text:'Das ist Annas Zeitleiste. Tipp auf das + zwischen 1975 und 1999.',done:()=>G.bets.length>0},
     {at:'#line>*',use:true,title:'Aufdecken',text:'Jetzt wird Annas Karte umgedreht. Tipp darauf.',done:()=>G.phase=='shown'},
     {at:'#others',calm:1500,title:()=>G.thief==0?'Die Karte gehört dir':'Daneben',
-      text:()=>G.thief==0?'Der Song ist von 1976. Anna lag falsch und du richtig, also wandert die Karte in deine Zeitleiste.':'Der Song ist von 1976. Dein Einspruch lag nicht richtig, der Token ist verbraucht.',next:'Weiter'},
+      text:()=>G.thief==0?'Der Song ist von 1976. Anna lag falsch und du richtig, also wandert die Karte in deine Zeitleiste. Der Token ist trotzdem verbraucht.':'Der Song ist von 1976. Dein Einspruch lag nicht richtig, der Token ist verbraucht.',next:'Weiter'},
     {at:'#after button',use:true,title:'Du bist wieder dran',text:'Tipp auf „Ben ist dran“.',done:()=>G.turn==0&&G.phase=='ready'},
     {at:'#playrow .joker',use:true,title:'Die Joker-Karte',text:'Zum Ausprobieren bekommst du 5 Token. Damit kannst du statt zu raten eine Joker-Karte holen. Tipp darauf.',
       enter:()=>{me().tokens=5;render()},done:()=>me().tokens<5},
