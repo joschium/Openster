@@ -284,16 +284,21 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 /* Spiel mit Handys: Auswahl und Beitritt */
 #mode{margin-top:8px;justify-content:center}
 #mode button{width:auto;margin:0;padding:7px 14px;font-size:14px}
-#lobby{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:8px}
-#lobby p{margin:0;max-width:170px;font-size:13px;text-align:left}
-#lobby .qr{flex:none;width:160px;margin:0;padding:3px;border:0;border-radius:14px;background:#f4efe6;line-height:0}
+#lobby{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:8px}
+#lobby p{margin:0;font-size:13px;text-align:center}
+#lobby .qr{flex:none;width:260px;max-width:100%;margin:0;padding:3px;border:0;border-radius:14px;background:#f4efe6;line-height:0}
 #lobby .qr[hidden]{display:none}
 .qr svg{display:block;width:100%;height:auto}
 /* quer soll „Spiel starten“ auch mit Code und vielen Namen ohne Scrollen sichtbar sein */
 @media(orientation:landscape) and (min-width:900px){
   #setup.phones input{padding-top:6px;padding-bottom:6px}
   #setup.phones #left{padding-top:12px;padding-bottom:10px}
-  #setup.phones #lobby .qr{width:132px}
+  #setup.phones #lobby .qr{width:230px}
+  /* je mehr Namen, desto weniger Höhe bleibt für den Code (antippen vergrößert ihn) */
+  #setup.phones #s1:has(#names>:nth-child(3)) #lobby .qr{width:200px}
+  #setup.phones #s1:has(#names>:nth-child(5)) #lobby .qr{width:180px}
+  #setup.phones #s1:has(#names>:nth-child(7)) #lobby .qr{width:170px}
+  #setup.phones #go{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:5}
 }
 @media(orientation:portrait){
   #setup.phones #go{position:sticky;bottom:calc(56px + env(safe-area-inset-bottom));z-index:5}
