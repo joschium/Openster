@@ -479,6 +479,7 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
   .playing #game:has(#line.veiled) :is(#stage,#who,#controls){transform:translateX(calc(-50% - 10px))}
 }
 #line.veiled{opacity:0;visibility:hidden}
+.playing #game.fresh :is(#stage,#who,#controls){transition:none}
 #line>:is(.card,.slot):not(.drag){transition:translate .25s cubic-bezier(.3,.7,.3,1),background-color .2s,border-color .2s}
 @property --small{syntax:'<number>';inherits:false;initial-value:1}
 #stage .card.drag,#line .card.drag{transition:--small .2s}
@@ -1883,6 +1884,7 @@ function glideBox(){
     win.animate([{transform:start.win},{transform:end.win}],timing).onfinish=()=>win.remove();
   });
 }
+let freshTimer;
 function render(keepMsg){
   keepAwake();
   faceTurn();
@@ -1891,6 +1893,11 @@ function render(keepMsg){
   if(!keepMsg)say('');
   document.body.classList.add('playing');
   sessionStorage.ingame=1;
+  // beim Betreten des Spiels steht alles gleich an seinem Platz: der Stapel rutscht nicht erst herein
+  if($('game').hidden){
+    $('game').classList.add('fresh');clearTimeout(freshTimer);
+    freshTimer=setTimeout(()=>$('game').classList.remove('fresh'),900);
+  }
   $('setup').hidden=true;$('game').hidden=false;
   const p=G.players[G.turn];
   // ältere gespeicherte Spiele kennen noch keine Token
@@ -1958,7 +1965,7 @@ function render(keepMsg){
     const d=$('others').offsetWidth-before,dx=stageWas-rect($('stage')).left;
     if(grew&&!opened&&before&&d>0)$('others').animate([{transform:`translateX(${d}px)`},{transform:'none'}],timing);
     // im selben Bild wie Kasten und Zeitleiste loslaufen
-    if(stageWas&&before&&Math.abs(dx)>1&&!vertical())requestAnimationFrame(()=>
+    if(stageWas&&before&&Math.abs(dx)>1&&!vertical()&&!$('game').classList.contains('fresh'))requestAnimationFrame(()=>
       $('stage').animate([{transform:`translate3d(${dx}px,0,0)`},{transform:'translate3d(0,0,0)'}],timing));
   }
   status();
