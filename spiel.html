@@ -409,7 +409,10 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
   #setup[data-step="1"].drop #mitte::after{content:'×'}
   #setup[data-step="1"].phones #mitte{display:none}
   #setup[data-step="1"] #lobby{order:2;flex:none;flex-direction:column;gap:8px;margin:0;text-align:center}
-  #setup[data-step="1"] #lobby .qr{width:min(220px,28vh)}
+  #setup[data-step="1"] #lobby .qr{width:min(360px,calc(100dvh - 425px),80vw);min-width:200px}
+  .webapp #setup[data-step="1"] #lobby .qr{width:min(360px,calc(100dvh - 470px),80vw)}
+  #setup[data-step="1"].phones #seatHint{display:none}
+  #setup[data-step="1"].phones{gap:8px}
   #setup[data-step="1"] #seatHint{order:3;display:block;margin:0;font-size:15px;color:#6d675e}
   #setup[data-step="1"].drop #seatHint{color:#1f1d1b;font-weight:700}
   #setup[data-step="1"] #turnOpt{order:4}

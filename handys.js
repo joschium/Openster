@@ -90,7 +90,7 @@ const Antwort=(()=>{
     overlay.querySelector('.who').textContent=names.length?'Startklar: '+names.join(', '):'';
     mark();
     lobby.querySelector('.who').textContent=!Netz.cfg()?'Noch nicht eingerichtet: Es fehlt der Zugang zur Datenbank.':
-      !ready?'Verbinde …':'Zum Mitspielen scannen. Antippen vergrößert den Code.';
+      !ready?'Verbinde …':'Zum Mitspielen scannen';
   }
   // wer mit dem Handy dabei ist, bekommt das Zeichen ans Namensschild
   function mark(){
