@@ -235,6 +235,8 @@ label:has(#strict,#autoturn){display:flex;align-items:center;justify-content:cen
 #game .ask.new{animation:ask .35s ease-out}
 /* steht der Hinweis neben der Überschrift, braucht er sichtbar Abstand zu ihr */
 #game #who .ask{margin-left:18px}
+#game .ask{transition:opacity .35s}
+#game.turning .ask{opacity:0;transition:none;pointer-events:none}
 @keyframes ask{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){#game .ask.new{animation:none}}
 @media(orientation:landscape) and (min-width:900px){.playing #line{margin-top:8px}}
@@ -1307,8 +1309,14 @@ $('turn').onclick=()=>turnTo((angle+90)%360);
 
 // Dreht man das iPad selbst, macht iPadOS die Drehung; danach gleiten die Teile von der alten an die neue Stelle,
 // statt dort einfach zu erscheinen. Dafür merken wir uns laufend, wo sie liegen (vom Mittelpunkt aus gemessen)
-const loose=['#stage','#who','#others','#askRow','#line>*','#controls button','#mode','#mitte','#lobby','#go','#s2>*'];
-let spots=new Map(),spotsWide=innerWidth>innerHeight,settling;
+const loose=['#stage','#who','#others','#line>*','#controls button','#mode','#mitte','#lobby','#go','#s2>*'];
+let spots=new Map(),spotsWide=innerWidth>innerHeight,settling,askBack;
+// Der goldene Hinweis hängt am Gegnerkasten und würde beim Drehen mehrmals umspringen (iPadOS meldet die
+// neue Größe in Etappen). Er blendet deshalb kurz aus und erscheint erst, wenn alles steht
+function hideAsk(){
+  $('game').classList.add('turning');clearTimeout(askBack);
+  askBack=setTimeout(()=>{if(G&&!$('game').hidden)placeAsk();$('game').classList.remove('turning')},800);
+}
 function whereabouts(){
   const found=new Map();
   for(const q of loose)document.querySelectorAll(q).forEach((e,i)=>{
@@ -1320,6 +1328,8 @@ function whereabouts(){
 setInterval(()=>{if(!document.hidden&&!settling&&(innerWidth>innerHeight)==spotsWide)spots=whereabouts()},400);
 addEventListener('resize',()=>{
   const wide=innerWidth>innerHeight;
+  // auch die nachgereichten Größenmeldungen derselben Drehung verlängern die Pause
+  if(wide!=spotsWide||$('game').classList.contains('turning'))hideAsk();
   if(wide==spotsWide)return;
   spotsWide=wide;settling=true;
   const old=spots;
@@ -1897,6 +1907,9 @@ function render(keepMsg){
   const cols=Math.min(GOAL,Math.max(...G.players.map(x=>x.cards.length))+1);
   // wo die Karten jetzt liegen, bevor sich der Gegnerkasten ändert
   const old=new Map([...$('line').querySelectorAll('.card[data-key]')].map(c=>[c.dataset.key,rect(c)]));
+  // die verdeckte Karte hat noch keinen Schlüssel: merken, wo sie liegt, damit sie nach dem Umdrehen mitgleitet
+  const down=$('line').querySelector('.card.hidden');
+  if(down){const r=rect(down),w=down.offsetWidth,h=down.offsetHeight;old.set('',{left:r.left+r.width/2-w/2,top:r.top+r.height/2-h/2,width:w,height:h})}
   const unveil=$('line').classList.contains('veiled');
   const before=$('others').offsetWidth,stageWas=rect($('stage')).left,grew=shownCols&&cols>shownCols;
   shownCols=cols;
@@ -2067,12 +2080,14 @@ function slide(old,unveil){
       if(!$('line').classList.contains('veiled'))$('line').animate([{transform:upright()?'translate3d(-70px,0,0)':'translate3d(0,30px,0)',opacity:0},{transform:'translate3d(0,0,0)',opacity:1}],MOVE);
       return;
     }
-    for(const c of $('line').querySelectorAll('.card[data-key]:not(.flip)')){
-      const from=old.get(c.dataset.key);if(!from||!from.width)continue;
+    for(const c of $('line').querySelectorAll('.card[data-key]')){
+      const turning=c.classList.contains('flip'),from=old.get(c.dataset.key)||turning&&old.get('');if(!from||!from.width)continue;
       const to=rect(c),dx=from.left+from.width/2-to.left-to.width/2,dy=from.top+from.height/2-to.top-to.height/2;
       const sx=from.width/to.width,sy=from.height/to.height;
       if(Math.abs(dx)+Math.abs(dy)<1&&Math.abs(sx-1)+Math.abs(sy-1)<.02)continue;
-      c.animate([{transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`},{transform:'none'}],MOVE);
+      // beim Umdrehen gehört transform schon der Drehung, deshalb hier translate und scale
+      c.animate(turning?[{translate:`${dx}px ${dy}px`,scale:`${sx} ${sy}`},{translate:'0px 0px',scale:'1 1'}]
+        :[{transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`},{transform:'none'}],MOVE);
     }
   });
 }
