@@ -20,7 +20,7 @@ button:disabled{opacity:.45}
 input{margin:4px 0;padding:12px;border:1px solid var(--line);background:var(--card);color:var(--fg)}
 header{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
 header span{color:var(--mut);font-weight:400}
-header i{display:inline-block;width:12px;height:12px;margin-left:4px;border-radius:50%;background:var(--gold)}
+header i{display:inline-block;width:12px;height:12px;margin-left:4px;border-radius:50%;background:#d9a54c;border:1px solid #8a6420;box-sizing:border-box;vertical-align:-1px;margin-right:1px}
 .card{display:flex;gap:14px;align-items:center;margin:6px 0;padding:8px 14px;border:2px solid transparent;border-radius:12px;background:var(--card);text-align:left}
 .card b{font-size:22px}.card div{min-width:0;font-size:14px;line-height:1.3}.card i{display:block;color:var(--mut)}
 /* die Zeitleiste der Person am Zug in klein, früher oben */
@@ -186,7 +186,7 @@ function render(){
   if($('play').hidden)return;
   const me=state.players[k];
   $('me').textContent=me.name;
-  $('tokens').replaceChildren(...me.tokens==null?[]:[`${me.cards.length}/10 Karten `,...Array.from({length:Math.min(me.tokens,6)},()=>el('i'))]);
+  $('tokens').replaceChildren(...me.tokens==null?[]:[`${me.cards.length}/10 Karten `,...me.tokens>4?[el('i'),`×${me.tokens}`]:Array.from({length:me.tokens},()=>el('i'))]);
   const lobby=state.phase=='lobby',guessing=state.phase=='guess',turn=state.players[state.turn],mine=!lobby&&state.turn==k;
   if(state.round!==round){round=state.round;sentGuess=null;asked=0;$('guess').reset()}
   const r=state.result;
