@@ -97,7 +97,7 @@ a.zurueck{display:inline-block;margin-top:40px;padding:9px 16px;border:1.5px sol
 <div id="ui">
 <a class="zurueck" href="./">‹ Zurück</a>
 <h1>Karten erstellen</h1>
-<p>Wähle eine Playlist: Für jeden Song entsteht eine Karte mit QR-Code vorne und Interpret, Jahr und Titel hinten. Die Karten kannst du danach als PDF drucken.</p>
+<p>Wähle eine Playlist: Für jeden Song wird eine Karte mit QR-Code vorne und Interpret, Jahr und Titel hinten erstellt. Die Karten kannst du danach als PDF drucken.</p>
 <details id="pickbox"><summary>Meine Playlists</summary><div id="lists"></div><a id="mixlink" href="mix.html"><b>Neuen Mix erstellen</b></a>
 <details id="linkbox"><summary>Per Link einfügen</summary>
 <input id="link" autocomplete="off" placeholder="Playlist-Link" aria-label="Playlist-Link">
@@ -123,7 +123,7 @@ a.zurueck{display:inline-block;margin-top:40px;padding:9px 16px;border:1.5px sol
 <button id="drop" hidden></button>
 <button id="undrop" hidden>Entfernte Karten zurückholen</button>
 <p id="hint" hidden><b>Vorschau der Rückseiten.</b> Die QR-Codes kommen im PDF auf die andere Seite jeder Karte. Interpret, Titel und Jahr kannst du antippen und ändern.</p>
-<p id="gold" hidden><b>Goldene Karten:</b> Das Jahr ist vielleicht falsch. Tipp auf das vorgeschlagene Jahr, um es zu übernehmen, oder auf ✓, wenn das jetzige stimmt. Mit „Googeln“ kannst du selbst nachschauen.</p>
+<p id="gold" hidden><b>Golden markiert: Jahr unsicher.</b> Tipp auf das vorgeschlagene Jahr, um es zu übernehmen, oder auf ✓, wenn das jetzige stimmt. Mit „Googeln“ kannst du selbst nachschauen. Alle Texte lassen sich auch antippen und ändern.</p>
 </div>
 <div id="out"></div>
 <div id="foot">
@@ -179,7 +179,7 @@ let dropped=null;
 function dropState(){
   const n=document.querySelectorAll('.back .card.warn').length,checking=!$('stop').hidden;
   $('drop').hidden=!n||checking;
-  $('drop').textContent=`Goldene Karten entfernen (${n})`;
+  $('drop').textContent=`Unsichere Karten entfernen (${n})`;
   $('undrop').hidden=!dropped||checking;
 }
 function render(cards){
@@ -441,7 +441,7 @@ $('drop').onclick=()=>{
   render(rest);dropped=all;pdf=null;
   if(saved)store();
   dropState();
-  say(`${n} goldene Karten entfernt, ${rest.length} bleiben.`);
+  say(`${n} unsichere Karten entfernt, ${rest.length} bleiben.`);
 };
 $('undrop').onclick=()=>{
   render(dropped);pdf=null;
@@ -454,7 +454,11 @@ $('save').onclick=()=>{store();footSay('Gespeichert. Änderungen werden ab jetzt
 for(const type of ['input','click'])$('out').addEventListener(type,()=>setTimeout(()=>{if(saved)store()}));
 showSets();
 // die Erklärung steht nur da, solange eine Karte golden ist
-new MutationObserver(()=>$('gold').hidden=!$('out').querySelector('.card.warn')).observe($('out'),{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+new MutationObserver(()=>{
+  // nur eine Erklärung auf einmal: die goldene ersetzt die zur Vorschau
+  const gold=!!$('out').querySelector('.card.warn');
+  $('gold').hidden=!gold;$('hint').hidden=gold||!$('out').children.length;
+}).observe($('out'),{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
 localStorage.removeItem('years');
 // wer schon angemeldet ist, sieht die Playlists sofort
 if(localStorage.refresh&&(localStorage.scopes||'').includes('playlist-read-private'))$('pickbox').open=true;
