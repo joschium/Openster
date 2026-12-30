@@ -20,6 +20,8 @@ input,textarea{box-sizing:border-box;width:100%;font:inherit;padding:10px;margin
 @media(prefers-reduced-motion:reduce){#disc.on{animation:none}}
 [hidden]{display:none!important}
 #disc{position:relative;overflow:hidden;width:260px;height:260px}
+/* dieselbe Platte wie beim Spielstart */
+#disc{background:radial-gradient(circle,#f4efe6 0 4%,#d9a54c 5% 28%,transparent 29%),repeating-radial-gradient(circle,#1f1d1b 0 3px,#37332d 4px,#1f1d1b 6px)}
 #reader{position:absolute;inset:0;border:0!important}
 /* die Scan-Bibliothek setzt den Behälter selbst auf "relative": dann füllt das Bild die Platte nicht. Also festhalten */
 #reader{position:absolute!important;inset:0;overflow:hidden;border-radius:50%;isolation:isolate;-webkit-mask-image:-webkit-radial-gradient(white,black)}
@@ -37,6 +39,8 @@ main{box-sizing:border-box;padding-top:calc(116px + env(safe-area-inset-top))!im
 #disc.on{animation:s 2.5s linear infinite}
 #disc.scan{animation:none}
 #note{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;fill:#1f1d1b}
+#note{opacity:0;transition:opacity .3s}
+#disc.on #note{opacity:1}
 #disc.scan #note{display:none}
 #reader{opacity:0;transition:opacity .25s}
 #reader.ready{opacity:1}

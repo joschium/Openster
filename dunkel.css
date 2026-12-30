@@ -14,7 +14,7 @@ body.p-index{--bg:#161412;--fg:#d6cfc3;--hot:#c79a50}
 .p-index #setup a{color:var(--d-gold)}
 .p-index #cardsLink{background:var(--d-card);border-color:var(--d-edge)}
 .p-index #gameLink{color:var(--d-ink)}
-.p-index #disc{background:radial-gradient(circle,var(--hot) 0 18%,#14120f 19% 24%,transparent 25%),var(--d-vinyl);box-shadow:0 0 0 3px #7d7366,0 18px 40px rgba(0,0,0,.6)}
+.p-index #disc{box-shadow:0 0 0 3px #7d7366,0 18px 40px rgba(0,0,0,.6)}
 .p-index #disc.on{box-shadow:0 0 0 6px var(--d-gold),0 18px 40px rgba(0,0,0,.6)}
 
 /* Mix erstellen */
