@@ -19,6 +19,15 @@ h2{margin:30px 0 4px;font-size:21px}
 dl{margin:0}
 dt{margin-top:16px;font-weight:700}
 dd{margin:2px 0 0}
+figure{margin:16px auto 4px;max-width:330px;text-align:center}
+.line{display:flex;justify-content:center;align-items:center;gap:8px}
+.line i{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:66px;height:80px;border-radius:12px;font-style:normal;font-weight:800;font-size:19px}
+.card{background:var(--d-card,#fff);box-shadow:0 6px 14px -6px rgba(50,35,12,.45)}
+.card.down{background:radial-gradient(circle,#d9a54c 0 15px,transparent 16px),repeating-radial-gradient(circle,#1f1d1b 0 3px,#37332d 4px,#1f1d1b 6px);color:#1f1d1b}
+.line .spot{width:42px;border:2px solid #d9a54c}
+.spot u{width:24px;height:24px;border-radius:50%;background:#e2b055;border:1.5px solid #8a6420;box-sizing:border-box}
+.axis{display:flex;justify-content:space-between;margin:6px 14px 0;font-size:13px;font-weight:600;color:var(--d-mut,#6d675e)}
+figcaption{margin-top:6px;font-size:14px;color:var(--d-mut,#6d675e)}
 </style>
 <link rel="stylesheet" href="dunkel.css" media="screen and (prefers-color-scheme:dark)">
 <script src="dunkel.js"></script>
@@ -39,6 +48,11 @@ dd{margin:2px 0 0}
 <dd>hört einen Song und legt dessen Karte verdeckt in die eigene Zeitleiste: ältere Songs links, neuere rechts. Dann wird sie umgedreht. Liegt sie richtig, bleibt sie, sonst kommt sie weg.</dd>
 <dt>Einspruch</dt>
 <dd>Du glaubst, jemand hat falsch gelegt? Setz vor dem Umdrehen 1 Token an die Stelle, wo der Song hingehört. Stimmt deine Stelle, bekommst du die Karte. Der Token ist in jedem Fall weg.</dd>
+<dd><figure>
+<div class="line" aria-hidden="true"><i class="card">1975</i><i class="spot"><u></u></i><i class="card">1999</i><i class="card down">?</i></div>
+<div class="axis" aria-hidden="true"><span>← älter</span><span>neuer →</span></div>
+<figcaption>Die verdeckte Karte liegt hinter 1999. Der Token sagt: Der Song gehört zwischen 1975 und 1999.</figcaption>
+</figure></dd>
 <dt>Titel und Interpret</dt>
 <dd>Wer dran ist, darf zuerst raten. Nur wenn diese Person es nicht weiß, dürfen die anderen. Wer beides richtig nennt, bekommt 1 Token.</dd>
 <dt>Token ausgeben</dt>
