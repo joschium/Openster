@@ -290,7 +290,7 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 /* startklar: goldener Ring und ein kleines Handy */
 #names input.ready{padding:0 23px 0 5px;font-size:14px;text-overflow:ellipsis;box-shadow:0 0 0 2.5px #d9a54c,0 7px 16px -5px rgba(50,35,12,.45);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 22'%3E%3Crect width='14' height='22' rx='3.5' fill='%231f1d1b'/%3E%3Crect x='1.8' y='2.8' width='10.4' height='15' rx='1' fill='%23d9a54c'/%3E%3Cpath d='M4 10.6l2.2 2.2 3.8-4.2' fill='none' stroke='%231f1d1b' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='5' y='19.3' width='4' height='1.2' rx='.6' fill='%23d9a54c'/%3E%3C/svg%3E") right 7px center/13px 20px no-repeat #fffdf8}
 #names input:focus{outline:2.5px solid #d9a54c;outline-offset:1px}
-#names input.moving{transition:rotate .4s cubic-bezier(.3,.7,.3,1),box-shadow .2s;z-index:5;cursor:grabbing;box-shadow:0 18px 28px -6px rgba(50,35,12,.5)}
+#names input.moving{transition:rotate .4s cubic-bezier(.3,.7,.3,1),box-shadow .2s,scale .2s,background-color .2s;z-index:5;cursor:grabbing;box-shadow:0 18px 28px -6px rgba(50,35,12,.5)}
 #more,#less{width:34px;height:34px;margin:0;padding:0;border-radius:50%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 4v12M4 10h12' stroke='%23857c6c' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") center/55% no-repeat #fffdf8}
 #more{grid-area:more}#less{grid-area:less;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4 10h12' stroke='%23857c6c' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E")}
 #less[hidden]{display:block!important;visibility:hidden}
@@ -397,7 +397,7 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 @media(prefers-reduced-motion:reduce){#win,#winDisc svg,#winCards .card{animation:none!important}}
 [hidden]{display:none!important}
 /* Spielstart in zwei Schritten */
-#setup[data-step="1"] :is(#s2,#start),#setup[data-step="2"] :is(#s1,#lobby,#next,#resume){display:none}
+#setup[data-step="1"] :is(#s2,#start),#setup[data-step="2"] :is(#s1,#lobby,#next){display:none}
 @media(orientation:landscape) and (min-width:900px){
   #setup[data-step]:not([hidden]){grid-template-columns:minmax(0,1fr);grid-template-areas:'left' 'go';justify-items:center}
   #setup[data-step="2"]:not([hidden]){grid-template-areas:'music' 'go'}
@@ -426,13 +426,18 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
   #setup[data-step="1"] #more{position:absolute;z-index:3;translate:-50% -50%;width:56px;height:56px;background-color:transparent;border:2px dashed #bcb19b;box-shadow:none}
   #setup[data-step="1"] #mode{order:1;margin:0}
   #setup[data-step="1"] #mitte{order:2;flex:none;display:flex;align-items:center;justify-content:center;width:var(--platte);aspect-ratio:1;border-radius:50%;font-size:64px;color:#1f1d1b;background:radial-gradient(circle,#f4efe6 0 4%,#d9a54c 5% 28%,transparent 29%),repeating-radial-gradient(circle,#1f1d1b 0 3px,#37332d 4px,#1f1d1b 6px);transition:scale .2s}
-  #setup[data-step="1"].drop #mitte{scale:1.15}
-  #setup[data-step="1"].drop #mitte::after{content:'×'}
+  #setup[data-step="1"].drop #mitte{scale:1.05}
+  /* über der Platte losgelassen heißt entfernen: das Schild wird selbst zum Papierkorb */
+  #setup[data-step="1"].drop #names input.moving{background:#b4493c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5'/%3E%3C/svg%3E") center/40px 40px no-repeat!important;color:transparent!important;scale:.85}
+  #setup[data-step="1"].drop #names input.moving::placeholder{color:transparent}
+  #setup[data-step="1"].drop #seatHint{font-size:0}
+  #setup[data-step="1"].drop #seatHint::after{content:'Loslassen zum Entfernen';font-size:15px}
   #setup[data-step="1"].phones #mitte{display:none}
   #setup[data-step="1"] #lobby{order:2;flex:none;flex-direction:column;gap:12px;margin:0;text-align:center}
   /* Platte und QR-Code sind gleich groß: die eine dreht sich auf die andere */
-  #setup[data-step="1"]{--platte:max(200px,min(360px,calc(100dvh - 425px),80vw))}
-  .webapp #setup[data-step="1"]{--platte:max(200px,min(360px,calc(100dvh - 470px),80vw))}
+  #setup[data-step="1"]{--platte:max(150px,min(360px,calc(100dvh - 425px - var(--weiter,0px) - env(safe-area-inset-top) - env(safe-area-inset-bottom)),80vw))}
+  #setup[data-step="1"]:has(#resume:not([hidden])){--weiter:40px}
+  .webapp #setup[data-step="1"]{--platte:max(150px,min(360px,calc(100dvh - 470px - var(--weiter,0px) - env(safe-area-inset-top) - env(safe-area-inset-bottom)),80vw))}
   #setup[data-step="1"] #lobby .qr{width:var(--platte);aspect-ratio:1}
   #lobby button.qr:empty{pointer-events:none;background:radial-gradient(circle,#f4efe6 0 4%,#d9a54c 5% 28%,transparent 29%),repeating-radial-gradient(circle,#1f1d1b 0 3px,#37332d 4px,#1f1d1b 6px)}
   #setup[data-step="1"].phones #seatHint{display:none}
@@ -617,7 +622,7 @@ const capacity=(t,side)=>Math.max(1,Math.floor((length(t,side)+14)/164));
 function freeSide(){const t=table();if(!edges())return 'b';return ['b','t','l','r'].find(side=>onSide(side).length<(t.W?capacity(t,side):side=='b'?5:1))||'b'}
 function layoutTable(){
   const t=table(),list=plates(),more=$('more');
-  list.forEach((e,i)=>e.placeholder='Name '+(i+1));
+  for(const e of list)if(!e.dataset.nr){let n=1;while(list.some(o=>+o.dataset.nr==n))n++;e.dataset.nr=n;e.placeholder='Name '+n}
   // drehen lohnt sich nur, wenn nicht alle auf derselben Seite sitzen
   $('turnOpt').classList.toggle('same',new Set(list.map(sideOf)).size<2);
   if(!t.W||!edges()){for(const e of [...list,more])e.style.left=e.style.top=e.style.width=e.style.rotate='';return}
@@ -641,6 +646,7 @@ const at=e=>[parseFloat(e.style.left),parseFloat(e.style.top)];
 const coord=(side,[x,y])=>side=='b'?x:side=='r'?-y:side=='t'?-x:y;
 function keepSeating(){
   localStorage.seating=JSON.stringify(plates().map(sideOf));
+  localStorage.numbers=JSON.stringify(plates().map(e=>+e.dataset.nr||0));
   localStorage.players=JSON.stringify(plates().map(e=>e.value.trim()));
 }
 // Winkel so wählen, dass das Schild immer den kurzen Weg dreht
@@ -745,6 +751,8 @@ plates().forEach(movable);
   const known=places.length==plates().length&&places.every(x=>SIDES.includes(x));
   // ohne gespeicherte Plätze verteilen sich viele auf unten und oben
   plates().forEach((e,i)=>e.dataset.side=known?places[i]:i<5?'b':'t');
+  let numbers=[];try{numbers=JSON.parse(localStorage.numbers||'[]')}catch(e){}
+  if(numbers.length==plates().length&&new Set(numbers).size==numbers.length&&numbers.every(n=>n>0))plates().forEach((e,i)=>{e.dataset.nr=numbers[i];e.placeholder='Name '+numbers[i]});
 }
 order();
 
@@ -1068,7 +1076,7 @@ if(sessionStorage.step){delete sessionStorage.step;$('setup').dataset.step=2}
 $('start').onclick=async()=>{
   if(!localStorage.refresh)return say('Verbinde dich zuerst auf der Openster-Startseite mit Spotify.');
   if(!picked.size&&!pickedSets.size)return say('Wähle eine Playlist oder gespeicherte Karten.');
-  const names=[...$('names').children].map((i,n)=>i.value.trim()||'Person '+(n+1));
+  const names=[...$('names').children].map((i,n)=>i.value.trim()||'Person '+(i.dataset.nr||n+1));
   localStorage.players=JSON.stringify([...$('names').children].map(i=>i.value.trim()));
   // gespeicherte Karten zuletzt, damit sie bei doppelten Songs gewinnen
   const deck=[...new Map([...picked].flatMap(id=>loaded.get(id)).concat([...pickedSets].flatMap(fromSet)).map(s=>[key(s),s])).values()];
@@ -1099,7 +1107,7 @@ async function applySeats(game){
   if(gone.length&&!confirm(`${gone.join(', ')} aus dem Spiel nehmen? Die Karten gehen verloren.`))return false;
   const players=[];
   for(const [n,e] of els.entries()){
-    const old=game.players[found.get(e)],name=e.value.trim()||old?.name||'Person '+(n+1);
+    const old=game.players[found.get(e)],name=e.value.trim()||old?.name||'Person '+(e.dataset.nr||n+1);
     players.push(old?Object.assign(old,{name,side:sideOf(e)}):{name,cards:[await draw(game)],tokens:2,side:sideOf(e)});
   }
   // alle Verweise auf Spielernummern mitziehen
