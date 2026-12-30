@@ -22,10 +22,13 @@ header span{color:var(--mut);font-weight:400}
 header i{display:inline-block;width:12px;height:12px;margin-left:4px;border-radius:50%;background:var(--gold)}
 .card{display:flex;gap:14px;align-items:center;margin:6px 0;padding:8px 14px;border:2px solid transparent;border-radius:12px;background:var(--card);text-align:left}
 .card b{font-size:22px}.card div{min-width:0;font-size:14px;line-height:1.3}.card i{display:block;color:var(--mut)}
-.card.good{border-color:var(--good)}.card.bad{border-color:var(--bad)}
 #slots button{padding:9px;border-style:dashed;border-color:var(--gold)}
 #einspruch{font-size:22px;padding:20px}
 #net{font-size:13px;color:var(--mut)}
+#guess{margin-top:22px}
+#result p{font-size:19px}
+#more{margin-top:40px}summary{padding:8px;font-size:14px;color:var(--mut)}
+#leave{margin-top:18px;border:0;font-weight:400;font-size:13px;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -46,7 +49,6 @@ header i{display:inline-block;width:12px;height:12px;margin-left:4px;border-radi
   <button class="main" id="einspruch" hidden>Einspruch!</button>
   <div id="choose" hidden><p>Wohin gehört die Karte?</p><div id="slots"></div><button id="cancel">Doch nicht</button></div>
   <form id="guess" hidden autocomplete="off">
-    <h2>Titel &amp; Interpret</h2>
     <input id="title" maxlength="80" placeholder="Titel" autocorrect="off">
     <input id="artist" maxlength="80" placeholder="Interpret" autocorrect="off">
     <input id="year" inputmode="numeric" maxlength="4" placeholder="Jahr (freiwillig)">
@@ -54,9 +56,10 @@ header i{display:inline-block;width:12px;height:12px;margin-left:4px;border-radi
   </form>
   <p id="note" role="status"></p>
   <div id="result"></div>
-  <h2 id="lineHead">Deine Zeitleiste</h2>
-  <div id="line"></div>
-  <button id="leave" style="margin-top:24px;border:0;font-weight:400;font-size:13px;color:var(--mut)">Name wechseln</button>
+  <details id="more"><summary>Meine Zeitleiste</summary>
+    <div id="line"></div>
+    <button id="leave">Name wechseln</button>
+  </details>
 </section>
 <p id="net" role="status"></p>
 <script src="netz-config.js"></script>
@@ -87,8 +90,8 @@ async function connect(){
     },()=>net('Verbindung unterbrochen, neuer Versuch …'));
   }catch(e){net(e.message)}
 }
-const card=(c,cls)=>{
-  const box=el('div','card '+(cls||'')),text=el('div',null,c.artist);
+const card=c=>{
+  const box=el('div','card'),text=el('div',null,c.artist);
   text.append(el('i',null,c.title));box.append(el('b',null,c.year),text);return box;
 };
 function show(){
@@ -143,17 +146,19 @@ function render(){
 
   const answered=(state.answered||[]).includes(k);
   $('guess').hidden=!guessing||answered||sentGuess===round;
-  $('note').textContent=guessing&&(answered||sentGuess===round)?'Abgeschickt. Die Lösung kommt beim Umdrehen.':bet?'Dein Einspruch liegt.':'';
+  $('note').textContent=guessing&&(answered||sentGuess===round)?'Abgeschickt ✓':bet?'Dein Einspruch liegt.':'';
 
+  // die Auflösung steht auf dem iPad; hier nur, was einen selbst betrifft
+  const lines=[];
   if(r){
-    const own=(r.guesses||[]).find(g=>g.k==k),lines=[card(r.song,r.right||r.thief==k?'good':'bad')];
+    const own=(r.guesses||[]).find(g=>g.k==k);
     if(own)lines.push(el('p',null,`Titel ${own.titleOk?'✓':'✗'}   Interpret ${own.artistOk?'✓':'✗'}${own.year?`   Jahr ${own.yearOk?'✓':'✗'}`:''}`));
-    if(r.bonus!=null)lines.push(el('p',null,r.bonus==k?'Du bekommst einen Token.':`${state.players[r.bonus].name} bekommt einen Token.`));
-    if(r.winner!=null)lines.push(el('h1',null,r.winner==k?'Du gewinnst!':`${state.players[r.winner].name} gewinnt`));
-    $('result').replaceChildren(...lines);
-  }else $('result').replaceChildren();
-  $('lineHead').hidden=lobby;
-  $('line').replaceChildren(...(me.cards||[]).map(c=>card(c)));
+    if(r.bonus==k)lines.push(el('p',null,'+1 Token für dich'));
+    if(r.winner===k)lines.push(el('h1',null,'Du gewinnst!'));
+  }
+  $('result').replaceChildren(...lines);
+  $('more').hidden=lobby;
+  $('line').replaceChildren(...(me.cards||[]).map(card));
 }
 $('connect').onclick=()=>{room=$('code').value.trim().toUpperCase();connect()};
 $('code').onkeydown=e=>{if(e.key=='Enter')$('connect').click()};

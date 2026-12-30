@@ -270,6 +270,13 @@ label:has(#strict){display:flex;align-items:center;justify-content:center;gap:10
   .webapp body:not(.playing) #rotate{top:calc(62px + env(safe-area-inset-top))}
   .webapp #others{margin-top:calc(2.5vh + 62px)}
 }
+#turn{position:fixed;right:14px;top:calc(8px + env(safe-area-inset-top));z-index:7;width:auto;margin:0;padding:6px 12px;border:1px solid #c6bba7;border-radius:99px;background:transparent;font-size:13px;font-weight:600;opacity:.7}
+.webapp #turn{top:calc(56px + env(safe-area-inset-top));opacity:1}
+html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transform:rotate(180deg);transform-origin:50% 50%}
+/* gedreht liegt der untere Rand unter der Statusleiste: dort Platz lassen */
+.webapp.upside body.playing{padding-bottom:calc(34px + env(safe-area-inset-top))}
+.webapp.upside body.playing #game:not([hidden]){height:calc(100vh - 68px);height:calc(100dvh - 68px - 2*env(safe-area-inset-top))}
+.webapp.upside .playing #speaker,.webapp.upside .playing #quit,.webapp.upside .playing #roomBtn,.webapp.upside .playing #rotate,.webapp.upside body.playing #theme{bottom:calc(34px + env(safe-area-inset-top))}
 /* Spiel mit Handys: Auswahl und Beitritt */
 #mode{margin-top:8px;justify-content:center}
 #mode button{width:auto;margin:0;padding:7px 14px;font-size:14px}
@@ -360,6 +367,7 @@ label:has(#strict){display:flex;align-items:center;justify-content:center;gap:10
 
 <section id="game" hidden>
 <button id="back" aria-label="Zurück, Spiel pausieren">‹ Zurück</button>
+<button id="turn" aria-label="Bild um 180 Grad drehen">⇅ Drehen</button>
 <div id="top">
 <div id="stage"></div>
 <aside id="others" aria-label="Alle Zeitleisten"></aside>
@@ -666,6 +674,11 @@ const fromSet=set=>set.cards.filter(c=>c.id&&+c.year).map(c=>({artist:c.artist,f
 
 // ---------- Spiel ----------
 let G,ahead=null;
+// liegt das Gerät flach auf dem Tisch, lässt sich das Bild für die Gegenseite auf den Kopf stellen
+const upsideDown=()=>document.documentElement.classList.contains('upside')&&document.body.classList.contains('playing');
+// Maße und Fingerposition immer so, wie sie ohne Drehung wären; dann stimmt das Ziehen auch gedreht
+function rect(e){const r=e.getBoundingClientRect();return upsideDown()?new DOMRect(innerWidth-r.right,innerHeight-r.bottom,r.width,r.height):r}
+const point=e=>upsideDown()?{clientX:innerWidth-e.clientX,clientY:innerHeight-e.clientY}:e;
 const save=()=>{localStorage.game=JSON.stringify(G);window.netSync?.()};
 const key=s=>nk(s.first)+'|'+nk(s.title);
 
@@ -716,6 +729,10 @@ $('quit').onclick=()=>{
   document.body.classList.remove('playing');
   $('game').hidden=true;$('setup').hidden=false;$('resume').hidden=true;$('open').hidden=true;say('');window.netSync?.();
 };
+
+const setUpside=on=>{document.documentElement.classList.toggle('upside',on);sessionStorage.upside=on?'1':''};
+setUpside(!!sessionStorage.upside);
+$('turn').onclick=()=>{setUpside(!document.documentElement.classList.contains('upside'));document.querySelectorAll('.dir').forEach(x=>x.remove())};
 
 // zurück zum Start: das Spiel bleibt gespeichert und lässt sich fortsetzen
 $('back').onclick=()=>{
@@ -832,7 +849,7 @@ function direction(){
   hintTimer=setTimeout(()=>{
     document.querySelectorAll('.dir').forEach(x=>x.remove());
     const items=$('line').children;if(!G||G.phase!='guess'||!items.length)return;
-    const a=items[0].getBoundingClientRect(),b=items[items.length-1].getBoundingClientRect(),down=vertical();
+    const a=rect(items[0]),b=rect(items[items.length-1]),down=vertical();
     for(const [text,r,end] of [[down?'↑ früher':'← früher',a,false],[down?'später ↓':'später →',b,true]]){
       const tag=el('div','dir',text);document.body.append(tag);
       const w=tag.offsetWidth,h=tag.offsetHeight;
@@ -870,7 +887,7 @@ function steal(){
   setTimeout(async()=>{
     const c=$('line').querySelector('.card.bad'),to=[...$('others').querySelectorAll('.cells span')].find(m=>m.style.visibility);
     if(G!=game||G.song!=song||G.thief==null||!c||!to)return arrive();
-    const a=c.getBoundingClientRect(),b=to.getBoundingClientRect();
+    const a=rect(c),b=rect(to);
     c.style.position='relative';c.style.zIndex=30;
     await c.animate([
       {transformOrigin:'0 0',transform:'none'},
@@ -880,10 +897,10 @@ function steal(){
     arrive();
     if(G!=game||G.song!=song||!c.isConnected)return;
     G.moved=true;save();
-    const rest=[...$('line').querySelectorAll('.card')].filter(k=>k!=c),was=rest.map(k=>k.getBoundingClientRect());
+    const rest=[...$('line').querySelectorAll('.card')].filter(k=>k!=c),was=rest.map(rect);
     c.remove();
     rest.forEach((k,i)=>{
-      const now=k.getBoundingClientRect(),dx=was[i].left-now.left,dy=was[i].top-now.top;
+      const now=rect(k),dx=was[i].left-now.left,dy=was[i].top-now.top;
       if(dx||dy)k.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:420,easing:'cubic-bezier(.3,.7,.2,1)'});
     });
   },1100);
@@ -949,54 +966,55 @@ async function flip(back){
 // Karte von ihrem alten Platz zum neuen gleiten lassen
 function fly(to,from){
   if(!to||!from||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
-  const r=to.getBoundingClientRect();
+  const r=rect(to);
   to.style.zIndex=5;to.style.position='relative';
   to.animate([{transformOrigin:'0 0',transform:`translate(${from.left-r.left}px,${from.top-r.top}px) scale(${from.width/r.width},${from.height/r.height})`},{transformOrigin:'0 0',transform:'none'}],{duration:450,easing:'cubic-bezier(.3,.8,.3,1)'});
 }
 function place(i,from){
   if(G.picking!=null)return placeBet(i);
   if(G.bets.length)return say('Die Karte liegt fest, solange ein Einspruch steht.');
-  from||=document.querySelector('.card.hidden')?.getBoundingClientRect();
+  {const hidden=document.querySelector('.card.hidden');from||=hidden&&rect(hidden)}
   G.slot=i;save();render();
   fly(document.querySelector('#line .hidden'),from);
 }
 // liegt der Punkt hinter der Mitte der Karte? Hochkant zählt oben/unten, sonst links/rechts
 const vertical=()=>getComputedStyle($('line')).flexDirection=='column';
-const after=(card,e)=>{const r=card.getBoundingClientRect();return vertical()?e.clientY>r.top+r.height/2:e.clientX>r.left+r.width/2};
+const after=(card,event)=>{const r=rect(card),e=point(event);return vertical()?e.clientY>r.top+r.height/2:e.clientX>r.left+r.width/2};
 // Fragezeichen oder Stapel antippen: Song starten (oder anhalten). Die ziehbare Karte regelt das selbst
 $('stage').onclick=e=>{if(!e.target.closest('.drag'))$('toggle')?.click()};
 // verdeckte Karte mit dem Finger in die Zeitleiste ziehen
 function draggable(c){
   c.classList.add('drag');
   c.onpointerdown=e=>{
-    const x=e.clientX,y=e.clientY;let moved=false;
+    const {clientX:x,clientY:y}=point(e);let moved=false;
     c.setPointerCapture(e.pointerId);
     // sonst überschreibt das Wackeln die Ziehbewegung
     c.classList.remove('nudge');
-    c.onpointermove=m=>{
+    c.onpointermove=event=>{
+      const m=point(event);
       moved||=Math.hypot(m.clientX-x,m.clientY-y)>8;
       // nach einem Einspruch liegt die Karte fest
       if(moved&&G.picking==null&&!G.bets.length)c.style.transform=`translate(${m.clientX-x}px,${m.clientY-y}px)`;
     };
-    c.onpointerup=c.onpointercancel=u=>{
+    c.onpointerup=c.onpointercancel=event=>{
       c.onpointermove=c.onpointerup=c.onpointercancel=null;
-      const line=$('line').getBoundingClientRect(),from=c.getBoundingClientRect();
+      const u=point(event),line=rect($('line')),from=rect(c);
       const near=vertical()?u.clientX>line.left-90&&u.clientX<line.right+90:u.clientY>line.top-90&&u.clientY<line.bottom+90;
       // zurück auf den Stapel: die Karte ist wieder ungelegt, sonst ändert sich nichts
-      const pile=$('stage').getBoundingClientRect(),home=u.clientX>pile.left&&u.clientX<pile.right&&u.clientY>pile.top&&u.clientY<pile.bottom;
-      if(moved&&u.type=='pointerup'&&home&&G.slot!=null&&G.picking==null&&!G.bets.length){
+      const pile=rect($('stage')),home=u.clientX>pile.left&&u.clientX<pile.right&&u.clientY>pile.top&&u.clientY<pile.bottom;
+      if(moved&&event.type=='pointerup'&&home&&G.slot!=null&&G.picking==null&&!G.bets.length){
         G.slot=null;save();render();
         return fly($('stage').querySelector('.card'),from);
       }
-      if(moved&&u.type=='pointerup'&&near&&!home&&G.picking==null&&!G.bets.length){
+      if(moved&&event.type=='pointerup'&&near&&!home&&G.picking==null&&!G.bets.length){
         const cards=[...$('line').querySelectorAll('.card:not(.hidden)')];
-        return place(cards.filter(k=>after(k,u)).length,from);
+        return place(cards.filter(k=>after(k,event)).length,from);
       }
       c.style.transform='';
       if(moved)fly(c,from);
-      else if(u.type=='pointerup'&&c.parentNode==$('line'))flip(c);
+      else if(event.type=='pointerup'&&c.parentNode==$('line'))flip(c);
       // die Fragekarte auf dem Stapel antippen wirkt wie der Play-Knopf
-      else if(u.type=='pointerup'&&c.parentNode==$('stage'))$('toggle')?.click();
+      else if(event.type=='pointerup'&&c.parentNode==$('stage'))$('toggle')?.click();
     };
   };
 }
@@ -1119,7 +1137,7 @@ function render(keepMsg){
   // eine Zeile pro Person mit zehn Plätzen, so sieht man den Stand auf einen Blick
   // die Liste zeigt nur so viele Plätze wie gerade nötig und wächst von rechts herein
   const cols=Math.min(GOAL,Math.max(...G.players.map(x=>x.cards.length))+1);
-  const before=$('others').offsetWidth,stageWas=$('stage').getBoundingClientRect().left,grew=shownCols&&cols>shownCols;
+  const before=$('others').offsetWidth,stageWas=rect($('stage')).left,grew=shownCols&&cols>shownCols;
   shownCols=cols;
   $('others').style.setProperty('--cols',cols);
   $('others').replaceChildren(...G.players.map((x,k)=>{
@@ -1154,14 +1172,14 @@ function render(keepMsg){
   const keep=sig==lineSig&&lineGame==G&&!!$('line').firstChild;
   lineSig=sig;lineGame=G;
   const add=(...x)=>{if(!keep)$('line').append(...x)};
-  const old=new Map([...$('line').querySelectorAll('.card[data-key]')].map(c=>[c.dataset.key,c.getBoundingClientRect()]));
+  const old=new Map([...$('line').querySelectorAll('.card[data-key]')].map(c=>[c.dataset.key,rect(c)]));
   $('controls').textContent='';$('stage').textContent='';$('fix')?.remove();
   if(!keep)$('line').textContent='';
   centerStage();
   // nur verschieben und beschneiden statt die Breite zu animieren: das läuft ohne neues Layout und damit flüssig
   if(!matchMedia('(prefers-reduced-motion:reduce)').matches){
     const timing={duration:550,easing:'cubic-bezier(.25,.8,.3,1)'};
-    const d=$('others').offsetWidth-before,dx=stageWas-$('stage').getBoundingClientRect().left;
+    const d=$('others').offsetWidth-before,dx=stageWas-rect($('stage')).left;
     if(grew&&before&&d>0)$('others').animate([{transform:`translateX(${d}px)`,clipPath:`inset(0 ${d}px 0 0 round 16px)`},{transform:'none',clipPath:'inset(0 0 0 0 round 16px)'}],timing);
     if(stageWas&&before&&Math.abs(dx)>1&&!vertical())$('stage').animate([{transform:`translateX(${dx}px)`},{transform:'none'}],timing);
   }
@@ -1210,7 +1228,7 @@ function render(keepMsg){
 
   if(!keep&&!matchMedia('(prefers-reduced-motion:reduce)').matches)for(const c of $('line').querySelectorAll('.card[data-key]:not(.flip)')){
     const from=old.get(c.dataset.key);if(!from)continue;
-    const to=c.getBoundingClientRect(),dx=from.left-to.left,dy=from.top-to.top;
+    const to=rect(c),dx=from.left-to.left,dy=from.top-to.top;
     if(dx||dy)c.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:420,easing:'cubic-bezier(.3,.7,.2,1)'});
   }
   discs();
@@ -1253,7 +1271,7 @@ function render(keepMsg){
     // aufgeklappt bleibt das Feld ganz im Bild
     box.ontoggle=()=>{
       pop.style.marginLeft='';if(!box.open)return;
-      const r=pop.getBoundingClientRect(),shift=Math.max(8-r.left,Math.min(0,innerWidth-8-r.right));
+      const r=rect(pop),shift=Math.max(8-r.left,Math.min(0,innerWidth-8-r.right));
       pop.style.marginLeft=shift+'px';
     };
     $('controls').append(box);placeFix();
