@@ -330,6 +330,25 @@ async function verify(){
   setPlaying(false);say('Tippe auf den runden Knopf, um den Song zu starten.');
 }
 
+// „Weiter“ verpufft manchmal (nach längerer Pause): läuft nichts, den Song an derselben Stelle neu starten
+let pausedAt;
+async function resumed(){
+  const n=++started;
+  const position=async()=>{const s=await player.getCurrentState().catch(()=>null);return s&&!s.paused?s.position:null};
+  const stale=()=>n!=started||!playing||device!=webId;
+  await wait(900);const first=await position();
+  await wait(700);const then=await position();
+  if(stale()||then!=null&&(first==null||then>first))return;
+  const song=sessionStorage.song;if(!song)return verify();
+  try{
+    await api('/play?device_id='+webId,'PUT',{uris:['spotify:track:'+song],position_ms:await pausedAt||0});
+    if(!stale())verify();
+  }catch(e){
+    // die Verbindung ist weg: der normale Weg meldet den Player neu an
+    if(!stale())play(song).catch(x=>{setPlaying(false);say(x.message)});
+  }
+}
+
 // Bildschirm anlassen, solange die Seite selbst spielt, sonst stoppt die Musik
 let lock;
 async function keepAwake(on){
@@ -393,8 +412,17 @@ $('toggle').onclick=()=>{
   say('');
   // Player in der Seite: sofort, ohne Umweg über Spotify
   if(player&&device==webId){
-    if(playing){player.pause();setPlaying(false)}else{player.resume();setPlaying(true);verify()}
+    if(playing){
+      player.pause();setPlaying(false);
+      // Stelle merken, falls das Fortsetzen später nicht greift
+      pausedAt=player.getCurrentState().then(s=>s?.position||0,()=>0);
+    }else{player.resume();setPlaying(true);resumed()}
     return;
+  }
+  // der Player in der Seite hat sich abgemeldet: neu verbinden und den Song wieder starten
+  if(!playing&&player&&device==webDev&&!webId&&!$('target').value&&sessionStorage.song){
+    player.connect();
+    return play(sessionStorage.song).catch(e=>say(e.message));
   }
   // nach dem Neuladen gibt es nichts zum Fortsetzen
   if(!playing&&webId&&!$('target').value&&sessionStorage.song)return play(sessionStorage.song).catch(e=>say(e.message));
