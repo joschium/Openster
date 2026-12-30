@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Openster Mitspielen</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{--bg:#f4efe6;--fg:#1f1d1b;--card:#fff;--line:#cfc6b6;--gold:#d9a54c;--mut:#6d675e;--good:#4f8a57;--bad:#b4473c}
+@media(prefers-color-scheme:dark){:root{--bg:#161412;--fg:#e8e0d2;--card:#24201c;--line:#4a433a;--mut:#a49b8d}}
+body{box-sizing:border-box;margin:0 auto;max-width:460px;padding:calc(14px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom));background:var(--bg);color:var(--fg);font:17px/1.45 -apple-system,system-ui,sans-serif;text-align:center}
+[hidden]{display:none!important}
+h1{margin:14px 0 6px;font-size:24px}h2{margin:22px 0 8px;font-size:15px}
+p{margin:8px 0}
+button,input{font:inherit;box-sizing:border-box;width:100%;border-radius:14px}
+button{margin:5px 0;padding:14px;border:1.5px solid var(--fg);background:transparent;color:inherit;font-weight:600}
+button.main{background:var(--gold);border-color:var(--gold);color:#1f1d1b}
+button:disabled{opacity:.45}
+input{margin:4px 0;padding:12px;border:1px solid var(--line);background:var(--card);color:var(--fg)}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+header span{color:var(--mut);font-weight:400}
+header i{display:inline-block;width:12px;height:12px;margin-left:4px;border-radius:50%;background:var(--gold)}
+.card{display:flex;gap:14px;align-items:center;margin:6px 0;padding:8px 14px;border:2px solid transparent;border-radius:12px;background:var(--card);text-align:left}
+.card b{font-size:22px}.card div{min-width:0;font-size:14px;line-height:1.3}.card i{display:block;color:var(--mut)}
+.card.good{border-color:var(--good)}.card.bad{border-color:var(--bad)}
+#slots button{padding:9px;border-style:dashed;border-color:var(--gold)}
+#einspruch{font-size:22px;padding:20px}
+#net{font-size:13px;color:var(--mut)}
+</style>
+</head>
+<body>
+<section id="enter">
+  <h1>Mitspielen</h1>
+  <p>Gib den Code ein, der auf dem iPad steht.</p>
+  <input id="code" maxlength="5" autocapitalize="characters" autocomplete="off" placeholder="Code">
+  <button class="main" id="connect">Verbinden</button>
+</section>
+<section id="pick" hidden>
+  <h1>Wer bist du?</h1>
+  <div id="seats"></div>
+  <div id="newName"><input id="name" maxlength="20" placeholder="Neuer Name"><button id="join">Dazukommen</button></div>
+</section>
+<section id="play" hidden>
+  <header><div id="me"></div><span id="tokens"></span></header>
+  <h1 id="status"></h1>
+  <button class="main" id="einspruch" hidden>Einspruch!</button>
+  <div id="choose" hidden><p>Wohin gehört die Karte?</p><div id="slots"></div><button id="cancel">Doch nicht</button></div>
+  <form id="guess" hidden autocomplete="off">
+    <h2>Titel &amp; Interpret</h2>
+    <input id="title" maxlength="80" placeholder="Titel" autocorrect="off">
+    <input id="artist" maxlength="80" placeholder="Interpret" autocorrect="off">
+    <input id="year" inputmode="numeric" maxlength="4" placeholder="Jahr (freiwillig)">
+    <button class="main" id="submit">Abschicken</button>
+  </form>
+  <p id="note" role="status"></p>
+  <div id="result"></div>
+  <h2 id="lineHead">Deine Zeitleiste</h2>
+  <div id="line"></div>
+  <button id="leave" style="margin-top:24px;border:0;font-weight:400;font-size:13px;color:var(--mut)">Name wechseln</button>
+</section>
+<p id="net" role="status"></p>
+<script src="netz-config.js"></script>
+<script src="netz.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+const net=t=>$('net').textContent=t||'';
+let room=(new URLSearchParams(location.search).get('r')||localStorage.joined||'').toUpperCase(),uid,state,stream,switching=false;
+let round,sentGuess=null,asked=0,lock;
+
+async function send(action){
+  try{await Netz.post(`rooms/${room}/act/${uid}`,action);net('')}
+  catch(e){net('Nicht angekommen. Versuch es nochmal.');throw e}
+}
+async function connect(){
+  if(!Netz.cfg())return net('Das Spiel mit Handys ist noch nicht eingerichtet.');
+  if(!/^[A-Z0-9]{5}$/.test(room))return show();
+  net('Verbinde …');
+  try{
+    uid=(await Netz.signIn()).uid;
+    if(!await Netz.get(`rooms/${room}/host`)){room='';show();return net('Diesen Code gibt es nicht.')}
+    localStorage.joined=room;
+    stream?.close();
+    stream=Netz.listen(`rooms/${room}/state`,raw=>{
+      try{state=JSON.parse(raw||'null')}catch(e){state=null}
+      net(state?'':'Warte auf das iPad …');render();
+    },()=>net('Verbindung unterbrochen, neuer Versuch …'));
+  }catch(e){net(e.message)}
+}
+const card=(c,cls)=>{
+  const box=el('div','card '+(cls||'')),text=el('div',null,c.artist);
+  text.append(el('i',null,c.title));box.append(el('b',null,c.year),text);return box;
+};
+function show(){
+  const k=state?.seats?.[uid];
+  $('enter').hidden=!!state;
+  $('pick').hidden=!state||k!=null&&!switching;
+  $('play').hidden=!state||k==null||switching;
+  return k;
+}
+function render(){
+  const k=show();
+  if(!state)return;
+  if(!$('pick').hidden){
+    const taken=new Set(Object.values(state.seats||{}));
+    $('seats').replaceChildren(...state.players.map((p,i)=>{
+      const b=el('button',null,p.name+(taken.has(i)&&i!==k?' (schon verbunden)':''));
+      b.onclick=()=>{switching=false;send({type:'join',name:p.name}).then(render,()=>{});render()};
+      return b;
+    }));
+    $('newName').hidden=state.phase!='lobby';
+    return;
+  }
+  if($('play').hidden)return;
+  const me=state.players[k];
+  $('me').textContent=me.name;
+  $('tokens').replaceChildren(...me.tokens==null?[]:[`${me.cards.length}/10 Karten `,...Array.from({length:Math.min(me.tokens,6)},()=>el('i'))]);
+  const lobby=state.phase=='lobby',guessing=state.phase=='guess',turn=state.players[state.turn],mine=!lobby&&state.turn==k;
+  if(state.round!==round){round=state.round;sentGuess=null;asked=0;$('guess').reset()}
+  const r=state.result;
+  $('status').textContent=lobby?'Gleich geht’s los …':r?(r.right?mine?'Du lagst richtig':`${turn.name} lag richtig`:r.thief!=null?r.thief==k?'Du bekommst die Karte':`${state.players[r.thief].name} bekommt die Karte`:'Die Karte lag falsch'):
+    state.phase=='won'?'Spiel vorbei':mine?'Du bist dran':`${turn.name} ist dran`;
+
+  // Einspruch: nur gegen eine gelegte Karte der anderen, mit Token und freier Stelle
+  const bet=guessing&&(state.bets||[]).some(b=>b.p==k),picking=guessing&&state.picking===k;
+  const free=guessing?turn.cards.length-(state.bets||[]).length:0;
+  $('einspruch').hidden=!guessing||mine||!state.slot||picking||bet||me.tokens<1||free<1;
+  $('einspruch').disabled=state.picking!=null;
+  $('einspruch').textContent=state.picking!=null&&!picking?`${state.players[state.picking].name} war schneller …`:'Einspruch!';
+  $('choose').hidden=!picking;
+  if(picking){
+    const list=[];
+    for(let i=0;i<=turn.cards.length;i++){
+      const b=el('button',null,i==0?`vor ${turn.cards[0].year}`:i==turn.cards.length?`nach ${turn.cards[i-1].year}`:`${turn.cards[i-1].year} – ${turn.cards[i].year}`);
+      const other=(state.bets||[]).find(x=>x.slot==i);
+      if(i==state.at){b.textContent+=` (dort liegt ${turn.name})`;b.disabled=true}
+      else if(other){b.textContent+=` (${state.players[other.p].name})`;b.disabled=true}
+      b.onclick=()=>send({type:'slot',round,slot:i}).catch(()=>{});
+      list.push(b);
+    }
+    $('slots').replaceChildren(...list);
+  }
+
+  const answered=(state.answered||[]).includes(k);
+  $('guess').hidden=!guessing||answered||sentGuess===round;
+  $('note').textContent=guessing&&(answered||sentGuess===round)?'Abgeschickt. Die Lösung kommt beim Umdrehen.':bet?'Dein Einspruch liegt.':'';
+
+  if(r){
+    const own=(r.guesses||[]).find(g=>g.k==k),lines=[card(r.song,r.right||r.thief==k?'good':'bad')];
+    if(own)lines.push(el('p',null,`Titel ${own.titleOk?'✓':'✗'}   Interpret ${own.artistOk?'✓':'✗'}${own.year?`   Jahr ${own.yearOk?'✓':'✗'}`:''}`));
+    if(r.bonus!=null)lines.push(el('p',null,r.bonus==k?'Du bekommst einen Token.':`${state.players[r.bonus].name} bekommt einen Token.`));
+    if(r.winner!=null)lines.push(el('h1',null,r.winner==k?'Du gewinnst!':`${state.players[r.winner].name} gewinnt`));
+    $('result').replaceChildren(...lines);
+  }else $('result').replaceChildren();
+  $('lineHead').hidden=lobby;
+  $('line').replaceChildren(...(me.cards||[]).map(c=>card(c)));
+}
+$('connect').onclick=()=>{room=$('code').value.trim().toUpperCase();connect()};
+$('code').onkeydown=e=>{if(e.key=='Enter')$('connect').click()};
+$('join').onclick=()=>{const name=$('name').value.trim();if(!name)return;switching=false;send({type:'join',name}).catch(()=>{})};
+$('einspruch').onclick=()=>send({type:'bet',round}).catch(()=>{});
+$('cancel').onclick=()=>send({type:'cancel',round}).catch(()=>{});
+$('leave').onclick=()=>{switching=true;render()};
+$('guess').onsubmit=e=>{
+  e.preventDefault();
+  const title=$('title').value.trim(),artist=$('artist').value.trim(),year=$('year').value.trim();
+  if(!title&&!artist&&!year)return;
+  document.activeElement.blur();
+  sentGuess=round;render();
+  send({type:'guess',round,title,artist,year}).catch(()=>{sentGuess=null;render()});
+};
+// Bildschirm anlassen, solange man mitspielt
+document.addEventListener('pointerdown',async()=>{try{if(!lock){lock=await navigator.wakeLock?.request('screen');lock?.addEventListener('release',()=>lock=null)}}catch(e){}});
+$('code').value=room;
+connect();
+</script>
+</body>
+</html>

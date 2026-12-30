@@ -1,0 +1,192 @@
+// Spiel mit Handys: das iPad bleibt der Chef. Die Handys zeigen den Stand und schicken nur Wünsche,
+// die hier nach den Spielregeln geprüft werden. Läuft nach dem Skript in spiel.html und nutzt dessen Funktionen.
+
+// ---------- Antworten prüfen: fast richtig zählt ----------
+const Antwort=(()=>{
+  const letters=s=>s.replace(/[^\p{L}\p{N}]/gu,'');
+  const plain=s=>{
+    const t=String(s).toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/ß/g,'ss');
+    // Artikel und „und“ zählen nicht mit, außer es bliebe nichts übrig
+    return letters(t.replace(/&|\b(and|und)\b/g,' ').replace(/\b(the|die|der|das|a)\b/g,' '))||letters(t);
+  };
+  // mit und ohne Klammerzusatz, ohne „- Remastered“ und Ähnliches
+  const forms=s=>[s,short(s),short(s).replace(/[([][^)\]]*[)\]]/g,' '),String(s).replace(/\s[-–]\s.*$/,'')].map(plain).filter(Boolean);
+  function distance(a,b){
+    let row=[...Array(b.length+1).keys()];
+    for(let i=1;i<=a.length;i++){
+      const next=[i];
+      for(let j=1;j<=b.length;j++)next[j]=Math.min(next[j-1]+1,row[j]+1,row[j-1]+(a[i-1]!=b[j-1]));
+      row=next;
+    }
+    return row[b.length];
+  }
+  // ein Tippfehler je fünf Zeichen ist erlaubt
+  const near=(a,b)=>a==b||distance(a,b)<=Math.floor(Math.max(a.length,b.length)/5);
+  const title=(guess,real)=>forms(guess).some(g=>forms(real).some(r=>near(g,r)));
+  function artist(guess,real){
+    const names=[real,...String(real).split(/,| & | \+ | feat\.? | x /i)];
+    // beim Interpreten reicht auch der Nachname
+    for(const n of names.slice()){const words=n.trim().split(/\s+/);if(words.length>1&&words.at(-1).length>3)names.push(words.at(-1))}
+    const tried=[guess,...String(guess).split(/,| & | \+ | feat\.? /i)];
+    return tried.some(g=>names.some(n=>forms(g).some(a=>forms(n).some(b=>near(a,b)))));
+  }
+  return (g,song)=>{
+    const titleOk=title(g.title,song.title),artistOk=artist(g.artist,song.artist);
+    return {titleOk,artistOk,ok:titleOk&&artistOk,yearOk:+g.year==song.year};
+  };
+})();
+
+(()=>{
+  const code=()=>Array.from({length:5},()=>pickOne('ABCDEFGHJKMNPQRSTUVWXYZ23456789')).join('');
+  let on=localStorage.handys=='1',room=localStorage.room||'',stream,ready=false,sent,timer;
+  const seats=()=>stored('seats','{}');
+  const lobbyNames=()=>[...$('names').children].map((i,n)=>i.value.trim()||'Person '+(n+1));
+  const joinURL=()=>new URL('handy.html?r='+room,location.href).href;
+  const same=(a,b)=>a.trim().toLowerCase()==b.trim().toLowerCase();
+
+  // ---------- Auswahl im Start-Bildschirm ----------
+  const mode=el('div','chips');mode.id='mode';
+  const lobby=el('div');lobby.id='lobby';lobby.hidden=true;
+  lobby.innerHTML='<p><span class="code"></span> <button type="button" class="link">QR-Code zeigen</button></p><p class="who" role="status"></p>';
+  const buttons=['Nur dieses Gerät','Mit Handys'].map((text,i)=>{
+    const b=el('button','',text);b.type='button';b.onclick=()=>{choose(!!i);if(i&&Netz.cfg())overlay.hidden=false};mode.append(b);return b;
+  });
+  $('s1').append(mode,lobby);
+  const roomButton=el('button','link');roomButton.id='roomBtn';roomButton.hidden=true;
+  const overlay=el('div');overlay.id='roomBox';overlay.hidden=true;
+  overlay.innerHTML='<div><div class="qr"></div><p class="code"></p><p>Mit der Kamera scannen, um mitzuspielen.</p><p class="who" role="status"></p><button type="button">Schließen</button></div>';
+  $('game').append(roomButton);document.body.append(overlay);
+  roomButton.onclick=lobby.querySelector('button').onclick=()=>overlay.hidden=false;
+  overlay.onclick=e=>{if(e.target==overlay||e.target.tagName=='BUTTON')overlay.hidden=true};
+
+  let qrLoading;
+  async function drawQR(){
+    if(!room)return;
+    qrLoading||=new Promise((ok,fail)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';s.onload=ok;s.onerror=fail;document.head.append(s)});
+    for(const e of document.querySelectorAll('#lobby .code,#roomBox .code'))e.textContent='Code '+room;
+    roomButton.textContent='Code '+room;
+    try{await qrLoading}catch(e){qrLoading=null;return}
+    for(const box of document.querySelectorAll('#roomBox .qr')){
+      if(box.dataset.room==room)continue;
+      box.dataset.room=room;box.textContent='';
+      new QRCode(box,{text:joinURL(),width:400,height:400,correctLevel:QRCode.CorrectLevel.M});
+    }
+  }
+  function show(){
+    buttons.forEach((b,i)=>b.setAttribute('aria-pressed',!!i==on));
+    lobby.hidden=!on;roomButton.hidden=!on||!ready;
+    if(!on)overlay.hidden=true;
+    const names=Object.values(seats());
+    lobby.querySelector('p').hidden=!ready;
+    overlay.querySelector('.who').textContent=names.length?'Dabei: '+names.join(', '):'';
+    lobby.querySelector('.who').textContent=!Netz.cfg()?'Noch nicht eingerichtet: Es fehlt der Zugang zur Datenbank.':
+      !ready?'Verbinde …':names.length?'Dabei: '+names.join(', '):'Noch kein Handy verbunden.';
+  }
+  function choose(value){
+    on=value;localStorage.handys=value?'1':'';
+    if(on)open();else{stream?.close();stream=null;ready=false}
+    show();
+  }
+
+  async function open(){
+    show();
+    if(!Netz.cfg()||stream)return;
+    try{
+      const me=await Netz.signIn();
+      room||=code();
+      // gehört der Code schon jemandem, wird ein neuer gewürfelt
+      await Netz.put(`rooms/${room}/host`,me.uid).catch(e=>{
+        if(e.status!=401)throw e;
+        room=code();return Netz.put(`rooms/${room}/host`,me.uid);
+      });
+      if(room!=localStorage.room){localStorage.room=room;localStorage.seats='{}'}
+      if(!on||stream)return;
+      stream=Netz.listen(`rooms/${room}/act`,handle);
+      ready=true;sent=null;show();drawQR();netSync();
+    }catch(e){say(e.message);lobby.querySelector('.who').textContent=e.message;setTimeout(()=>{if(on&&!ready)open()},5000)}
+  }
+
+  // ---------- Stand an die Handys ----------
+  // der laufende Song geht erst nach dem Umdrehen hinaus, damit niemand spicken kann
+  function snapshot(){
+    const names=G?G.players.map(p=>p.name):lobbyNames(),mine={};
+    for(const [uid,name] of Object.entries(seats())){const k=names.findIndex(n=>same(n,name));if(k>=0)mine[uid]=k}
+    if(!G)return {phase:'lobby',seats:mine,players:names.map(name=>({name}))};
+    const card=c=>({year:c.year,artist:c.artist,title:short(c.title)});
+    const open=G.phase=='shown'||G.phase=='won';
+    return {phase:G.phase,seats:mine,round:G.round||0,turn:G.turn,slot:G.slot!=null,at:G.slot,bets:G.bets||[],picking:G.picking,
+      players:G.players.map(p=>({name:p.name,tokens:p.tokens,cards:p.cards.map(card)})),
+      answered:(G.guesses||[]).map(g=>g.k),
+      ...open&&G.song?{result:{song:card(G.song),right:G.right,thief:G.thief,bonus:G.bonus??null,winner:G.winner,
+        guesses:(G.guesses||[]).map(g=>({k:g.k,year:g.year,...Antwort(g,G.song)}))}}:{}};
+  }
+  async function send(){
+    if(!on||!ready)return;
+    const next=JSON.stringify(snapshot());
+    if(next==sent)return;
+    sent=next;
+    try{await Netz.put(`rooms/${room}/state`,next)}
+    catch(e){sent=null;say('Die Handys sind gerade nicht erreichbar.');clearTimeout(timer);timer=setTimeout(send,3000)}
+  }
+  window.netSync=()=>{if(on&&ready){clearTimeout(timer);timer=setTimeout(send,120)}};
+
+  // ---------- Wünsche der Handys ----------
+  const done=new Set();
+  function handle(tree){
+    const list=Object.entries(tree||{}).flatMap(([uid,all])=>Object.entries(all||{}).map(([id,a])=>({uid,id,a})));
+    // die Schlüssel sind nach Eingangszeit sortiert: wer zuerst tippt, kommt zuerst dran
+    list.sort((x,y)=>x.id<y.id?-1:1);
+    for(const {uid,id,a} of list){
+      if(done.has(id))continue;
+      done.add(id);
+      try{act(uid,a||{})}catch(e){console.error(e)}
+      Netz.del(`rooms/${room}/act/${uid}/${id}`).catch(()=>{});
+    }
+  }
+  const text=x=>String(x??'').slice(0,80).trim();
+  function join(uid,name){
+    name=text(name).slice(0,20);if(!name)return;
+    const names=G?G.players.map(p=>p.name):lobbyNames();
+    let k=names.findIndex(n=>same(n,name));
+    if(k<0){
+      if(G)return; // im laufenden Spiel nur vorhandene Namen
+      const free=[...$('names').children].find(i=>!i.value.trim());
+      if(free)free.value=name;else if($('names').children.length<8)addName(name);else return;
+    }
+    const all=seats();
+    for(const [other,n] of Object.entries(all))if(same(n,name))delete all[other];
+    all[uid]=k<0?name:names[k];
+    localStorage.seats=JSON.stringify(all);
+    show();
+  }
+  function act(uid,a){
+    if(a.type=='join'){join(uid,a.name);return netSync()}
+    if(!G)return;
+    const name=seats()[uid],k=G.players.findIndex(p=>name&&same(p.name,name));
+    if(k<0||a.round!=(G.round||0)||G.phase!='guess')return;
+    if(a.type=='guess'){
+      G.guesses||=[];
+      if(!G.guesses.some(g=>g.k==k))G.guesses.push({k,title:text(a.title),artist:text(a.artist),year:+a.year||null});
+      save();
+    }
+    if(a.type=='bet'&&k!=G.turn&&G.slot!=null&&G.picking==null&&!G.bets.some(b=>b.p==k))challenge(k);
+    if(a.type=='cancel'&&G.picking==k){G.picking=null;save();render()}
+    if(a.type=='slot'&&G.picking==k&&Number.isInteger(a.slot)&&a.slot>=0&&a.slot<=G.players[G.turn].cards.length)placeBet(a.slot);
+    netSync();
+  }
+
+  // beim Umdrehen: den Token bekommt, wer dran war, sonst die schnellste andere Person mit richtiger Antwort
+  window.netScore=()=>{
+    const list=(G.guesses||[]).map(g=>({...g,...Antwort(g,G.song)}));
+    if(G.phase=='shown'&&G.bonus==null){
+      const w=list.find(g=>g.k==G.turn&&g.ok)||list.find(g=>g.ok);
+      if(w){G.bonus=w.k;G.players[w.k].tokens++}
+    }
+    return list.map(g=>`${G.players[g.k].name}: Titel ${g.titleOk?'✓':'✗'} Interpret ${g.artistOk?'✓':'✗'}${g.year?' Jahr '+(g.yearOk?'✓':'✗'):''}`).join(' · ');
+  };
+
+  $('names').addEventListener('input',()=>netSync());
+  for(const id of ['more','less'])$(id).addEventListener('click',()=>netSync());
+  show();
+  if(on)open();
+})();
