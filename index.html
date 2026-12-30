@@ -165,6 +165,7 @@ async function token(params){
 async function api(path,method='GET',body){
   if(Date.now()>+localStorage.until)await token({grant_type:'refresh_token',refresh_token:localStorage.refresh});
   const r=await fetch('https://api.spotify.com/v1/me/player'+path,{method,headers:{Authorization:'Bearer '+localStorage.access},body:body&&JSON.stringify(body)});
+  if(r.status==429)throw await spotifyBremse(r);
   if(!r.ok)throw Error(r.status==403?'Spotify hat abgelehnt. Premium und User Management prüfen.':r.status==404?'Kein Gerät gefunden. Öffne Spotify kurz und komm zurück.':'Spotify-Fehler '+r.status);
   return method=='GET'&&r.status!=204?r.json():null;
 }

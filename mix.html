@@ -264,7 +264,12 @@ async function connect(){
 async function api(path,body){
   for(let tries=0;tries<5;tries++){
     const r=await fetch('https://api.spotify.com/v1/'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+access,...body&&{'Content-Type':'application/json'}},body:body&&JSON.stringify(body)});
-    if(r.status==429){await sleep((+r.headers.get('Retry-After')||5)*1000);continue}
+    if(r.status==429){
+      // kurze Pausen abwarten, bei längeren lieber Bescheid geben
+      const slow=await spotifyBremse(r);
+      if(slow.quota||slow.wait>60)throw slow;
+      await sleep((slow.wait||5)*1000);continue;
+    }
     if(!r.ok)throw Error('Spotify-Fehler '+r.status);
     return r.json();
   }

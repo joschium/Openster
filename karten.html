@@ -161,6 +161,7 @@ function el(parent,tag,cls,text){
 
 async function get(path){
   const r=await fetch('https://api.spotify.com/v1/'+path,{headers:{Authorization:'Bearer '+access}});
+  if(r.status==429)throw await spotifyBremse(r);
   if(!r.ok)throw Error('Daten konnten nicht geladen werden (Spotify-Fehler '+r.status+').');
   return r.json();
 }
@@ -366,6 +367,7 @@ async function build(id,isAlbum){
   for(let offset=0;!isAlbum;offset+=50){
     const r=await fetch(`https://api.spotify.com/v1/playlists/${id}/items?limit=50&offset=${offset}`,{headers:{Authorization:'Bearer '+access}});
     if(r.status==403||r.status==404)throw Error(OWN);
+    if(r.status==429)throw await spotifyBremse(r);
     if(!r.ok)throw Error('Spotify-Fehler '+r.status);
     const d=await r.json();
     if(!d.items)throw Error(OWN);

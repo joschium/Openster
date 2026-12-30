@@ -923,7 +923,7 @@ async function token(){
 async function api(path,method='GET',body){
   await token();
   const r=await fetch('https://api.spotify.com/v1/'+path,{method,headers:{Authorization:'Bearer '+localStorage.access},body:body&&JSON.stringify(body)});
-  if(r.status==429)throw Object.assign(Error('Spotify bremst gerade. Versuch es später nochmal.'),{status:429});
+  if(r.status==429)throw await spotifyBremse(r);
   if(!r.ok)throw Object.assign(Error('Spotify-Fehler '+r.status),{status:r.status});
   return method=='GET'&&r.status!=204?r.json():null;
 }

@@ -32,3 +32,15 @@ for(const list of document.querySelectorAll('#lists,#sets,#list')){
   new ResizeObserver(check).observe(list);
   new MutationObserver(check).observe(list,{childList:true,subtree:true});
 }
+
+// Spotify sagt bei 429, ob nur kurz gebremst wird oder das Kontingent aufgebraucht ist, und manchmal auch, wie lange
+async function spotifyBremse(r){
+  const quota=/QUOTA_EXCEEDED/.test(await r.text().catch(()=>''));
+  const wait=+r.headers.get('Retry-After')||0;
+  const until=new Date(Date.now()+wait*1000);
+  const when=!wait?'':' Weiter geht es '+(until.toDateString()==new Date().toDateString()?'':until.toLocaleDateString('de-DE',{weekday:'long'})+' ')+
+    'ab etwa '+until.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr.';
+  const text=quota?'Spotify-Kontingent aufgebraucht.'+(when||' Das kann ein paar Stunden dauern.')
+    :'Spotify bremst kurz wegen zu vieler Anfragen.'+(when||' Versuch es in ein paar Minuten nochmal.');
+  return Object.assign(Error(text),{status:429,quota,wait});
+}
