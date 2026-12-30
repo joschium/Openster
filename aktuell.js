@@ -26,7 +26,7 @@ if(navigator.standalone||matchMedia('(display-mode: standalone)').matches){
 })();
 
 // Listen, die in sich scrollen, zeigen das: sie laufen am Rand weich aus, unten steht ein kleiner Pfeil
-for(const list of document.querySelectorAll('#lists,#sets')){
+for(const list of document.querySelectorAll('#lists,#sets,#list')){
   const hint=document.createElement('div');hint.className='scrollhint';hint.setAttribute('aria-hidden','true');list.after(hint);
   const check=()=>{
     const below=list.clientHeight>0&&list.scrollTop+list.clientHeight<list.scrollHeight-3;

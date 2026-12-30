@@ -85,3 +85,12 @@ html body.p-karten #ui #sets .row .del.x,html body.p-mix #list li button{display
 html body.p-karten #ui #sets .row .del{text-align:center}
 .p-karten #sets .del.x::after,.p-mix #list li button::after{content:'';width:12px;height:12px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 2l8 8M10 2l-8 8' stroke='black' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 2l8 8M10 2l-8 8' stroke='black' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}
 html body.p-karten #ui #sets{padding:2px 5px 4px 0}
+
+/* der fertige Mix: ein eigenes Feld, das in sich scrollt, die Songs mittig */
+.p-mix #mixbox{margin:12px 0;padding:6px 0 10px;border-radius:18px;background:var(--fl);box-shadow:var(--sh)}
+.p-mix #mixbox:not(:has(li)){display:none}
+.p-mix #list{max-height:52vh;overflow:auto;-webkit-overflow-scrolling:touch;margin:0;padding:0 12px;list-style:none;text-align:center}
+.p-mix #list li{position:relative;margin:0;padding:9px 42px;line-height:1.3;border-bottom:1px solid rgba(140,122,92,.2);overflow-wrap:anywhere}
+.p-mix #list li:last-child{border-bottom:0}
+.p-mix #list li small{display:block}
+html body.p-mix #list li button{position:absolute;right:0;top:50%;transform:translateY(-50%);background:transparent;box-shadow:none}

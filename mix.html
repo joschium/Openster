@@ -53,7 +53,7 @@ a.zurueck+h1{margin-top:28px}
 <h2>Anzahl der Songs</h2><div class="chips" id="num"></div>
 <button class="main" id="go">Mix zusammenstellen</button>
 <div id="msg" role="status"></div>
-<ol id="list"></ol>
+<div id="mixbox"><ol id="list"></ol></div>
 <div id="save" hidden>
 <input id="name" aria-label="Name der Playlist">
 <button class="main" id="create">Playlist in Spotify anlegen</button>
@@ -220,6 +220,8 @@ $('go').onclick=()=>{
   add(false,want);
   if(share)add(true,want); // reicht die Liste nicht, aus den Playlists auffüllen
   shuffle(mix);show();
+  // die neue Liste in die Bildmitte holen
+  $('list').scrollTop=0;$('mixbox').scrollIntoView({block:'center',behavior:'smooth'});
   $('msg').textContent=mix.length<want?`Nur ${mix.length} passende Songs. Wähle mehr Jahrzehnte oder Genres.`:`${mix.length} Songs. Mit × ersetzt du einen Song.`;
   $('done').textContent='';$('go').textContent='Neu mischen';
   $('name').value=title();
