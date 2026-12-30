@@ -1708,7 +1708,8 @@ function place(i,from){
 const vertical=()=>getComputedStyle($('line')).flexDirection=='column';
 const after=(card,event)=>{const r=rect(card),e=point(event);return vertical()?e.clientY>r.top+r.height/2:e.clientX>r.left+r.width/2};
 // Fragezeichen oder Stapel antippen: Song starten (oder anhalten). Die ziehbare Karte regelt das selbst
-$('stage').onclick=e=>{if(!e.target.closest('.drag'))$('toggle')?.click()};
+// nach dem Aufdecken führt das Antippen des Fragezeichens weiter, wie der Knopf „… ist dran“
+$('stage').onclick=e=>{if(!e.target.closest('.drag'))($('toggle')||G?.phase=='shown'&&document.querySelector('#after button.main'))?.click?.()};
 // schwebt die Karte über der Zeitleiste, rücken die Nachbarn zur Seite und zeigen, wo sie landen würde
 function makeRoom(c,event){
   const line=$('line');
