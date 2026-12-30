@@ -958,7 +958,7 @@ $('dev2').onchange=async()=>{
   render(true);
 };
 syncSpeaker();
-setInterval(()=>{if(!$('game').hidden&&!document.hidden&&localStorage.refresh)loadDevices()},15000);
+// nicht laufend nachfragen (Spotify zählt jede Anfrage): die Liste wird neu geholt, wenn man das Menü öffnet
 $('open').onclick=()=>location.href='spotify:';
 
 let playing=false,device='',waiting=false;
@@ -2472,7 +2472,7 @@ addEventListener('DOMContentLoaded',()=>{
     facing=null;if(G){faceTurn();refit()}
     show(false);
   };
-  btn.onclick=()=>{label();show(menu.hidden)};
+  btn.onclick=()=>{label();show(menu.hidden);if(!menu.hidden&&localStorage.refresh)loadDevices()};
   document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target)&&e.target!=btn)show(false)},true);
   menu.addEventListener('click',e=>{if(e.target.closest('#quit,#roomBtn'))show(false)});
 });

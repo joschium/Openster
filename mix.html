@@ -279,6 +279,9 @@ async function api(path,body){
 // passende Originalversion suchen
 const BAD=/\b(live|remix|karaoke|instrumental|acoustic|akustik|sped up|tribute|cover)\b/i;
 async function find(s){
+  // schon einmal gefundene Songs nicht nochmal suchen: Spotify zählt jede Anfrage
+  const known=JSON.parse(localStorage.uris||'{}');
+  if(known[key(s)])return known[key(s)];
   const q=x=>x.replace(/["?:]/g,' ').trim(),artist=norm(s.artist.split(/ & | \+ /)[0]),title=norm(s.title);
   for(const query of [`track:${q(s.title)} artist:${q(s.artist)}`,`${q(s.artist)} ${q(s.title)}`]){
     const d=await api('search?type=track&limit=10&q='+encodeURIComponent(query));
@@ -287,7 +290,10 @@ async function find(s){
       (norm(t.name).startsWith(title)||title.startsWith(norm(t.name)))&&
       !BAD.test(t.name.toLowerCase().replace(s.title.toLowerCase(),'')));
     const hit=hits.find(t=>norm(t.name)==title)||hits[0];
-    if(hit)return hit.uri;
+    if(hit){
+      try{localStorage.uris=JSON.stringify({...known,[key(s)]:hit.uri})}catch(e){}
+      return hit.uri;
+    }
   }
 }
 
@@ -300,9 +306,10 @@ $('create').onclick=async()=>{
     const uris=[],found=[],missing=[];
     for(const [i,s] of songs.entries()){
       $('done').textContent=`Suche auf Spotify … ${i+1} von ${songs.length}`;
-      const uri=s.uri||await find(s);
+      const known=s.uri||JSON.parse(localStorage.uris||'{}')[key(s)];
+      const uri=known||await find(s);
       if(uri){uris.push(uri);found.push(s)}else missing.push(`${s.artist} – ${s.title}`);
-      await sleep(150);
+      if(!known)await sleep(150);
     }
     if(!uris.length)throw Error('Kein Song gefunden.');
     const list=await api('me/playlists',{name:$('name').value.trim()||title(),public:false});
