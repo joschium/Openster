@@ -45,9 +45,7 @@ body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
   <h1>Mitspielen</h1>
   <button id="scan">QR-Code scannen</button>
   <div id="reader"></div>
-  <p>oder gib den Code ein, der auf dem iPad steht.</p>
-  <input id="code" maxlength="5" autocapitalize="characters" autocomplete="off" placeholder="Code">
-  <button class="main" id="connect">Verbinden</button>
+  <p>Scanne den Code auf dem iPad.</p>
 </section>
 <section id="pick" hidden>
   <h1>Wer bist du?</h1>
@@ -184,12 +182,10 @@ $('scan').onclick=async()=>{
       const found=text.match(/handy\.html\?r=([A-Z0-9]{5})\b/i);
       if(!found)return net('Das ist kein Code zum Mitspielen.');
       if(!scanner)return;
-      await scanDone();room=found[1].toUpperCase();$('code').value=room;connect();
+      await scanDone();room=found[1].toUpperCase();connect();
     });
   }catch(e){scanner=null;$('scan').textContent='QR-Code scannen';net('Kamera nicht verfügbar. Bitte Zugriff erlauben.')}
 };
-$('connect').onclick=()=>{room=$('code').value.trim().toUpperCase();connect()};
-$('code').onkeydown=e=>{if(e.key=='Enter')$('connect').click()};
 $('join').onclick=()=>{const name=$('name').value.trim();if(!name)return;switching=false;send({type:'join',name}).catch(()=>{})};
 $('einspruch').onclick=()=>send({type:'bet',round}).catch(()=>{});
 $('cancel').onclick=()=>send({type:'cancel',round}).catch(()=>{});
@@ -204,7 +200,6 @@ $('guess').onsubmit=e=>{
 };
 // Bildschirm anlassen, solange man mitspielt
 document.addEventListener('pointerdown',async()=>{try{if(!lock){lock=await navigator.wakeLock?.request('screen');lock?.addEventListener('release',()=>lock=null)}}catch(e){}});
-$('code').value=room;
 connect();
 </script>
 </body>

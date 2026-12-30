@@ -47,14 +47,14 @@ const Antwort=(()=>{
   // ---------- Auswahl im Start-Bildschirm ----------
   const mode=el('div','chips');mode.id='mode';
   const lobby=el('div');lobby.id='lobby';lobby.hidden=true;
-  lobby.innerHTML='<button type="button" class="qr" aria-label="QR-Code größer zeigen"></button><p class="code"></p><p class="who" role="status"></p>';
+  lobby.innerHTML='<button type="button" class="qr" aria-label="QR-Code größer zeigen"></button><p class="who" role="status"></p>';
   const buttons=['Nur dieses Gerät','Mit Handys'].map((text,i)=>{
     const b=el('button','',text);b.type='button';b.onclick=()=>choose(!!i);mode.append(b);return b;
   });
   $('s1').append(mode);$('setup').append(lobby);
-  const roomButton=el('button','link');roomButton.id='roomBtn';roomButton.hidden=true;
+  const roomButton=el('button','link','QR-Code');roomButton.id='roomBtn';roomButton.hidden=true;
   const overlay=el('div');overlay.id='roomBox';overlay.hidden=true;
-  overlay.innerHTML='<div><div class="qr"></div><p class="code"></p><p>Mit Openster oder der Handykamera scannen.</p><p class="who" role="status"></p><button type="button">Schließen</button></div>';
+  overlay.innerHTML='<div><div class="qr"></div><p>Mit Openster oder der Handykamera scannen.</p><p class="who" role="status"></p><button type="button">Schließen</button></div>';
   $('game').append(roomButton);document.body.append(overlay);
   roomButton.onclick=lobby.querySelector('button').onclick=()=>overlay.hidden=false;
   overlay.onclick=e=>{if(e.target==overlay||e.target.tagName=='BUTTON')overlay.hidden=true};
@@ -75,8 +75,6 @@ const Antwort=(()=>{
   async function drawQR(){
     if(!room)return;
     qrLoading||=new Promise((ok,fail)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';s.onload=ok;s.onerror=fail;document.head.append(s)});
-    for(const e of document.querySelectorAll('#lobby .code,#roomBox .code'))e.textContent='Code '+room;
-    roomButton.textContent='Code '+room;
     try{await qrLoading}catch(e){qrLoading=null;return}
     for(const box of document.querySelectorAll('#lobby .qr,#roomBox .qr')){
       if(box.dataset.room==room)continue;
@@ -88,7 +86,7 @@ const Antwort=(()=>{
     lobby.hidden=!on;$('setup').classList.toggle('phones',on);roomButton.hidden=!on||!ready;
     if(!on)overlay.hidden=true;
     const names=Object.values(seats());
-    for(const e of lobby.querySelectorAll('.qr,.code'))e.hidden=!ready;
+    lobby.querySelector('.qr').hidden=!ready;
     overlay.querySelector('.who').textContent=names.length?'Dabei: '+names.join(', '):'';
     lobby.querySelector('.who').textContent=!Netz.cfg()?'Noch nicht eingerichtet: Es fehlt der Zugang zur Datenbank.':
       !ready?'Verbinde …':names.length?'Dabei: '+names.join(', '):'Mit Openster oder der Handykamera scannen.';
