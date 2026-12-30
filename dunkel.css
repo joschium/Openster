@@ -70,13 +70,12 @@ body.p-index{--bg:#161412;--fg:#d6cfc3;--hot:#c79a50}
 .p-spiel #strict::after,.p-spiel #autoturn::after{border-color:var(--d-ink)}
 .p-spiel #game .ask{background:var(--d-gold);color:var(--d-ink)}
 .p-spiel #fix summary{background:var(--d-card);border-color:var(--d-edge);color:var(--d-mut)}
-.p-spiel #names::before{background:linear-gradient(rgba(86,68,44,.55),rgba(74,58,37,.55)),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='420'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .11' numOctaves='3' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .28 0 0 0 0 .11 0 0 0 1.9 -.7'/%3E%3C/filter%3E%3Crect width='600' height='420' filter='url(%23f)'/%3E%3C/svg%3E") center/cover,linear-gradient(165deg,#6a5436,#56432b 55%,#483823);box-shadow:inset 0 1px 0 rgba(255,235,200,.18),0 7px 0 #33281a,0 26px 34px -18px #000}
 .p-spiel #names input{background:var(--d-card);box-shadow:0 0 0 1px var(--d-edge),0 7px 16px -5px #000}
 .p-spiel #s2 .chips>[aria-pressed=true]{background:var(--d-on)!important}
 .p-spiel #strict,.p-spiel #autoturn{border-color:var(--d-edge)}
 .p-spiel #strict:checked,.p-spiel #autoturn:checked{background:var(--d-gold);border-color:var(--d-gold)}
 .p-spiel #strict::after,.p-spiel #autoturn::after{border-color:var(--d-ink)}
-.p-spiel #names::after{border-color:#0c0b0a;filter:brightness(.88)}
+.p-spiel #names::after{filter:brightness(.9);box-shadow:0 30px 38px -20px #000}
 .p-spiel #mode{background:rgba(255,255,255,.08)}
 :root{--fl:var(--d-card);--sh:0 0 0 1px var(--d-edge),0 6px 14px -8px #000;--sh2:0 12px 22px -10px #000}
 .p-spiel #more,.p-spiel #less{border-color:transparent}
