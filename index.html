@@ -103,7 +103,7 @@ input{border:1px solid #cfc6b6;background:#fff;color:#1f1d1b;border-radius:12px}
 /* Beim Drehen rücken die Knöpfe in mehreren Schritten an ihren Platz (iOS meldet Höhe und Ränder verzögert):
    solange sind sie ausgeblendet. Die Platte bleibt sichtbar */
 body.turning :is(#cardsLink,#gameLink,#msg,#setup,#dev,#open,#toggle,#speaker,#relogin,#pairLink,#theme){opacity:0!important;pointer-events:none}
-body.turned :is(#cardsLink,#gameLink,#msg,#setup,#dev,#open,#toggle,#speaker,#relogin,#pairLink,#theme){animation:appear .3s ease-out}
+body.turned :is(#cardsLink,#gameLink,#msg,#setup,#dev,#open,#toggle,#speaker,#relogin,#pairLink,#theme){animation:appear .15s ease-out}
 @keyframes appear{from{opacity:0}}
 #relogin{display:block;margin-top:10px;font-size:13px;color:var(--fg);opacity:.6}
 </style>
@@ -449,7 +449,7 @@ function turning(){
   settle=setTimeout(()=>{
     upright=innerHeight>=innerWidth;
     document.body.classList.replace('turning','turned');
-  },450);
+  },180);
 }
 // „orientationchange“ kommt schon vor dem Umbau, „resize“ für alle Geräte, die es nicht melden
 addEventListener('orientationchange',turning);
