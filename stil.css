@@ -78,3 +78,10 @@ html body .mehr-oben.mehr-unten{-webkit-mask-image:linear-gradient(transparent,#
 .scrollhint.an::after{content:'';position:absolute;left:50%;top:-10px;width:8px;height:8px;border:solid #9a8f7c;border-width:0 2px 2px 0;transform:translateX(-50%) rotate(45deg)}
 /* das QR-Fenster ist auch im Dunkelmodus hell: sein Knopf braucht eigene Farben */
 html #roomBox button{border:0;border-radius:99px;padding:12px 26px;background:#1f1d1b;color:#f4efe6;box-shadow:var(--sh2)}
+
+/* Plus und Kreuz werden gezeichnet statt geschrieben: Schriftzeichen sitzen in runden Knöpfen nie genau mittig */
+html body #mixlink::before,html body #setup #s2 .chips>#mixlink::before{content:'';background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 3v14M3 10h14' stroke='%231f1d1b' stroke-width='2.8' stroke-linecap='round'/%3E%3C/svg%3E") center/50% no-repeat #d9a54c}
+html body.p-karten #ui #sets .row .del.x,html body.p-mix #list li button{display:inline-flex;align-items:center;justify-content:center;width:34px;min-width:34px;height:34px;padding:0;border-radius:50%;font-size:0;vertical-align:middle}
+html body.p-karten #ui #sets .row .del{text-align:center}
+.p-karten #sets .del.x::after,.p-mix #list li button::after{content:'';width:12px;height:12px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 2l8 8M10 2l-8 8' stroke='black' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 2l8 8M10 2l-8 8' stroke='black' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}
+html body.p-karten #ui #sets{padding:2px 5px 4px 0}
