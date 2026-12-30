@@ -24,3 +24,16 @@ if(navigator.standalone||matchMedia('(display-mode: standalone)').matches){
     location.reload();
   }catch(e){}
 })();
+
+// Listen, die in sich scrollen, zeigen das: sie laufen am Rand weich aus, unten steht ein kleiner Pfeil
+for(const list of document.querySelectorAll('#lists,#sets')){
+  const hint=document.createElement('div');hint.className='scrollhint';hint.setAttribute('aria-hidden','true');list.after(hint);
+  const check=()=>{
+    const below=list.clientHeight>0&&list.scrollTop+list.clientHeight<list.scrollHeight-3;
+    list.classList.toggle('mehr-unten',below);hint.classList.toggle('an',below);
+    list.classList.toggle('mehr-oben',list.clientHeight>0&&list.scrollTop>3);
+  };
+  list.addEventListener('scroll',check,{passive:true});
+  new ResizeObserver(check).observe(list);
+  new MutationObserver(check).observe(list,{childList:true,subtree:true});
+}
