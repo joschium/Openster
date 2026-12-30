@@ -1656,10 +1656,10 @@ function faceTurn(){
   }else $('who').style.setProperty('--wait','0s');
   facing=now;
 }
-// hochkant wechselt der Gegnerkasten Größe und Platz: er gleitet dorthin, statt umzuspringen
+// wechselt der Gegnerkasten Größe oder Platz, gleitet er dorthin, statt umzuspringen
 function glideBox(){
   const box=$('others');
-  if(!upright()||$('game').hidden||!box.offsetWidth||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  if($('game').hidden||!box.offsetWidth||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
   const small=box.classList.contains('compact'),from=rect(box),ghost=small?null:box.cloneNode(true);
   requestAnimationFrame(()=>{
     if($('game').hidden||box.classList.contains('compact')==small)return;
@@ -1737,7 +1737,7 @@ function render(keepMsg){
   if(!matchMedia('(prefers-reduced-motion:reduce)').matches){
     const timing={duration:550,easing:'cubic-bezier(.25,.8,.3,1)'};
     const d=$('others').offsetWidth-before,dx=stageWas-rect($('stage')).left;
-    if((grew||opened)&&before&&d>0)$('others').animate([{transform:`translateX(${d}px)`,clipPath:`inset(0 ${d}px 0 0 round 16px)`},{transform:'none',clipPath:'inset(0 0 0 0 round 16px)'}],timing);
+    if(grew&&!opened&&before&&d>0)$('others').animate([{transform:`translateX(${d}px)`,clipPath:`inset(0 ${d}px 0 0 round 16px)`},{transform:'none',clipPath:'inset(0 0 0 0 round 16px)'}],timing);
     if(stageWas&&before&&Math.abs(dx)>1&&!vertical())$('stage').animate([{transform:`translateX(${dx}px)`},{transform:'none'}],timing);
   }
   status();
