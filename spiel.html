@@ -1924,14 +1924,17 @@ function glideBox(){
     const run=++glideRun;
     for(const a of box.getAnimations({subtree:true}))a.cancel();
     box.classList.remove('gliding');
-    const to=size(),timing={...MOVE,fill:'both'},end=rect(box);
+    const to=size(),timing={...MOVE,fill:'both'},end=rect(box),left=parseFloat(getComputedStyle(box).marginLeft)||0;
     // wo er am Ende steht, für alles, was sich daran ausrichtet (placeAsk)
     box.ziel={w:to.w,h:to.h,x:box.offsetLeft};
     box.classList.add('gliding');
     let steps=[{width:from.w+'px',height:from.h+'px',marginBottom:from.m+'px'},{width:to.w+'px',height:to.h+'px',marginBottom:to.m+'px'}];
     // hochkant hängt die Zeitleiste am Platz des Kastens: der ist vom ersten Bild an der endgültige, nur der Kasten
     // selbst wächst oder schrumpft darin und wandert von seinem alten Ort herüber
-    if(upright()){
+    // Quer dasselbe wie hochkant: der Platz, den der Kasten belegt, bleibt vom ersten Bild an gleich, sonst
+    // müsste die Seite in jedem Bild neu angeordnet werden. Er steht rechts, also gleicht der linke Rand aus
+    if(!upright()){steps[0].marginLeft=left+to.w-from.w+'px';steps[1].marginLeft=left+'px'}
+    else{
       const side=(to.w-from.w)/2;
       // den oberen Abstand aus dem Stil nicht überschreiben, sonst rutscht der Kasten für die Dauer nach oben
       steps=[{width:from.w+'px',height:from.h+'px',marginLeft:side+'px',marginRight:side+'px',marginBottom:to.h+to.m-from.h+'px',translate:`${old.left+old.width/2-end.left-end.width/2}px ${old.top-end.top}px`},
