@@ -469,15 +469,10 @@ html body #menu>*{position:static!important;transform:none!important;margin:0!im
 .webapp.upside body.playing #menu{bottom:calc(86px + env(safe-area-inset-top))}
 </style>
 <style>
-/* Drehen: beide Bilder liegen übereinander und schwenken wie ein Plattenteller, kurz etwas verkleinert, damit keine Ecke abgeschnitten wird */
-html.spin::view-transition{background:var(--bg)}
-html.spin::view-transition-group(root){animation:none}
-html.spin::view-transition-image-pair(root){isolation:auto}
-html.spin::view-transition-old(root),html.spin::view-transition-new(root){mix-blend-mode:normal;height:100%;animation-duration:1s;animation-timing-function:cubic-bezier(.55,0,.25,1);animation-fill-mode:both}
-html.spin::view-transition-old(root){animation-name:spinOut}
-html.spin::view-transition-new(root){animation-name:spinIn}
-@keyframes spinOut{0%{rotate:0deg;scale:1;opacity:1}40%{opacity:1}50%{scale:.66}60%{opacity:0}100%{rotate:var(--spin);scale:1;opacity:0}}
-@keyframes spinIn{0%{rotate:calc(-1 * var(--spin));scale:1;opacity:0}40%{opacity:0}50%{scale:.66}60%{opacity:1}100%{rotate:0deg;scale:1;opacity:1}}
+/* Drehen: jedes Teil gleitet wie eine Karte auf dem Tisch an seinen neuen Platz und dreht sich dabei um sich selbst */
+html.spin *{transition:none!important}
+html.spin::view-transition-group(*){animation-duration:1s;animation-timing-function:cubic-bezier(.55,0,.25,1)}
+html.spin::view-transition-old(*),html.spin::view-transition-new(*){height:100%;object-fit:contain;animation-duration:1s}
 </style>
 <style id="querStyle">
 /* zur kurzen Seite gedreht: der Inhalt wird hochkant aufgebaut und um 90 Grad gedreht */
@@ -1136,20 +1131,22 @@ function applyTurn(){
   }
 }
 function setAngle(a){angle=a;sessionStorage.angle=a;applyTurn()}
-// sichtbar drehen: das alte und das neue Bild schwenken gemeinsam auf die neue Seite
+// sichtbar drehen: die Teile bekommen Namen, dann bewegt der Browser jedes einzeln vom alten an den neuen Platz
+function nameParts(on){
+  const parts={stage:'#stage',who:'#who',others:'#others',back:'#back',menu:'#menuBtn',msg:'#msg',open:'#open',hint:'#rotate',ask:'#askRow',line:'#line>*',button:'#controls button, #controls .hint'};
+  for(const [name,q] of Object.entries(parts))document.querySelectorAll(q).forEach((e,i)=>e.style.viewTransitionName=on?`v-${name}-${i}`:'');
+}
 function turnTo(a){
   const root=document.documentElement;
-  const apply=()=>{setAngle(a);document.querySelectorAll('.dir').forEach(x=>x.remove());refit()};
-  if(a==angle||!document.startViewTransition||matchMedia('(prefers-reduced-motion:reduce)').matches){apply();return false}
-  let d=(a-angle+360)%360;if(d>180)d-=360;
-  root.style.setProperty('--spin',d+'deg');root.classList.add('spin');
-  const t=document.startViewTransition(apply);
-  t.finished.finally(()=>root.classList.remove('spin'));
+  const apply=()=>{setAngle(a);document.querySelectorAll('.dir').forEach(x=>x.remove())};
+  if(a==angle||!document.startViewTransition||matchMedia('(prefers-reduced-motion:reduce)').matches){apply();refit();return false}
+  root.classList.add('spin');
+  // erst nach dem laufenden Neuzeichnen benennen, sonst gehören die Namen den alten Knöpfen
+  queueMicrotask(()=>nameParts(true));
+  const t=document.startViewTransition(()=>{apply();fit();nameParts(true)});
+  t.finished.finally(()=>{root.classList.remove('spin');nameParts(false)});
   return true;
 }
-new MutationObserver(applyTurn).observe(document.body,{attributes:true,attributeFilter:['class']});
-addEventListener('resize',applyTurn);
-applyTurn();
 $('turn').onclick=()=>turnTo((angle+90)%360);
 
 // zurück zum Start: das Spiel bleibt gespeichert und lässt sich fortsetzen
@@ -1567,7 +1564,8 @@ function stackLine(){
 }
 // beim Drehen und bei Größenänderungen höchstens einmal pro Bild neu ausrechnen
 let refitting=0;
-const refit=()=>refitting||=requestAnimationFrame(()=>{refitting=0;if(G&&!$('game').hidden&&upright()!=wasUpright)status();nameWidth();centerStage();sizeLine();placeFix();fitText()});
+function fit(){if(G&&!$('game').hidden&&upright()!=wasUpright)status();nameWidth();centerStage();sizeLine();placeFix();fitText()}
+const refit=()=>refitting||=requestAnimationFrame(()=>{refitting=0;fit()});
 addEventListener('resize',refit);
 new ResizeObserver(refit).observe($('line'));
 // zum Zugbeginn erscheint die Überschrift kurz groß und schrumpft dann an ihren Platz
