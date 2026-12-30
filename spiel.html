@@ -1892,7 +1892,8 @@ function placeAsk(){
   const within=e=>{let x=0,y=0;for(;e&&e!=game;e=e.offsetParent){x+=e.offsetLeft;y+=e.offsetTop}return [x,y]};
   // klappt der Kasten gerade, zählt schon, wo er am Ende steht
   let [x,y]=within(box);const goal=box.ziel,width=goal?.w??box.offsetWidth,height=goal?.h??box.offsetHeight;
-  if(goal)x+=goal.x-box.offsetLeft;
+  // auch die Höhenlage vom Ende: der Kasten steht mittig, während des Klappens sitzt sein oberer Rand woanders
+  if(goal){x+=goal.x-box.offsetLeft;y+=goal.y-box.offsetTop}
   row.style.left=Math.max(0,Math.min(x+width/2-row.offsetWidth/2,game.clientWidth-row.offsetWidth))+'px';
   // nur was wirklich darunter liegt, zählt: die Überschrift steht meist weit links davon
   const left=row.offsetLeft,right=left+row.offsetWidth;
@@ -2016,8 +2017,15 @@ function glideBox(){
     for(const a of box.getAnimations({subtree:true}))a.cancel();
     box.classList.remove('gliding');
     const to=size(),timing={...MOVE,fill:'both'},end=rect(box),left=parseFloat(getComputedStyle(box).marginLeft)||0;
+    // Hinweis jetzt schon an seinen Endplatz setzen und dort messen: gleich beim Klappen stimmen die Maße kurz nicht
+    const next=chip();
+    if(tagWas&&next){
+      placeAsk();
+      const at=rect(next),dx=tagWas.left+tagWas.width/2-at.left-at.width/2,dy=tagWas.top-at.top;
+      if(Math.abs(dx)+Math.abs(dy)>1)next.animate([{translate:`${dx}px ${dy}px`},{translate:'0px 0px'}],MOVE);
+    }
     // wo er am Ende steht, für alles, was sich daran ausrichtet (placeAsk)
-    box.ziel={w:to.w,h:to.h,x:box.offsetLeft};
+    box.ziel={w:to.w,h:to.h,x:box.offsetLeft,y:box.offsetTop};
     box.classList.add('gliding');
     let steps=[{width:from.w+'px',height:from.h+'px',marginBottom:from.m+'px'},{width:to.w+'px',height:to.h+'px',marginBottom:to.m+'px'}];
     // hochkant hängt die Zeitleiste am Platz des Kastens: der ist vom ersten Bild an der endgültige, nur der Kasten
@@ -2030,12 +2038,6 @@ function glideBox(){
       // den oberen Abstand aus dem Stil nicht überschreiben, sonst rutscht der Kasten für die Dauer nach oben
       steps=[{width:from.w+'px',height:from.h+'px',marginLeft:side+'px',marginRight:side+'px',marginBottom:to.h+to.m-from.h+'px',translate:`${old.left+old.width/2-end.left-end.width/2}px ${old.top-end.top}px`},
         {width:to.w+'px',height:to.h+'px',marginLeft:'0px',marginRight:'0px',marginBottom:to.m+'px',translate:'0px 0px'}];
-    }
-    const next=chip();
-    if(tagWas&&next){
-      placeAsk();
-      const at=rect(next),dx=tagWas.left+tagWas.width/2-at.left-at.width/2,dy=tagWas.top-at.top;
-      if(Math.abs(dx)+Math.abs(dy)>1)next.animate([{translate:`${dx}px ${dy}px`},{translate:'0px 0px'}],MOVE);
     }
     const all=[box.animate(steps,timing)];
     box.querySelectorAll('.row').forEach((r,i)=>{if(from.rows[i])all.push(r.animate([{height:from.rows[i]+'px'},{height:to.rows[i]+'px'}],timing))});
