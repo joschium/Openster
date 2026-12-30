@@ -536,20 +536,19 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
   100%{opacity:1;scale:.5}}
 @media(prefers-reduced-motion:reduce){#who.arrive>span:first-child{-webkit-text-fill-color:currentColor}#who.arrive>span:first-child::after{content:none}}
 #others .peek{width:auto;align-self:center;margin:2px auto 0;padding:5px 14px;min-height:30px;border:0;border-radius:99px;background:transparent;box-shadow:none;font-size:12px;font-weight:600;opacity:.6}
-/* Zugeklappt liegen die Karten als Fächer übereinander, so groß wie offen und mit Schrift: die Jahreszahl
-   bleibt frei, was nicht mehr passt, verläuft nach rechts. --fan läuft beim Klappen von 0 (nebeneinander) bis 1 */
+/* Zugeklappt liegen die Karten als Fächer übereinander, so groß wie offen und mit Schrift: die erste liegt
+   oben, je länger die Zeitleiste, desto enger (--step, --deg). --fan läuft beim Klappen von 0 (nebeneinander) bis 1 */
 @property --fan{syntax:'<number>';inherits:true;initial-value:0}
-@property --fade{syntax:'<length>';inherits:false;initial-value:0px}
 #others.compact .cells{display:none}
 #others.compact .row{grid-template-columns:var(--nw,92px)}
 @media (orientation:landscape) and (min-width:900px),(orientation:portrait) and (min-width:700px){
   #others.compact .row{grid-template-columns:var(--snw,92px) max-content}
-  #others.compact .cells{display:grid;max-width:calc(var(--cw) * 1.3);overflow:hidden}
-  #others:is(.compact,.gliding) .cells{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - var(--fade)),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - var(--fade)),transparent)}
+  #others.compact .cells{display:grid;max-width:calc(var(--cw) * 1.4);overflow:hidden}
   #others.compact .cells{--fan:1}
-  #others.compact .cells.cut{--fade:28px}
   #others:is(.compact,.gliding) .cells{padding:5px 0 5px 6px}
-  #others:is(.compact,.gliding) .cells span{transform-origin:50% 160%;translate:calc(var(--fan) * var(--i) * var(--cw) * -.26) 0;rotate:calc(var(--fan) * (var(--i) - 1) * 5deg)}
+  #others:is(.compact,.gliding) .cells span{z-index:calc(20 - var(--i));transform-origin:50% 160%;translate:calc(var(--fan) * var(--i) * (var(--step) - var(--cw) - 3px)) 0;rotate:calc(var(--fan) * (var(--i) - var(--mid)) * var(--deg))}
+  /* von den Karten darunter nur die Ränder, keine angeschnittenen Ziffern */
+  #others:is(.compact,.gliding) .cells span:not(:first-child)>*{opacity:calc(1 - var(--fan))}
   #others:is(.compact,.gliding) .cells span.has{box-shadow:-3px 0 6px -1px rgba(31,29,27,calc(.08 + var(--fan) * .18))}
   #others:is(.compact,.gliding) .cells span:not(.has){opacity:calc(1 - var(--fan))}
 }
@@ -1694,9 +1693,7 @@ function steal(){
   setTimeout(async()=>{
     const c=$('line').querySelector('.card.bad'),to=[...$('others').querySelectorAll('.cells span')].find(m=>m.style.visibility);
     if(G!=game||G.song!=song||G.thief==null||!c||!to)return arrive();
-    const a=rect(c);let b=rect(to);
-    // eine abgeschnittene Karte nimmt die neue am rechten Rand ihrer Zeile auf
-    if(cutOff(to)){const r=rect(to.parentNode);b={left:r.left+r.width-b.width,top:b.top,width:b.width,height:b.height}}
+    const a=rect(c),b=rect(to);
     c.style.position='relative';c.style.zIndex=30;
     await c.animate([
       {transformOrigin:'0 0',transform:'none'},
@@ -2043,14 +2040,16 @@ function fold(){
   more.onclick=()=>{peek=!open;reflow=true;document.querySelectorAll('.dir').forEach(x=>x.remove());render(true)};box.append(more);
   box.classList.remove('compact');box.style.marginBottom='';
   const full=box.offsetHeight;
+  // wie weit die Karten im Fächer auseinanderliegen, damit alle nebeneinander in die schmale Spalte passen
+  for(const c of box.querySelectorAll('.cells')){
+    const n=c.querySelectorAll('.has').length,w=c.firstElementChild?.offsetWidth||0,gaps=Math.max(1,n-1);
+    c.style.setProperty('--step',Math.min(.74*w,(.4*w-11)/gaps)+'px');
+    c.style.setProperty('--mid',(n-1)/2);
+    c.style.setProperty('--deg',Math.min(6,12/gaps)+'deg');
+  }
   // der freie Platz bleibt reserviert, damit darunter nichts springt
   if(!open){
     box.classList.add('compact');
-    for(const c of box.querySelectorAll('.cells')){
-      const n=c.querySelectorAll('.has').length,w=c.firstElementChild?.offsetWidth||0;
-      // rechter Rand der letzten Karte im Fächer (6 Einzug, je Karte .74 Breite plus 3 Abstand)
-      c.classList.toggle('cut',n>1&&6+w+(n-1)*(.74*w+3)>c.clientWidth-4);
-    }
     box.style.marginBottom=Math.max(0,full-box.offsetHeight)+'px';
   }
   const opened=open&&!wasOpen;wasOpen=open;return opened;
@@ -2078,7 +2077,7 @@ function glideBox(){
   if($('game').hidden||!box.offsetWidth||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
   // genaue Maße statt gerundeter, sonst rücken die unteren Namen am Ende um ein, zwei Punkte nach
   const size=()=>{const r=rect(box);return {w:r.width,h:r.height,m:parseFloat(box.style.marginBottom)||0,rows:[...box.querySelectorAll('.row')].map(x=>rect(x).height),name:box.querySelector('.row strong')?.offsetWidth||0,
-    cells:[...box.querySelectorAll('.cells')].map(x=>({w:x.offsetWidth,fade:getComputedStyle(x).getPropertyValue('--fade')||'0px',fan:getComputedStyle(x).getPropertyValue('--fan')||0}))}};
+    cells:[...box.querySelectorAll('.cells')].map(x=>({w:x.offsetWidth,fan:getComputedStyle(x).getPropertyValue('--fan')||0}))}};
   const was=box.classList.contains('compact'),from=size(),old=rect(box);
   // der Hinweis unter dem Kasten („+1 Token für …“) gleitet mit, statt sofort an den neuen Platz zu springen
   const chip=()=>$('askRow').firstElementChild||$('who').querySelector('.ask');
@@ -2114,9 +2113,9 @@ function glideBox(){
     }
     const all=[box.animate(steps,timing)];
     box.querySelectorAll('.row').forEach((r,i)=>{if(from.rows[i])all.push(r.animate([from,to].map(x=>({height:x.rows[i]+'px',...innerWidth<700?{}:{gridTemplateColumns:x.name+'px max-content'}})),timing))});
-    // am iPad werden die Karten nur abgeschnitten, der Verlauf wächst mit; am Handy blenden sie aus
+    // am iPad legen sich die Karten zum Fächer zusammen; am Handy blenden sie aus
     box.querySelectorAll('.cells').forEach((c,i)=>all.push(c.animate(innerWidth<700?shut?[{opacity:1},{opacity:0,offset:.7},{opacity:0}]:[{opacity:0},{opacity:0,offset:.2},{opacity:1}]
-      :[from,to].map(x=>({width:(x.cells[i]?.w||0)+'px','--fade':x.cells[i]?.fade||'0px','--fan':x.cells[i]?.fan||0})),timing)));
+      :[from,to].map(x=>({width:(x.cells[i]?.w||0)+'px','--fan':x.cells[i]?.fan||0})),timing)));
     Promise.all(all.map(a=>a.finished)).then(()=>{
       if(run!=glideRun)return;
       box.classList.remove('gliding');box.ziel=null;
@@ -2406,15 +2405,13 @@ function morph(row,mark,target,back){
 }
 // die aufgedeckte Karte, wo auch immer sie gerade liegt: unten in der Zeitleiste oder schon bei der Person,
 // die sie mit ihrem Einspruch bekommen hat (dort als kleine Karte im Kasten, zugeklappt als deren Zeile)
-// liegt eine kleine Karte (zugeklappt) außerhalb des sichtbaren Teils ihrer Zeile?
-const cutOff=m=>$('others').classList.contains('compact')&&rect(m).left+rect(m).width>rect(m.parentNode).left+rect(m.parentNode).width+1;
 function songCard(){
   const here=$('line').querySelector('.card.good,.card.bad');
   if(here||G.thief==null||!G.song)return here;
   const row=$('others').children[G.thief];
   const i=G.players[G.thief].cards.findIndex(c=>c.title==G.song.title&&c.artist==G.song.artist);
   const cell=row?.querySelectorAll('.cells span')[i];
-  return cell?.offsetWidth&&!cutOff(cell)?cell:row;
+  return cell?.offsetWidth?cell:row;
 }
 // kurz golden: von hier kommt der neue Token. Ein eigener Schein über der Karte, von dem nur die Deckkraft
 // wechselt: den Schatten der Karte selbst müsste das iPad in jedem Bild neu zeichnen, und das ruckelt
