@@ -2147,10 +2147,12 @@ function poof(at,delay=0){
   }
 }
 // unterwegs: im Bogen vom alten zum neuen Platz; das Ziel erscheint erst bei der Ankunft
-function toss(from,to,target,delay=0,done){
+function toss(from,to,target,delay=0,done,flat){
   const u=coin(from),dx=to.x-from.x,dy=to.y-from.y;
   if(target)target.style.visibility='hidden';
-  u.animate([{transform:'translate(0,0) scale(1)'},{transform:`translate(${dx*.5}px,${dy*.5-Math.min(22,Math.hypot(dx,dy)*.12)}px) scale(1.7)`},{transform:`translate(${dx}px,${dy}px) scale(1)`}],{duration:700,delay,easing:'cubic-bezier(.45,0,.35,1)',fill:'both'})
+  // zwischen zwei Personen liegt wenig Weg: dort kaum Bogen und kaum größer
+  const lift=flat?0:Math.min(22,Math.hypot(dx,dy)*.12);
+  u.animate([{transform:'translate(0,0) scale(1)'},{transform:`translate(${dx*.5}px,${dy*.5-lift}px) scale(${flat?1.3:1.7})`},{transform:`translate(${dx}px,${dy}px) scale(1)`}],{duration:700,delay,easing:'cubic-bezier(.45,0,.35,1)',fill:'both'})
     .finished.then(()=>{u.remove();if(target)target.style.visibility='';done?.()});
 }
 function coinMoves(was){
@@ -2175,9 +2177,9 @@ function coinMoves(was){
     const losers=diff.map((d,k)=>d<0?k:-1).filter(k=>k>=0);
     diff.forEach((d,k)=>{
       if(d<=0||!spots.rows[k])return;
-      // wandert der Token weiter, kommt er von der Person davor, sonst aus der Überschrift
-      const prev=losers.shift(),from=prev!=null?was.rows[prev]:spots.of($('who'));
-      if(from)toss(from,spots.rows[k],rowCoin(k));
+      // wandert der Token weiter, kommt er von der Person davor, sonst von der gerade aufgedeckten Karte
+      const prev=losers.shift(),from=prev!=null?was.rows[prev]:spots.of($('line').querySelector('.card.good,.card.bad'))||spots.of($('who'));
+      if(from)toss(from,spots.rows[k],rowCoin(k),0,null,prev!=null);
     });
     for(const k of losers){
       const from=was.rows[k];if(!from)continue;
