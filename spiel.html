@@ -464,7 +464,7 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 #line:not(.veiled){transition:opacity .5s ease}
 /* hochkant steht der Stapel in der Mitte, bis die Zeitleiste links dazukommt */
 @media(orientation:portrait) and (min-width:700px){
-  .playing :is(#stage,#who,#controls){transition:transform .45s cubic-bezier(.25,.8,.3,1)}
+  .playing :is(#stage,#who,#controls){transition:transform .7s cubic-bezier(.4,0,.2,1)}
   .playing #game:has(#line.veiled) :is(#stage,#who,#controls){transform:translateX(calc(-50% - 10px))}
 }
 #line.veiled{opacity:0;visibility:hidden}
@@ -1735,6 +1735,8 @@ function faceTurn(){
   }else $('who').style.setProperty('--wait','0s');
   facing=now;
 }
+// Kasten, Zeitleiste und Kartenstapel bewegen sich beim Zugwechsel im selben Takt
+const MOVE={duration:700,easing:'cubic-bezier(.4,0,.2,1)'};
 // wechselt der Gegnerkasten Größe oder Platz, gleitet er dorthin, statt umzuspringen
 function glideBox(){
   const box=$('others');
@@ -1742,25 +1744,27 @@ function glideBox(){
   const small=box.classList.contains('compact'),from=rect(box),ghost=small?null:box.cloneNode(true);
   requestAnimationFrame(()=>{
     if($('game').hidden||box.classList.contains('compact')==small)return;
-    const to=rect(box),timing={duration:600,easing:'cubic-bezier(.45,0,.2,1)'};
+    const to=rect(box);
     // wieder aufgeklappt wird der Kasten selbst breiter: die rechte Kante führt ihn vom alten Platz mit
     if(small){
       const full=box.offsetHeight,start={width:from.width+'px',height:from.height+'px',marginBottom:(parseFloat(getComputedStyle(box).marginBottom)+full-from.height)+'px',overflow:'hidden'};
       const end={width:box.offsetWidth+'px',height:full+'px',marginBottom:getComputedStyle(box).marginBottom,overflow:'hidden'};
       const kept=box.style.cssText;Object.assign(box.style,start);
       const at=rect(box);box.style.cssText=kept;
-      box.animate([{...start,translate:`${from.left+from.width-at.left-at.width}px ${from.top-at.top}px`},{...end,translate:'0 0'}],{duration:750,easing:'cubic-bezier(.3,.7,.25,1)'})
+      box.animate([{...start,translate:`${from.left+from.width-at.left-at.width}px ${from.top-at.top}px`},{...end,translate:'0 0'}],MOVE)
         // während des Aufklappens ist der Kasten noch klein: danach alles neu ausmessen
         .onfinish=()=>{if(G)fit()};
       return;
     }
-    const dx=from.left+from.width/2-to.left-to.width/2,dy=from.top-to.top,k=from.width/to.width;
-    box.animate([{translate:`${dx}px ${dy}px`,scale:k,opacity:0,transformOrigin:'50% 0'},{opacity:0,offset:.25},{translate:'0 0',scale:1,opacity:1,transformOrigin:'50% 0'}],timing);
-    // das große Bild wandert mit und blendet dabei aus
+    // beim Zuklappen wird das alte Bild selbst schmaler und rückt an den neuen Platz, erst am Ende übernimmt der kleine Kasten
     ghost.setAttribute('aria-hidden','true');
-    Object.assign(ghost.style,{position:'fixed',left:from.left+'px',top:from.top+'px',width:from.width+'px',height:from.height+'px',margin:0,zIndex:5,pointerEvents:'none',transformOrigin:'50% 0'});
+    const place=r=>({left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
+    Object.assign(ghost.style,place(from),{position:'fixed',margin:0,zIndex:5,overflow:'hidden',pointerEvents:'none'});
     $('game').append(ghost);
-    ghost.animate([{opacity:1},{opacity:0,offset:.65},{translate:`${-dx}px ${-dy}px`,scale:1/k,opacity:0}],{...timing,fill:'forwards'}).onfinish=()=>ghost.remove();
+    // die Karten im alten Bild blenden unterwegs aus, getauscht wird erst, wenn beide deckungsgleich sind
+    for(const cells of ghost.querySelectorAll('.cells'))cells.animate([{opacity:1},{opacity:0,offset:.7},{opacity:0}],{...MOVE,fill:'forwards'});
+    box.animate([{opacity:0},{opacity:0,offset:.92},{opacity:1}],MOVE);
+    ghost.animate([{...place(from),opacity:1},{opacity:1,offset:.92},{...place(to),opacity:0}],{...MOVE,fill:'forwards'}).onfinish=()=>ghost.remove();
   });
 }
 function render(keepMsg){
@@ -1784,6 +1788,7 @@ function render(keepMsg){
   const cols=Math.min(GOAL,Math.max(...G.players.map(x=>x.cards.length))+1);
   // wo die Karten jetzt liegen, bevor sich der Gegnerkasten ändert
   const old=new Map([...$('line').querySelectorAll('.card[data-key]')].map(c=>[c.dataset.key,rect(c)]));
+  const unveil=$('line').classList.contains('veiled');
   const before=$('others').offsetWidth,stageWas=rect($('stage')).left,grew=shownCols&&cols>shownCols;
   shownCols=cols;
   $('others').style.setProperty('--cols',cols);
@@ -1825,7 +1830,7 @@ function render(keepMsg){
   centerStage();
   // nur verschieben und beschneiden statt die Breite zu animieren: das läuft ohne neues Layout und damit flüssig
   if(!matchMedia('(prefers-reduced-motion:reduce)').matches){
-    const timing={duration:550,easing:'cubic-bezier(.25,.8,.3,1)'};
+    const timing=MOVE;
     const d=$('others').offsetWidth-before,dx=stageWas-rect($('stage')).left;
     if(grew&&!opened&&before&&d>0)$('others').animate([{transform:`translateX(${d}px)`,clipPath:`inset(0 ${d}px 0 0 round 16px)`},{transform:'none',clipPath:'inset(0 0 0 0 round 16px)'}],timing);
     if(stageWas&&before&&Math.abs(dx)>1&&!vertical())$('stage').animate([{transform:`translateX(${dx}px)`},{transform:'none'}],timing);
@@ -1941,20 +1946,24 @@ function render(keepMsg){
   // noch einmal, wenn die Höhe mit allen Knöpfen feststeht
   fitText();
   placeAsk();requestAnimationFrame(placeAsk);
-  slide(old);
+  slide(old,unveil);
 }
 // Karten, die Platz machen, gleiten im selben Takt wie der Kasten an ihren neuen Platz und wechseln dabei weich die Größe
-function slide(old){
+function slide(old,unveil){
   if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
   requestAnimationFrame(()=>{
     if(!G||$('game').hidden)return;
     sizeLine();
+    if(unveil){
+      if(!$('line').classList.contains('veiled'))$('line').animate([{translate:upright()?'-70px 0':'0 30px',opacity:0},{translate:'0 0',opacity:1}],MOVE);
+      return;
+    }
     for(const c of $('line').querySelectorAll('.card[data-key]:not(.flip)')){
       const from=old.get(c.dataset.key);if(!from||!from.width)continue;
       const to=rect(c),dx=from.left+from.width/2-to.left-to.width/2,dy=from.top+from.height/2-to.top-to.height/2;
       const sx=from.width/to.width,sy=from.height/to.height;
       if(Math.abs(dx)+Math.abs(dy)<1&&Math.abs(sx-1)+Math.abs(sy-1)<.02)continue;
-      c.animate([{transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`},{transform:'none'}],{duration:750,easing:'cubic-bezier(.3,.7,.25,1)'});
+      c.animate([{transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`},{transform:'none'}],MOVE);
     }
   });
 }
