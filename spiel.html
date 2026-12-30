@@ -498,6 +498,25 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
   .webapp body:has(#setup[data-step="1"]:not([hidden])) .back{top:calc(56px + env(safe-area-inset-top))}
   body:has(#setup[data-step="1"]:not([hidden])) #rotate{display:none}
 }
+/* Die Namen sind das Wichtigste: große dunkle Schilder. „Weiter“ sitzt als Etikett mitten auf der Platte */
+@media(min-width:700px){
+  #setup[data-step="1"]:not([hidden]){padding-top:84px;padding-bottom:84px}
+  #setup[data-step="1"] #mode{margin-top:28px}
+  #setup[data-step="1"] #names input{height:72px;font-size:24px;background:#1f1d1b;color:#f4efe6;box-shadow:0 10px 22px -7px rgba(31,29,27,.55)}
+  #setup[data-step="1"] #names input::placeholder{color:rgba(244,239,230,.66);font-weight:600}
+  #setup[data-step="1"] #names input.ready{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 22'%3E%3Crect width='14' height='22' rx='3.5' fill='%23d9a54c'/%3E%3Crect x='1.8' y='2.8' width='10.4' height='15' rx='1' fill='%231f1d1b'/%3E%3Cpath d='M4 10.6l2.2 2.2 3.8-4.2' fill='none' stroke='%23d9a54c' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='5' y='19.3' width='4' height='1.2' rx='.6' fill='%231f1d1b'/%3E%3C/svg%3E") no-repeat right 9px center/13px #1f1d1b;box-shadow:0 0 0 3px #d9a54c,0 10px 22px -7px rgba(31,29,27,.55)}
+  body:has(#setup[data-step="1"]:not([hidden])) .rider{color:#f4efe6}
+  body:has(#setup[data-step="1"]:not([hidden])) .rider.empty{color:rgba(244,239,230,.66)}
+  #setup[data-step="1"] #mitte{cursor:pointer;-webkit-tap-highlight-color:transparent}
+  #setup[data-step="1"] #mitte::after{content:'Weiter';position:absolute;inset:21.5%;display:flex;align-items:center;justify-content:center;border-radius:50%;font-size:clamp(21px,calc(var(--platte)*.095),32px);font-weight:700;color:#1f1d1b;transition:opacity .25s,background-color .15s}
+  #setup[data-step="1"] #mitte:active::after{background:rgba(31,29,27,.12)}
+  /* das Kreuz zum Entfernen erscheint nur, solange ein Schild darüber schwebt */
+  #setup[data-step="1"] #mitte .cross{transition:opacity .25s}
+  #setup[data-step="1"]:not(.drop) #mitte .cross{opacity:0!important}
+  #setup[data-step="1"].drop #mitte::after{opacity:0}
+  /* der Platz des Knopfs bleibt, damit beim Wechsel zu „Mit Handys“ nichts springt */
+  #setup[data-step="1"]:not(.phones) #next{visibility:hidden}
+}
 /* im Spiel */
 #line>:is(.card,.slot):not(.drag){transition:translate .25s cubic-bezier(.3,.7,.3,1),background-color .2s,border-color .2s}
 @property --small{syntax:'<number>';inherits:false;initial-value:1}
@@ -572,7 +591,7 @@ html.quer body.playing{position:fixed;left:50%;top:50%;width:100vh;width:100dvh;
 <div id="s1">
 <h2>Mitspielende</h2>
 <div id="names"><input placeholder="Name 1"><input placeholder="Name 2"></div>
-<div id="mitte" aria-hidden="true"></div>
+<div id="mitte" role="button" tabindex="0" aria-label="Weiter"></div>
 <p id="seatHint">Zieht eure Namen an die Seite, an der ihr sitzt.</p>
 <button id="less" aria-label="Eine Person weniger" hidden></button><span id="count">Personen</span><button id="more" aria-label="Eine Person mehr"></button>
 <label id="turnOpt"><input type="checkbox" id="autoturn"> Bild zur Person am Zug drehen</label>
@@ -1234,7 +1253,8 @@ async function take(){
 
 // Schritt 1: wer spielt. Schritt 2: was gespielt wird
 const step=n=>{$('setup').dataset.step=n;say('');scrollTo(0,0)};
-$('next').onclick=()=>step(2);
+$('next').onclick=$('mitte').onclick=()=>step(2);
+$('mitte').onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();step(2)}};
 document.querySelector('.back').addEventListener('click',e=>{if($('setup').dataset.step=='2'){e.preventDefault();step(1)}});
 // nach einem Abstecher zum Mix geht es bei den Playlists weiter
 $('mixlink').addEventListener('click',()=>sessionStorage.step='2');
