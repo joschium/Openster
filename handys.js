@@ -49,7 +49,7 @@ const Antwort=(()=>{
   const lobby=el('div');lobby.id='lobby';lobby.hidden=true;
   lobby.innerHTML='<button type="button" class="qr" aria-label="QR-Code größer zeigen"></button><p class="who" role="status"></p>';
   const buttons=['Nur dieses Gerät','Mit Handys'].map((text,i)=>{
-    const b=el('button','',text);b.type='button';b.onclick=()=>choose(!!i);mode.append(b);return b;
+    const b=el('button','',text);b.type='button';b.onclick=()=>pick(!!i);mode.append(b);return b;
   });
   $('s1').prepend(mode);$('s1').after(lobby);
   const roomButton=el('button','link','QR-Code');roomButton.id='roomBtn';roomButton.hidden=true;
@@ -78,7 +78,10 @@ const Antwort=(()=>{
     try{await qrLoading}catch(e){qrLoading=null;return}
     for(const box of document.querySelectorAll('#lobby .qr,#roomBox .qr')){
       if(box.dataset.room==room)continue;
-      box.dataset.room=room;box.innerHTML=disc(joinURL());
+      const code=disc(joinURL()),fill=()=>box.innerHTML=code;
+      box.dataset.room=room;
+      // die leere Platte dreht sich auf den Code um
+      if(box.closest('#lobby'))flip(box,fill,box);else fill();
     }
   }
   function show(){
@@ -86,7 +89,6 @@ const Antwort=(()=>{
     lobby.hidden=!on;$('setup').classList.toggle('phones',on);roomButton.hidden=!on||!ready;
     if(!on)overlay.hidden=true;
     const names=Object.values(seats());
-    lobby.querySelector('.qr').hidden=!ready;
     overlay.querySelector('.who').textContent=names.length?'Startklar: '+names.join(', '):'';
     mark();
     lobby.querySelector('.who').textContent=!Netz.cfg()?'Noch nicht eingerichtet: Es fehlt der Zugang zur Datenbank.':
@@ -103,6 +105,23 @@ const Antwort=(()=>{
   }
   $('names').addEventListener('input',mark);
   new MutationObserver(mark).observe($('names'),{childList:true});
+  // erst halb wegdrehen, tauschen, dann die andere Seite herdrehen
+  function flip(from,swap,to){
+    if(!from.offsetWidth||matchMedia('(prefers-reduced-motion:reduce)').matches)return swap();
+    const turn=a=>({transform:`perspective(900px) rotateY(${a}deg)`});
+    from.animate([turn(0),turn(90)],{duration:220,easing:'ease-in',fill:'forwards'});
+    setTimeout(()=>{
+      from.getAnimations().forEach(x=>x.cancel());swap();
+      to.animate([turn(-90),turn(0)],{duration:280,easing:'ease-out'});
+    },220);
+  }
+  function pick(value){
+    if(value==on)return;
+    const box=lobby.querySelector('.qr'),plate=$('mitte');
+    // ist der Code noch nicht da, sieht die leere Fläche aus wie die Platte und dreht sich erst später
+    if(value&&!box.firstChild)return choose(value);
+    flip(value?plate:box,()=>choose(value),value?box:plate);
+  }
   function choose(value){
     on=value;localStorage.handys=value?'1':'';
     if(on)open();else{stream?.close();stream=null;ready=false}
