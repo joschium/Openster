@@ -1799,10 +1799,10 @@ function sizeLine(){
   if(vertical())return stackLine();
   $('line').classList.remove('tall');
   const p=G.players[G.turn],n=p.cards.length-(G.right&&(G.phase=='shown'||G.phase=='won')?1:0),slot=n>4?22:46;
-  // vor dem Play füllen die Karten die Breite; erst mit den Einfügefeldern rücken sie zusammen
-  const ready=G.phase=='ready',width=$('line').clientWidth;
-  const free=ready?width-3*n:width-(n+2)*(slot+3)-3*n;
-  if(free>0)$('line').style.setProperty('--cardw',Math.max(40,Math.min(ready?250:190,$('line').clientHeight||250,Math.floor(free/(ready?n||1:n+1))))+'px');
+  // die Karten füllen die Breite; nur beim Legen, mit den Einfügefeldern, rücken sie zusammen
+  const guess=G.phase=='guess',width=$('line').clientWidth,count=guess?n+1:$('line').querySelectorAll('.card').length||1;
+  const free=guess?width-(n+2)*(slot+3)-3*n:width-3*count;
+  if(free>0)$('line').style.setProperty('--cardw',Math.max(40,Math.min(guess?190:250,$('line').clientHeight||250,Math.floor(free/count)))+'px');
 }
 // hochkant: Karten wie im Querformat übereinander, solange sie in die Höhe passen, sonst flache Streifen
 function stackLine(){
