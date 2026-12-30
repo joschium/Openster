@@ -195,8 +195,8 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 /* Hinweis im Hochformat */
 #rotate{display:none}
 @media(orientation:portrait) and (min-width:700px){
-  #rotate{display:block;position:absolute;right:12px;top:calc(62px + env(safe-area-inset-top));margin:0;padding:6px 12px;border:1px solid rgba(140,122,92,.4);border-radius:99px;font-size:13px;opacity:.75}
-  .playing #rotate{position:fixed;top:auto;right:164px;max-width:calc(100vw - 430px);bottom:calc(14px + env(safe-area-inset-bottom));padding:4px 10px;font-size:12px}
+  #rotate{display:block;position:absolute;left:0;right:0;width:max-content;max-width:calc(100vw - 24px);margin-inline:auto;text-align:center;top:calc(62px + env(safe-area-inset-top));margin-block:0;padding:6px 12px;border:1px solid rgba(140,122,92,.4);border-radius:99px;font-size:13px;opacity:.75}
+  .playing #rotate{position:fixed;top:auto;max-width:calc(100vw - 430px);bottom:calc(14px + env(safe-area-inset-bottom));padding:4px 10px;font-size:12px}
 }
 .dir{position:fixed;z-index:9;pointer-events:none;padding:8px 14px;border-radius:99px;background:#1f1d1b;color:#f4efe6;border:1.5px solid #d9a54c;box-shadow:0 6px 18px rgba(0,0,0,.25);font-size:16px;font-weight:700;white-space:nowrap;animation:peek 2.6s ease both}
 @keyframes peek{0%{opacity:0;scale:.9}12%,75%{opacity:1;scale:1}100%{opacity:0}}
@@ -1928,6 +1928,9 @@ function glideBox(){
   // genaue Maße statt gerundeter, sonst rücken die unteren Namen am Ende um ein, zwei Punkte nach
   const size=()=>{const r=rect(box);return {w:r.width,h:r.height,m:parseFloat(box.style.marginBottom)||0,rows:[...box.querySelectorAll('.row')].map(x=>rect(x).height)}};
   const was=box.classList.contains('compact'),from=size(),old=rect(box);
+  // der Hinweis unter dem Kasten („+1 Token für …“) gleitet mit, statt sofort an den neuen Platz zu springen
+  const chip=()=>$('askRow').firstElementChild||$('who').querySelector('.ask');
+  const tag=chip(),tagWas=tag&&tag.offsetWidth?rect(tag):null;
   requestAnimationFrame(()=>{
     const shut=box.classList.contains('compact');
     if($('game').hidden||shut==was)return;
@@ -1949,6 +1952,12 @@ function glideBox(){
       // den oberen Abstand aus dem Stil nicht überschreiben, sonst rutscht der Kasten für die Dauer nach oben
       steps=[{width:from.w+'px',height:from.h+'px',marginLeft:side+'px',marginRight:side+'px',marginBottom:to.h+to.m-from.h+'px',translate:`${old.left+old.width/2-end.left-end.width/2}px ${old.top-end.top}px`},
         {width:to.w+'px',height:to.h+'px',marginLeft:'0px',marginRight:'0px',marginBottom:to.m+'px',translate:'0px 0px'}];
+    }
+    const next=chip();
+    if(tagWas&&next){
+      placeAsk();
+      const at=rect(next),dx=tagWas.left+tagWas.width/2-at.left-at.width/2,dy=tagWas.top-at.top;
+      if(Math.abs(dx)+Math.abs(dy)>1)next.animate([{translate:`${dx}px ${dy}px`},{translate:'0px 0px'}],MOVE);
     }
     const all=[box.animate(steps,timing)];
     box.querySelectorAll('.row').forEach((r,i)=>{if(from.rows[i])all.push(r.animate([{height:from.rows[i]+'px'},{height:to.rows[i]+'px'}],timing))});
