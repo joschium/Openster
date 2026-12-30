@@ -1745,7 +1745,7 @@ function status(){
   $('askRow').classList.remove('side');
   placeAsk();
 }
-// quer schwebt der Hinweis unter dem Kasten; reicht der Platz bis zur Zeitleiste nicht, steht er neben dem Text
+// quer schwebt der Hinweis unter dem Kasten; nur wenn er dort auf die Überschrift oder die Karten stieße, steht er neben dem Text
 function placeAsk(){
   const row=$('askRow'),box=$('others'),game=$('game');
   if(upright()){row.classList.remove('side');row.style.left=row.style.top='';return}
@@ -1754,13 +1754,16 @@ function placeAsk(){
   if(chip.parentNode!=row)row.append(chip);
   row.classList.add('side');
   const within=e=>{let x=0,y=0;for(;e&&e!=game;e=e.offsetParent){x+=e.offsetLeft;y+=e.offsetTop}return [x,y]};
-  const put=(x,y,w,h)=>{
-    row.style.top=y+h+8+'px';
-    row.style.left=Math.max(0,Math.min(x+w/2-row.offsetWidth/2,game.clientWidth-row.offsetWidth))+'px';
-  };
-  const [x,y]=within(box),top=y+box.offsetHeight+8;
-  put(x,y,box.offsetWidth,box.offsetHeight);
-  if(top+row.offsetHeight>within($('who'))[1]-14){row.classList.remove('side');$('who').append(chip)}
+  const [x,y]=within(box);
+  row.style.left=Math.max(0,Math.min(x+box.offsetWidth/2-row.offsetWidth/2,game.clientWidth-row.offsetWidth))+'px';
+  // nur was wirklich darunter liegt, zählt: die Überschrift steht meist weit links davon
+  const left=row.offsetLeft,right=left+row.offsetWidth;
+  const floor=Math.min(...[$('who').querySelector('span:not(.ask)'),...$('line').children].filter(e=>e&&e.offsetWidth).map(e=>{
+    const [l,t]=within(e);return l<right+16&&l+e.offsetWidth>left-16?t:Infinity;
+  }));
+  const under=y+box.offsetHeight,gap=Math.min(8,Math.floor((floor-under-row.offsetHeight)/2));
+  row.style.top=under+gap+'px';
+  if(gap<4){row.classList.remove('side');$('who').append(chip)}
 }
 // die Namensspalte richtet sich nach dem längsten Namen, damit keiner abgeschnitten wird
 function nameWidth(){
