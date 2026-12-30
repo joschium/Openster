@@ -78,13 +78,16 @@ const Antwort=(()=>{
       if(box.closest('#lobby')&&fadeNext){fadeNext=false;fade(box,fill,box)}else fill();
     }
   }
+  let slow;
   function show(){
     buttons.forEach((b,i)=>b.setAttribute('aria-pressed',!!i==on));
     lobby.hidden=!on;$('setup').classList.toggle('phones',on);roomButton.hidden=!on||!ready;
     if(!on)overlay.hidden=true;
     mark();
-    lobby.querySelector('.who').textContent=!Netz.cfg()?'Noch nicht eingerichtet: Es fehlt der Zugang zur Datenbank.':
-      !ready?'Verbinde …':'Zum Mitspielen scannen';
+    // das Verbinden dauert meist nur einen Moment: dann steht gleich der richtige Satz da, „Verbinde“ erst, wenn es hakt
+    clearTimeout(slow);
+    if(on&&!ready)slow=setTimeout(()=>{if(on&&!ready)lobby.querySelector('.who').textContent='Verbinde …'},2500);
+    lobby.querySelector('.who').textContent=!Netz.cfg()?'Noch nicht eingerichtet: Es fehlt der Zugang zur Datenbank.':'Zum Mitspielen scannen';
   }
   // wer mit dem Handy dabei ist, bekommt das Zeichen ans Namensschild
   function mark(){
