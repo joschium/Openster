@@ -157,7 +157,7 @@ function render(){
 
   const answered=(state.answered||[]).includes(k);
   $('guess').hidden=!guessing||answered||sentGuess===round;
-  $('note').textContent=guessing&&(answered||sentGuess===round)?'Abgeschickt ✓':bet?'Dein Einspruch liegt.':'';
+  $('note').textContent=guessing&&(answered||sentGuess===round)?'Titel & Interpret abgeschickt ✓':bet?'Dein Einspruch liegt.':'';
 
   // die Auflösung steht auf dem iPad; hier nur, was einen selbst betrifft
   const lines=[];
