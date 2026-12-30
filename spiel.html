@@ -501,6 +501,10 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 #others .peek{width:auto;align-self:center;margin:2px auto 0;padding:5px 14px;min-height:30px;border:0;border-radius:99px;background:transparent;box-shadow:none;font-size:12px;font-weight:600;opacity:.6}
 #others.compact .cells{display:none}
 #others.compact .row{grid-template-columns:var(--nw,92px)}
+#others.gliding{overflow:hidden;position:relative;z-index:6;max-width:none;min-width:0}
+#others.gliding .row{display:grid;grid-template-columns:var(--nw,92px) minmax(0,1fr);box-sizing:border-box;min-height:0;min-width:0;overflow:hidden;flex:none}
+#others.gliding .cells{display:grid;min-width:0;min-height:0;overflow:hidden;align-content:center;height:100%}
+#others.gliding .peek{flex:none;white-space:nowrap}
 /* alles Seltene liegt hinter einem Knopf in der Ecke */
 #menuBtn{display:none;position:fixed;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:13;width:44px;height:44px;margin:0;padding:0;border:1px solid rgba(140,122,92,.4);border-radius:50%;background:radial-gradient(circle,currentColor 2.2px,transparent 2.8px) center/9px 9px repeat-x content-box;color:#6d675e;cursor:pointer}
 html body.playing #menuBtn{display:block;width:44px;padding:0 8.5px}
@@ -1791,14 +1795,16 @@ function placeAsk(){
   if(chip.parentNode!=row)row.append(chip);
   row.classList.add('side');
   const within=e=>{let x=0,y=0;for(;e&&e!=game;e=e.offsetParent){x+=e.offsetLeft;y+=e.offsetTop}return [x,y]};
-  const [x,y]=within(box);
-  row.style.left=Math.max(0,Math.min(x+box.offsetWidth/2-row.offsetWidth/2,game.clientWidth-row.offsetWidth))+'px';
+  // klappt der Kasten gerade, zählt schon, wo er am Ende steht
+  let [x,y]=within(box);const goal=box.ziel,width=goal?.w??box.offsetWidth,height=goal?.h??box.offsetHeight;
+  if(goal)x+=goal.x-box.offsetLeft;
+  row.style.left=Math.max(0,Math.min(x+width/2-row.offsetWidth/2,game.clientWidth-row.offsetWidth))+'px';
   // nur was wirklich darunter liegt, zählt: die Überschrift steht meist weit links davon
   const left=row.offsetLeft,right=left+row.offsetWidth;
   const floor=Math.min(...[$('who').querySelector('span:not(.ask)'),...$('line').children].filter(e=>e&&e.offsetWidth).map(e=>{
     const [l,t]=within(e);return l<right+16&&l+e.offsetWidth>left-16?t:Infinity;
   }));
-  const under=y+box.offsetHeight,gap=Math.min(8,Math.floor((floor-under-row.offsetHeight)/2));
+  const under=y+height,gap=Math.min(8,Math.floor((floor-under-row.offsetHeight)/2));
   row.style.top=under+gap+'px';
   if(gap<4){row.classList.remove('side');$('who').append(chip)}
 }
@@ -1867,13 +1873,13 @@ function intro(){
   who.onanimationend=()=>who.classList.remove('arrive');
 }
 // während des Songs zeigt der Kasten nur den Stand; die Zeitleisten kommen beim Aufdecken und zwischen den Zügen
-let peek=null,peekKey,wasOpen=true;
+let peek=null,peekKey,wasOpen=true,reflow=false;
 function fold(){
   const box=$('others'),key=G.turn+'/'+G.phase;
   if(key!=peekKey){peek=null;peekKey=key}
   const open=peek??G.phase!='guess';
   const more=el('button','peek',open?'Nur den Stand zeigen':'Zeitleisten zeigen');
-  more.onclick=()=>{peek=!open;render(true)};box.append(more);
+  more.onclick=()=>{peek=!open;reflow=true;document.querySelectorAll('.dir').forEach(x=>x.remove());render(true)};box.append(more);
   box.classList.remove('compact');box.style.marginBottom='';
   const full=box.offsetHeight;
   // der freie Platz bleibt reserviert, damit darunter nichts springt
@@ -1894,61 +1900,42 @@ function faceTurn(){
 }
 // Kasten, Zeitleiste und Kartenstapel bewegen sich beim Zugwechsel im selben Takt
 const MOVE={duration:700,easing:'cubic-bezier(.4,0,.2,1)'};
-// Wechselt der Gegnerkasten Größe oder Platz, gleitet er dorthin. Bewegt werden dafür nur Abbilder per
-// transform: das rechnet die Grafik allein, ohne neues Layout, und ruckelt auch nicht, während Spotify lädt.
-// Der echte Kasten steht sofort an seinem Platz und wird erst am Ende wieder sichtbar.
+// Klappt der Gegnerkasten auf oder zu, ändert sich wirklich seine Breite und Höhe, samt Zeilen und Knopf: so
+// bleiben Ränder und Rundungen in jedem Bild heil, und am Ende wird nichts ausgetauscht. Während dessen behält
+// er das breite Layout (gliding); die Plätze werden dabei nur abgeschnitten und ausgeblendet
+let glideRun=0;
 function glideBox(){
   const box=$('others');
   if($('game').hidden||!box.offsetWidth||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
-  const small=box.classList.contains('compact'),from=rect(box),before=box.cloneNode(true);
+  const size=()=>({w:box.offsetWidth,h:box.offsetHeight,m:parseFloat(box.style.marginBottom)||0,rows:[...box.querySelectorAll('.row')].map(r=>r.offsetHeight)});
+  const was=box.classList.contains('compact'),from=size(),old=rect(box);
   requestAnimationFrame(()=>{
-    if($('game').hidden||box.classList.contains('compact')==small)return;
-    for(const old of document.querySelectorAll('.glide'))old.remove();
-    box.getAnimations().forEach(a=>a.cancel());
-    const to=rect(box),wide=small?box.cloneNode(true):before,w=small?to:from,n=small?from:to;
-    // Der Rahmen besteht aus Ecken, Kanten und Flächen, die nur verschoben und gestreckt werden: so bleiben
-    // Rand und Rundungen auch unterwegs heil. Darin schneidet ein Fenster den Inhalt des breiten Kastens ab
-    const look=getComputedStyle(box),R=16,line='1px solid '+look.borderTopColor,fill=look.backgroundColor;
-    const W=w.width,H=w.height,dw=W-n.width,dh=H-n.height;
-    const win=el('div','glide');
-    win.setAttribute('aria-hidden','true');
-    Object.assign(win.style,{position:'fixed',left:w.left+'px',top:w.top+'px',width:W+'px',height:H+'px',zIndex:5,pointerEvents:'none'});
-    // geschlossen sitzt der schmale Kasten an (ox|oy) innerhalb des breiten
-    const ox=n.left-w.left,oy=n.top-w.top,timing={...MOVE,fill:'both'};
-    const move=(e,shut)=>{const open='translate3d(0px,0px,0) scale(1,1)';e.animate((small?[shut,open]:[open,shut]).map(transform=>({transform})),timing)};
-    const part=(x,y,width,height,css,shut)=>{
-      const e=el('div');Object.assign(e.style,{position:'absolute',left:x+'px',top:y+'px',width:width+'px',height:height+'px',boxSizing:'border-box',transformOrigin:'0 0',willChange:'transform',...css});
-      win.append(e);move(e,shut);return e;
-    };
-    const at=(x,y,sx=1,sy=1)=>`translate3d(${x}px,${y}px,0) scale(${sx},${sy})`;
-    part(0,0,W,H,{borderRadius:R+'px',boxShadow:look.boxShadow},at(ox,oy,n.width/W,n.height/H));
-    const sx=(n.width-2*R)/(W-2*R),sy=(n.height-2*R)/(H-2*R),ex=ox+n.width-W,ey=oy+n.height-H;
-    // Fläche: Mitte und zwei Seitenstreifen, je ein halbes Pixel überlappend. Gestreckt wird um die eigene
-    // linke obere Ecke, verschoben also nur um den Versatz des schmalen Kastens
-    part(R-.5,.5,W-2*R+1,H-1,{background:fill},at(ox,oy,sx,(n.height-1)/(H-1)));
-    part(.5,R-.5,R,H-2*R+1,{background:fill},at(ox,oy,1,sy));
-    part(W-R-.5,R-.5,R,H-2*R+1,{background:fill},at(ex,oy,1,sy));
-    // Kanten
-    part(R,0,W-2*R,1,{background:look.borderTopColor},at(ox,oy,sx,1));
-    part(R,H-1,W-2*R,1,{background:look.borderTopColor},at(ox,ey,sx,1));
-    part(0,R,1,H-2*R,{background:look.borderTopColor},at(ox,oy,1,sy));
-    part(W-1,R,1,H-2*R,{background:look.borderTopColor},at(ex,oy,1,sy));
-    // Ecken
-    for(const [right,low] of [[0,0],[1,0],[0,1],[1,1]])part(right?W-R:0,low?H-R:0,R,R,{background:fill,
-      [low?'borderBottom':'borderTop']:line,[right?'borderRight':'borderLeft']:line,['border'+(low?'Bottom':'Top')+(right?'Right':'Left')+'Radius']:R+'px'},
-      at(right?ex:ox,low?ey:oy));
-    // Inhalt: das Fenster wandert mit der rechten unteren Ecke, das Abbild darin hält dagegen
-    const clip=el('div'),inner=el('div');
-    Object.assign(clip.style,{position:'absolute',left:0,top:0,width:W-6+'px',height:H-6+'px',overflow:'hidden',willChange:'transform'});
-    Object.assign(wide.style,{position:'absolute',left:0,top:0,width:W+'px',height:H+'px',margin:0,background:'transparent',borderColor:'transparent',boxShadow:'none',willChange:'transform'});
-    inner.append(wide);clip.append(inner);win.append(clip);$('game').append(win);
-    move(clip,at(ex,ey));move(inner,at(dw-ox,dh-oy));move(wide,at(ox,oy));
-    // die kleinen Karten blenden unterwegs ein oder aus
-    for(const cells of wide.querySelectorAll('.cells'))cells.animate(small?[{opacity:0},{opacity:0,offset:.25},{opacity:1}]:[{opacity:1},{opacity:0,offset:.7},{opacity:0}],timing);
-    // der echte Kasten kommt erst, wenn der Rahmen praktisch steht; der Inhalt des Abbilds geht gleichzeitig
-    const swap={duration:MOVE.duration,fill:'both'};
-    box.animate([{opacity:0},{opacity:0,offset:.9},{opacity:1}],{duration:MOVE.duration});
-    win.animate([{opacity:1},{opacity:1,offset:.9},{opacity:0}],swap).onfinish=()=>win.remove();
+    const shut=box.classList.contains('compact');
+    if($('game').hidden||shut==was)return;
+    const run=++glideRun;
+    for(const a of box.getAnimations({subtree:true}))a.cancel();
+    box.classList.remove('gliding');
+    const to=size(),timing={...MOVE,fill:'both'},end=rect(box);
+    // wo er am Ende steht, für alles, was sich daran ausrichtet (placeAsk)
+    box.ziel={w:to.w,h:to.h,x:box.offsetLeft};
+    box.classList.add('gliding');
+    let steps=[{width:from.w+'px',height:from.h+'px',marginBottom:from.m+'px'},{width:to.w+'px',height:to.h+'px',marginBottom:to.m+'px'}];
+    // hochkant hängt die Zeitleiste am Platz des Kastens: der ist vom ersten Bild an der endgültige, nur der Kasten
+    // selbst wächst oder schrumpft darin und wandert von seinem alten Ort herüber
+    if(upright()){
+      const side=(to.w-from.w)/2;
+      steps=[{width:from.w+'px',height:from.h+'px',margin:`0 ${side}px ${to.h+to.m-from.h}px`,translate:`${old.left+old.width/2-end.left-end.width/2}px ${old.top-end.top}px`},
+        {width:to.w+'px',height:to.h+'px',margin:`0 0px ${to.m}px`,translate:'0px 0px'}];
+    }
+    const all=[box.animate(steps,timing)];
+    box.querySelectorAll('.row').forEach((r,i)=>{if(from.rows[i])all.push(r.animate([{height:from.rows[i]+'px'},{height:to.rows[i]+'px'}],timing))});
+    for(const c of box.querySelectorAll('.cells'))all.push(c.animate(shut?[{opacity:1},{opacity:0,offset:.7},{opacity:0}]:[{opacity:0},{opacity:0,offset:.2},{opacity:1}],timing));
+    Promise.all(all.map(a=>a.finished)).then(()=>{
+      if(run!=glideRun)return;
+      box.classList.remove('gliding');box.ziel=null;
+      for(const a of all)a.cancel();
+      placeAsk();
+    }).catch(()=>{});
   });
 }
 let freshTimer;
@@ -2260,9 +2247,10 @@ function slide(old){
   requestAnimationFrame(()=>{
     if(!G||$('game').hidden)return;
     sizeLine();
-    const moving=[];
-    for(const c of $('line').querySelectorAll('.card[data-key]')){
-      const turning=c.classList.contains('flip'),from=old.get(c.dataset.key)||turning&&old.get('');if(!from||!from.width)continue;
+    const moving=[],shifted=reflow;reflow=false;
+    // beim Klappen wandert auch die schon gelegte, verdeckte Karte mit
+    for(const c of $('line').querySelectorAll(shifted?'.card':'.card[data-key]')){
+      const turning=c.classList.contains('flip'),from=c.dataset.key?old.get(c.dataset.key)||turning&&old.get(''):old.get('');if(!from||!from.width)continue;
       const to=rect(c),dx=from.left+from.width/2-to.left-to.width/2,dy=from.top+from.height/2-to.top-to.height/2;
       const sx=from.width/to.width,sy=from.height/to.height;
       if(Math.abs(dx)+Math.abs(dy)<1&&Math.abs(sx-1)+Math.abs(sy-1)<.02)continue;
@@ -2271,6 +2259,7 @@ function slide(old){
         :[{transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`},{transform:'none'}],MOVE).finished);
     }
     // nicht nach der Uhr, sondern wenn die Karten fertig sind: lädt das iPad gerade, starten sie später
+    if(shifted&&moving.length)for(const x of $('line').querySelectorAll('.slot'))x.style.opacity=0;
     const hidden=[...$('line').querySelectorAll('.slot')].filter(x=>x.style.opacity==='0');
     if(hidden.length)Promise.all(moving).catch(()=>{}).then(()=>{
       for(const x of hidden){x.style.opacity='';x.animate([{opacity:0},{opacity:1}],{duration:350,easing:'ease-out'})}
