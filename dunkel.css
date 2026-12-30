@@ -75,3 +75,4 @@ body.p-index{--bg:#161412;--fg:#d6cfc3;--hot:#c79a50}
 .p-spiel #names::before{background:linear-gradient(#5a4a33,#443726);box-shadow:inset 0 0 0 5px rgba(255,255,255,.07),0 6px 16px rgba(0,0,0,.4)}
 .p-spiel #names input{background:radial-gradient(circle at 13px 50%,var(--d-gold) 0 5px,transparent 6px),var(--d-card)}
 .p-spiel #names::after{border-color:#0c0b0a}
+.p-spiel #mode{background:rgba(255,255,255,.08)}
