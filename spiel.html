@@ -556,13 +556,22 @@ function movable(plate){
     };
   };
 }
-// ein neues Schild bekommt einen freien Platz, falls die Plätze schon festgelegt sind
+// sind die Plätze schon festgelegt, rückt ein neues Schild direkt neben die, die schon dasitzen:
+// erst unten, dann oben, zuletzt an die Seiten, und nie auf ein anderes Schild oder das iPad
 function seat(plate){
   const t=table(),others=plates().filter(e=>e!=plate);
   if(t.W&&others.some(placed)){
-    const side=t.tw/2+t.pw/2+6;
-    const spots=[...bench(t,t.perRow,1),[t.cx+side,t.cy],[t.cx-side,t.cy],...bench(t,t.perRow,-1)];
-    pin(plate,t,spots.find(p=>!others.some(o=>hits(t,at(o),p)))||spots[0]);
+    const clear=p=>!others.some(o=>Math.abs(at(o)[0]-p[0])<t.pw+6&&Math.abs(at(o)[1]-p[1])<PH+4);
+    const near=(p,list)=>list.length?Math.min(...list.map(o=>Math.hypot(at(o)[0]-p[0],at(o)[1]-p[1]))):Math.abs(p[0]-t.cx);
+    const row=side=>{
+      const list=[];
+      for(let x=t.pw/2;x<=t.W-t.pw/2;x+=2)list.push([x,t.cy+side*(t.th/2+28+22*(1-((x-t.cx)/(t.W/2))**2))]);
+      const here=others.filter(o=>side*(at(o)[1]-t.cy)>t.th/2);
+      // bei gleichem Abstand in Zugrichtung weiter: unten nach rechts, oben nach links
+      return list.filter(clear).sort((p,q)=>Math.round(near(p,here)/8)-Math.round(near(q,here)/8)||side*(q[0]-p[0]))[0];
+    };
+    const x=t.tw/2+t.pw/2+4,sides=[[t.cx+x,t.cy],[t.cx-x,t.cy]].filter(p=>p[0]>=t.pw/2&&p[0]<=t.W-t.pw/2&&clear(p));
+    pin(plate,t,row(1)||row(-1)||sides[0]||[t.cx,t.cy-t.th/2-28]);
   }
   layoutTable();order();
 }
