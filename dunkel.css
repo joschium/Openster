@@ -62,7 +62,8 @@ body.p-index{--bg:#161412;--fg:#d6cfc3;--hot:#c79a50}
 .p-spiel .row.picking{background:var(--d-on);color:var(--d-fg)}
 .p-spiel .row.can{border-color:#8d7440}
 .p-spiel .row.bet{border-color:var(--d-gold)}
-.p-spiel .slot.bet{background:var(--d-gold);border-color:var(--d-gold);color:var(--d-ink)}
+.p-spiel .slot.bet{background:rgba(217,165,76,.18);border-color:var(--d-gold);color:var(--d-gold)}
+.p-spiel .slot .coin{color:#1f1d1b}
 .p-spiel #stage::before{background-color:#35302a;box-shadow:2px 2px 0 #7d7366,4px 4px 0 #2b2721,6px 6px 0 #665e53,8px 8px 0 #26231e,10px 10px 0 #514b42,12px 12px 0 #211e1a,12px 16px 20px rgba(0,0,0,.5)}
 .p-spiel #fix .pop{background:var(--d-card);border-color:var(--d-edge)}
 .p-spiel #strict,.p-spiel #autoturn{border-color:var(--d-edge)}
