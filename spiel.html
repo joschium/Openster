@@ -464,6 +464,7 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 #menuBtn{display:none;position:fixed;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:13;width:44px;height:44px;margin:0;padding:0;border:1px solid rgba(140,122,92,.4);border-radius:50%;background:radial-gradient(circle,currentColor 2.2px,transparent 2.8px) center/9px 9px repeat-x content-box;color:#6d675e;cursor:pointer}
 html body.playing #menuBtn{display:block;width:44px;padding:0 8.5px}
 #menu{position:fixed;right:12px;bottom:calc(62px + env(safe-area-inset-bottom));z-index:13;display:flex;flex-direction:column;gap:2px;width:260px;box-sizing:border-box;padding:8px;border-radius:18px;background:#fffdf8;color:#1f1d1b;box-shadow:0 0 0 1px rgba(140,122,92,.3),0 14px 40px rgba(31,29,27,.25)}
+body.playing{overflow-x:clip}
 html body #menu>#autoBtn[aria-pressed]{background:transparent;color:inherit}
 html body #menu>*{position:static!important;transform:none!important;margin:0!important;opacity:1!important;box-sizing:border-box;width:100%;height:auto;min-height:46px;padding:8px 14px!important;border:0!important;border-radius:12px;background:transparent;box-shadow:none;color:inherit;font-size:15px;font-weight:600;text-align:left;text-decoration:none}
 #menu #speaker{display:flex;align-items:center;gap:10px}
@@ -1664,9 +1665,14 @@ function glideBox(){
   requestAnimationFrame(()=>{
     if($('game').hidden||box.classList.contains('compact')==small)return;
     const to=rect(box),timing={duration:600,easing:'cubic-bezier(.45,0,.2,1)'};
+    // wieder aufgeklappt fährt er vom rechten Rand herein
+    if(small){
+      const away=$('game').offsetLeft+$('game').clientWidth-to.left+20;
+      box.animate([{translate:`${away}px 0`,opacity:0},{opacity:1,offset:.5},{translate:'0 0',opacity:1}],{duration:750,easing:'cubic-bezier(.25,.8,.3,1)'});
+      return;
+    }
     const dx=from.left+from.width/2-to.left-to.width/2,dy=from.top-to.top,k=from.width/to.width;
-    box.animate([{translate:`${dx}px ${dy}px`,scale:k,opacity:0,transformOrigin:'50% 0'},{opacity:0,offset:small?0:.25},{translate:'0 0',scale:1,opacity:1,transformOrigin:'50% 0'}],timing);
-    if(!ghost)return;
+    box.animate([{translate:`${dx}px ${dy}px`,scale:k,opacity:0,transformOrigin:'50% 0'},{opacity:0,offset:.25},{translate:'0 0',scale:1,opacity:1,transformOrigin:'50% 0'}],timing);
     // das große Bild wandert mit und blendet dabei aus
     ghost.setAttribute('aria-hidden','true');
     Object.assign(ghost.style,{position:'fixed',left:from.left+'px',top:from.top+'px',width:from.width+'px',height:from.height+'px',margin:0,zIndex:5,pointerEvents:'none',transformOrigin:'50% 0'});
