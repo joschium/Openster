@@ -436,7 +436,7 @@ async function checkRejoin(){
   if(localStorage.joined&&Date.now()-localStorage.joinedAt<6*36e5&&Netz.cfg())try{
     const state=JSON.parse(await Netz.get(`rooms/${localStorage.joined}/state`)||'null');
     // nur solange das Spiel auf dem iPad offen ist und sich dort eben noch gemeldet hat
-    running=!!state?.on&&Date.now()-state.at<60000&&state.seats?.[(await Netz.signIn()).uid]!=null;
+    running=!!state?.on&&Math.abs(Date.now()-state.at)<90000&&state.seats?.[(await Netz.signIn()).uid]!=null;
   }catch(e){}
   link.hidden=!running;
 }
