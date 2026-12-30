@@ -440,7 +440,7 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
   .playing #game:has(#line.veiled) :is(#stage,#who,#controls){transform:translateX(calc(-50% - 10px))}
 }
 #line.veiled{opacity:0;visibility:hidden}
-#who.arrive>span:first-child{position:relative;z-index:15;pointer-events:none;display:inline-block;padding:4px 16px;margin:-4px -16px;border-radius:99px;white-space:nowrap;animation:arrive 1.8s cubic-bezier(.3,.7,.2,1) both}
+#who.arrive>span:first-child{position:relative;z-index:15;pointer-events:none;display:inline-block;padding:4px 16px;margin:-4px -16px;border-radius:99px;white-space:nowrap;animation:arrive 1.8s cubic-bezier(.3,.7,.2,1) var(--wait,0s) both}
 @keyframes arrive{0%{opacity:0;scale:1.6}
   16%,62%{opacity:1;scale:2;background:#1f1d1b;color:#f4efe6;box-shadow:0 0 0 1px #d9a54c,0 12px 30px rgba(0,0,0,.3)}}
 @media(prefers-reduced-motion:reduce){#who.arrive>span:first-child{animation:none}}
@@ -459,6 +459,17 @@ html body #menu>*{position:static!important;transform:none!important;margin:0!im
 #menu #theme::after{content:'Hell oder dunkel'}
 .webapp.upside body.playing #menuBtn{bottom:calc(34px + env(safe-area-inset-top))}
 .webapp.upside body.playing #menu{bottom:calc(86px + env(safe-area-inset-top))}
+</style>
+<style>
+/* Drehen: beide Bilder liegen übereinander und schwenken wie ein Plattenteller, kurz etwas verkleinert, damit keine Ecke abgeschnitten wird */
+html.spin::view-transition{background:var(--bg)}
+html.spin::view-transition-group(root){animation:none}
+html.spin::view-transition-image-pair(root){isolation:auto}
+html.spin::view-transition-old(root),html.spin::view-transition-new(root){mix-blend-mode:normal;height:100%;animation-duration:1s;animation-timing-function:cubic-bezier(.55,0,.25,1);animation-fill-mode:both}
+html.spin::view-transition-old(root){animation-name:spinOut}
+html.spin::view-transition-new(root){animation-name:spinIn}
+@keyframes spinOut{0%{rotate:0deg;scale:1;opacity:1}40%{opacity:1}50%{scale:.66}60%{opacity:0}100%{rotate:var(--spin);scale:1;opacity:0}}
+@keyframes spinIn{0%{rotate:calc(-1 * var(--spin));scale:1;opacity:0}40%{opacity:0}50%{scale:.66}60%{opacity:1}100%{rotate:0deg;scale:1;opacity:1}}
 </style>
 <style id="querStyle">
 /* zur kurzen Seite gedreht: der Inhalt wird hochkant aufgebaut und um 90 Grad gedreht */
@@ -1074,10 +1085,21 @@ function applyTurn(){
   }
 }
 function setAngle(a){angle=a;sessionStorage.angle=a;applyTurn()}
+// sichtbar drehen: das alte und das neue Bild schwenken gemeinsam auf die neue Seite
+function turnTo(a){
+  const root=document.documentElement;
+  const apply=()=>{setAngle(a);document.querySelectorAll('.dir').forEach(x=>x.remove());refit()};
+  if(a==angle||!document.startViewTransition||matchMedia('(prefers-reduced-motion:reduce)').matches){apply();return false}
+  let d=(a-angle+360)%360;if(d>180)d-=360;
+  root.style.setProperty('--spin',d+'deg');root.classList.add('spin');
+  const t=document.startViewTransition(apply);
+  t.finished.finally(()=>root.classList.remove('spin'));
+  return true;
+}
 new MutationObserver(applyTurn).observe(document.body,{attributes:true,attributeFilter:['class']});
 addEventListener('resize',applyTurn);
 applyTurn();
-$('turn').onclick=()=>{setAngle((angle+90)%360);document.querySelectorAll('.dir').forEach(x=>x.remove());refit()};
+$('turn').onclick=()=>turnTo((angle+90)%360);
 
 // zurück zum Start: das Spiel bleibt gespeichert und lässt sich fortsetzen
 $('back').onclick=()=>{
@@ -1524,7 +1546,10 @@ let facing;
 function faceTurn(){
   const now=G.turn+'/'+G.players.length;
   const p=G.players[G.turn],side=p.side||(p.top?'t':'b');
-  if(localStorage.autoturn&&facing!=now)setAngle({b:0,t:180,l:90,r:270}[side]);
+  if(localStorage.autoturn&&facing!=now){
+    // „… ist dran“ erscheint erst, wenn das Bild angekommen ist
+    const spun=turnTo({b:0,t:180,l:90,r:270}[side]);$('who').style.setProperty('--wait',spun?'.9s':'0s');
+  }else $('who').style.setProperty('--wait','0s');
   facing=now;
 }
 function render(keepMsg){
