@@ -439,9 +439,24 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
   #setup[data-step="1"].drop #mitte::before,#setup[data-step="1"].drop #mitte::after{width:36%;height:4.6%;background:#1f1d1b}
   #setup[data-step="1"].drop #mitte::before{rotate:45deg}
   #setup[data-step="1"].drop #mitte::after{rotate:-45deg}
-  #setup[data-step="1"].drop #names input.moving{scale:.7;opacity:.45}
+  #setup[data-step="1"].drop #names input.moving{scale:.3;opacity:0}
+  /* mit Handys dasselbe auf dem QR-Code: der Code tritt zurück, ein Kreuz wächst heraus */
+  #setup[data-step="1"] #lobby .qr{position:relative;transition:scale .2s}
+  #setup[data-step="1"] #lobby .qr>*{transition:opacity .2s}
+  #setup[data-step="1"] #lobby .qr::before,#setup[data-step="1"] #lobby .qr::after{content:'';position:absolute;left:50%;top:50%;translate:-50% -50%;width:0;height:4.6%;border-radius:99px;background:#1f1d1b;opacity:0;transition:width .4s cubic-bezier(.3,.8,.3,1),rotate .4s cubic-bezier(.3,.8,.3,1),opacity .2s}
+  #setup[data-step="1"].drop #lobby .qr{scale:1.12}
+  #setup[data-step="1"].drop #lobby .qr>*{opacity:.12}
+  #setup[data-step="1"].drop #lobby .qr::before,#setup[data-step="1"].drop #lobby .qr::after{width:46%;opacity:1}
+  #setup[data-step="1"].drop #lobby .qr::before{rotate:45deg}
+  #setup[data-step="1"].drop #lobby .qr::after{rotate:-45deg}
+  #setup[data-step="1"] #lobby .who{transition:translate .2s}
+  #setup[data-step="1"].drop #lobby .who{translate:0 22px;font-size:0;font-weight:700}
+  #setup[data-step="1"].drop #lobby .who::after{content:attr(data-gone);font-size:15px}
+  /* weniger als zwei geht nicht: das auch sagen */
+  #setup[data-step="1"].keep :is(#seatHint,#lobby .who){font-size:0;font-weight:700}
+  #setup[data-step="1"].keep :is(#seatHint,#lobby .who)::after{content:'Mindestens zwei spielen mit';font-size:15px}
   #setup[data-step="1"].drop #seatHint{font-size:0}
-  #setup[data-step="1"].drop #seatHint::after{content:'Loslassen zum Entfernen';font-size:15px}
+  #setup[data-step="1"].drop #seatHint::after{content:attr(data-gone);font-size:15px}
   #setup[data-step="1"].phones #mitte{display:none}
   #setup[data-step="1"] #lobby{order:2;flex:none;flex-direction:column;gap:12px;margin:0;text-align:center}
   /* Platte und QR-Code sind gleich groß: die eine dreht sich auf die andere */
@@ -698,7 +713,7 @@ function drawNames(){
       rotate:look.rotate=='none'?'0deg':look.rotate,
       // neben dem Handy-Zeichen rückt der Name etwas zur Seite
       transform:ready?'translateX(-9px)':'none',
-      opacity:plate.classList.contains('moving')&&$('setup').classList.contains('drop')?0:look.opacity});
+      opacity:look.opacity,scale:look.scale=='none'?'1':look.scale});
     tag.classList.toggle('empty',!plate.value);
   }
   requestAnimationFrame(drawNames);
@@ -719,25 +734,37 @@ function movable(plate){
     if(!edges())return;
     const x=e.clientX,y=e.clientY,from=at(plate);let moved=false;
     const to=m=>[from[0]+m.clientX-x,from[1]+m.clientY-y];
-    const middle=([px,py])=>{const t=table();return Math.abs(px-t.cx)<150&&Math.abs(py-t.cy)<170};
+    // zum Entfernen zählt die sichtbare Platte bzw. der QR-Code; beim Hinausziehen erst etwas weiter draußen
+    const middle=([px,py])=>{
+      const disc=$('setup').classList.contains('phones')?document.querySelector('#lobby .qr'):$('mitte');
+      const box=$('names').getBoundingClientRect(),r=disc.getBoundingClientRect();
+      const reach=r.width/2/($('setup').classList.contains('drop')?1.05:1);
+      return Math.hypot(px+box.left-r.left-r.width/2,py+box.top-r.top-r.height/2)<reach;
+    };
     plate.setPointerCapture(e.pointerId);
     plate.onpointermove=m=>{
       if(!moved&&Math.hypot(m.clientX-x,m.clientY-y)<9)return;
       if(!moved){moved=true;plate.blur();plate.classList.add('moving')}
       plate.style.translate=`calc(-50% + ${m.clientX-x}px) calc(-50% + ${m.clientY-y}px)`;
       // schon unterwegs dreht sich das Schild zur nächsten Kante
-      const cur=parseFloat(plate.style.rotate)||0;
-      plate.style.rotate=nearAngle(cur,ANGLE[nearest(to(m))])+'deg';
-      $('setup').classList.toggle('drop',middle(to(m))&&plates().length>2);
+      // über der Platte dreht es sich nicht mehr, sonst kreiselt es dort zwischen den Kanten
+      const over=middle(to(m));
+      if(!over){const cur=parseFloat(plate.style.rotate)||0;plate.style.rotate=nearAngle(cur,ANGLE[nearest(to(m))])+'deg'}
+      // der Name verschwindet im Kreuz, darunter steht, wen es trifft
+      if(over)for(const e of [$('seatHint'),document.querySelector('#lobby .who')])
+        if(e)e.dataset.gone=plate.value.trim()?'Loslassen: '+plate.value.trim()+' entfernen':'Loslassen zum Entfernen';
+      $('setup').classList.toggle('drop',over&&plates().length>2);
+      $('setup').classList.toggle('keep',over&&plates().length<=2);
     };
     plate.onpointerup=plate.onpointercancel=u=>{
       plate.onpointermove=plate.onpointerup=plate.onpointercancel=null;
       if(!moved)return;
-      $('setup').classList.remove('drop');
+      const over=middle(to(u));
+      $('setup').classList.remove('drop','keep');
       const drop=()=>{plate.classList.remove('moving');plate.style.translate=''};
       if(u.type!='pointerup')return glide(()=>{drop();layoutTable()});
       const p=to(u);
-      if(middle(p)){
+      if(over){
         if(plates().length>2){drop();return removeName(plate)}
         return glide(()=>{drop();layoutTable()});
       }
