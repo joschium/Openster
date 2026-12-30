@@ -1115,9 +1115,12 @@ function hearable(c,song){
 
 // ---------- eigene Playlists ----------
 const loaded=new Map(),picked=new Set();
+// womit zuletzt gespielt wurde, steht in der Auswahl vorn; alles andere bleibt in der Reihenfolge von Spotify
+const recent=stored('recent','[]');
+function rank(b,key){const i=recent.indexOf(key);if(i>=0)b.style.order=i-100}
 function add(l){
   const b=document.createElement('button');
-  b.textContent=l.name;b.dataset.id=l.id;b.setAttribute('aria-pressed',false);
+  b.textContent=l.name;b.dataset.id=l.id;rank(b,l.id);b.setAttribute('aria-pressed',false);
   b.onclick=async()=>{
     if(picked.delete(l.id))return b.setAttribute('aria-pressed',false);
     b.disabled=true;
@@ -1165,6 +1168,7 @@ for(const set of stored('sets','[]')){
   const b=document.createElement('button');
   b.textContent=`${set.name} (${set.cards.length})`;b.setAttribute('aria-pressed',false);
   b.onclick=()=>b.setAttribute('aria-pressed',!pickedSets.delete(set)&&!!pickedSets.add(set));
+  rank(b,'set:'+set.name);
   $('saved').append(b);$('savedBox').hidden=false;
 }
 // Karten ohne gelbe Markierung gelten als geprüft, markierte werden wie Playlist-Songs geprüft
@@ -1225,6 +1229,8 @@ $('start').onclick=async()=>{
   const names=[...$('names').children].map((i,n)=>i.value.trim()||'Person '+(i.dataset.nr||n+1));
   localStorage.players=JSON.stringify([...$('names').children].map(i=>i.value.trim()));
   // gespeicherte Karten zuletzt, damit sie bei doppelten Songs gewinnen
+  const used=[...picked,...[...pickedSets].map(x=>'set:'+x.name)];
+  localStorage.recent=JSON.stringify([...used,...stored('recent','[]').filter(x=>!used.includes(x))].slice(0,30));
   const deck=[...new Map([...picked].flatMap(id=>loaded.get(id)).concat([...pickedSets].flatMap(fromSet)).map(s=>[key(s),s])).values()];
   if(deck.length<names.length+10)return say('Zu wenige Songs. Wähle mehr aus.');
   const paused=stored('game','null');
