@@ -162,10 +162,10 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 /* hochkant mit kleinem Gegnerkasten: er steht rechts über der Karte, die Zeitleiste bekommt die ganze Höhe.
    Die Zeilen bleiben gleich, damit die Karte nicht springt */
 @media(orientation:portrait) and (min-width:700px){
-  #game:not([hidden]):has(#others.compact):has(#line:not(.veiled)){grid-template-areas:'line others' 'line ask' 'line .' 'line stage' 'line who' 'line controls' 'line .' 'foot foot'}
-  #game:has(#others.compact) #line:not(.veiled){padding:8px 0}
-  .webapp #game:has(#others.compact) #line:not(.veiled){padding:44px 0 8px}
-  body.playing:has(#others.compact):has(#line:not(.veiled)) :is(#msg,#open){left:30%}
+  #game:not([hidden]):has(#others.compact){grid-template-areas:'line others' 'line ask' 'line .' 'line stage' 'line who' 'line controls' 'line .' 'foot foot'}
+  #game:has(#others.compact) #line{padding:8px 0}
+  .webapp #game:has(#others.compact) #line{padding:44px 0 8px}
+  body.playing:has(#others.compact) :is(#msg,#open){left:30%}
 }
 /* Reihenfolge hochkant: Personen, Playlists, Optionen, Start */
 #setup:not([hidden]){display:flex;flex-direction:column}
@@ -472,14 +472,6 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
   body:has(#setup[data-step="1"]:not([hidden])) #rotate{display:none}
 }
 /* im Spiel */
-#line:not(.veiled){transition:opacity .5s ease}
-/* hochkant steht der Stapel in der Mitte, bis die Zeitleiste links dazukommt */
-@media(orientation:portrait) and (min-width:700px){
-  .playing :is(#stage,#who,#controls){transition:transform .7s cubic-bezier(.4,0,.2,1)}
-  .playing #game:has(#line.veiled) :is(#stage,#who,#controls){transform:translateX(calc(-50% - 10px))}
-}
-#line.veiled{opacity:0;visibility:hidden}
-.playing #game.fresh :is(#stage,#who,#controls){transition:none}
 #line>:is(.card,.slot):not(.drag){transition:translate .25s cubic-bezier(.3,.7,.3,1),background-color .2s,border-color .2s}
 @property --small{syntax:'<number>';inherits:false;initial-value:1}
 #stage .card.drag,#line .card.drag{transition:--small .2s}
@@ -1914,8 +1906,7 @@ function render(keepMsg){
   // die verdeckte Karte hat noch keinen Schlüssel: merken, wo sie liegt, damit sie nach dem Umdrehen mitgleitet
   const down=$('line').querySelector('.card.hidden');
   if(down){const r=rect(down),w=down.offsetWidth,h=down.offsetHeight;old.set('',{left:r.left+r.width/2-w/2,top:r.top+r.height/2-h/2,width:w,height:h})}
-  const unveil=$('line').classList.contains('veiled');
-  const before=$('others').offsetWidth,stageWas=rect($('stage')).left,grew=shownCols&&cols>shownCols;
+  const before=$('others').offsetWidth,parts=['stage','who','controls'].map(id=>[$(id),rect($(id))]),grew=shownCols&&cols>shownCols;
   shownCols=cols;
   $('others').style.setProperty('--cols',cols);
   $('others').replaceChildren(...G.players.map((x,k)=>{
@@ -1962,15 +1953,18 @@ function render(keepMsg){
   // nur verschieben statt die Breite zu animieren: das läuft ohne neues Layout und damit flüssig
   if(!matchMedia('(prefers-reduced-motion:reduce)').matches){
     const timing=MOVE;
-    const d=$('others').offsetWidth-before,dx=stageWas-rect($('stage')).left;
+    const d=$('others').offsetWidth-before;
     if(grew&&!opened&&before&&d>0)$('others').animate([{transform:`translateX(${d}px)`},{transform:'none'}],timing);
-    // im selben Bild wie Kasten und Zeitleiste loslaufen
-    if(stageWas&&before&&Math.abs(dx)>1&&!vertical()&&!$('game').classList.contains('fresh'))requestAnimationFrame(()=>
-      $('stage').animate([{transform:`translate3d(${dx}px,0,0)`},{transform:'translate3d(0,0,0)'}],timing));
+    // im selben Bild wie Kasten und Zeitleiste loslaufen, erst wenn alles gezeichnet ist
+    if(before&&!$('game').classList.contains('fresh'))requestAnimationFrame(()=>{
+      for(const [e,was] of parts){
+        const now=rect(e);if(!was.width||!now.width)continue;
+        const dx=was.left+was.width/2-now.left-now.width/2,dy=was.top+was.height/2-now.top-now.height/2;
+        if(Math.abs(dx)+Math.abs(dy)>1)e.animate([{transform:`translate3d(${dx}px,${dy}px,0)`},{transform:'translate3d(0,0,0)'}],timing);
+      }
+    });
   }
   status();
-  // vor dem ersten Play bleibt die Zeitleiste noch weg, nach der Joker-Karte sieht man sie
-  $('line').classList.toggle('veiled',G.phase=='ready'&&!G.peek);
   intro();
 
   $('line').classList.toggle('full',p.cards.length-(G.right&&(G.phase=='shown'||G.phase=='won')?1:0)>4);
@@ -2079,18 +2073,14 @@ function render(keepMsg){
   // noch einmal, wenn die Höhe mit allen Knöpfen feststeht
   fitText();
   placeAsk();requestAnimationFrame(placeAsk);
-  slide(old,unveil);
+  slide(old);
 }
 // Karten, die Platz machen, gleiten im selben Takt wie der Kasten an ihren neuen Platz und wechseln dabei weich die Größe
-function slide(old,unveil){
+function slide(old){
   if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
   requestAnimationFrame(()=>{
     if(!G||$('game').hidden)return;
     sizeLine();
-    if(unveil){
-      if(!$('line').classList.contains('veiled'))$('line').animate([{transform:upright()?'translate3d(-70px,0,0)':'translate3d(0,30px,0)',opacity:0},{transform:'translate3d(0,0,0)',opacity:1}],MOVE);
-      return;
-    }
     for(const c of $('line').querySelectorAll('.card[data-key]')){
       const turning=c.classList.contains('flip'),from=old.get(c.dataset.key)||turning&&old.get('');if(!from||!from.width)continue;
       const to=rect(c),dx=from.left+from.width/2-to.left-to.width/2,dy=from.top+from.height/2-to.top-to.height/2;
