@@ -201,7 +201,7 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 #rotate{display:none}
 @media(orientation:portrait) and (min-width:700px){
   #rotate{display:block;position:absolute;right:12px;top:calc(62px + env(safe-area-inset-top));margin:0;padding:6px 12px;border:1px solid rgba(140,122,92,.4);border-radius:99px;font-size:13px;opacity:.75}
-  .playing #rotate{position:fixed;top:auto;right:165px;bottom:calc(14px + env(safe-area-inset-bottom));padding:4px 10px;font-size:12px}
+  .playing #rotate{position:fixed;top:auto;right:130px;max-width:calc(50vw - 190px);bottom:calc(14px + env(safe-area-inset-bottom));padding:4px 10px;font-size:12px}
 }
 .dir{position:fixed;z-index:9;pointer-events:none;padding:8px 14px;border-radius:99px;background:#1f1d1b;color:#f4efe6;border:1.5px solid #d9a54c;box-shadow:0 6px 18px rgba(0,0,0,.25);font-size:16px;font-weight:700;white-space:nowrap;animation:peek 2.6s ease both}
 @keyframes peek{0%{opacity:0;scale:.9}12%,75%{opacity:1;scale:1}100%{opacity:0}}
@@ -270,8 +270,12 @@ label:has(#strict){display:flex;align-items:center;justify-content:center;gap:10
   .webapp body:not(.playing) #rotate{top:calc(62px + env(safe-area-inset-top))}
   .webapp #others{margin-top:calc(2.5vh + 62px)}
 }
-#turn{position:fixed;right:14px;top:calc(8px + env(safe-area-inset-top));z-index:7;width:auto;margin:0;padding:6px 12px;border:1px solid #c6bba7;border-radius:99px;background:transparent;font-size:13px;font-weight:600;opacity:.7}
-.webapp #turn{top:calc(56px + env(safe-area-inset-top));opacity:1}
+#turn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(3px + env(safe-area-inset-bottom));z-index:7;width:auto;margin:0;padding:3px 14px;border:1px solid #c6bba7;border-radius:99px;background:transparent;font-size:12px;font-weight:600;opacity:.7}
+/* gedreht ist oben, was am Gerät unten ist */
+.upside #turn{bottom:auto;top:calc(3px + env(safe-area-inset-bottom))}
+/* gehört die Karte jemand anderem, steht „Jahr falsch?“ unten rechts, nicht über dem Drehen-Knopf */
+.playing #controls>#fix{position:fixed;right:150px;bottom:calc(10px + env(safe-area-inset-bottom));margin:0}
+@media(orientation:portrait){.playing #controls>#fix{right:14px;bottom:calc(52px + env(safe-area-inset-bottom))}}
 html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transform:rotate(180deg);transform-origin:50% 50%}
 /* gedreht liegt der untere Rand unter der Statusleiste: dort Platz lassen */
 .webapp.upside body.playing{padding-bottom:calc(34px + env(safe-area-inset-top))}
@@ -280,20 +284,19 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 /* Spiel mit Handys: Auswahl und Beitritt */
 #mode{margin-top:8px;justify-content:center}
 #mode button{width:auto;margin:0;padding:7px 14px;font-size:14px}
-#lobby{order:0;text-align:center}
-#lobby p{margin:6px 0 0;font-size:13px}
-#lobby .qr{display:block;width:190px;max-width:60vw;margin:8px auto 0;padding:6px;border:0;border-radius:18px;background:#f4efe6;line-height:0}
+#lobby{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:8px}
+#lobby p{margin:0;max-width:170px;font-size:13px;text-align:left}
+#lobby .qr{flex:none;width:160px;margin:0;padding:3px;border:0;border-radius:14px;background:#f4efe6;line-height:0}
 #lobby .qr[hidden]{display:none}
 .qr svg{display:block;width:100%;height:auto}
-/* hochkant wird die Seite länger: der Startknopf bleibt unten im Bild */
+/* quer soll „Spiel starten“ auch mit Code und vielen Namen ohne Scrollen sichtbar sein */
+@media(orientation:landscape) and (min-width:900px){
+  #setup.phones input{padding-top:6px;padding-bottom:6px}
+  #setup.phones #left{padding-top:12px;padding-bottom:10px}
+  #setup.phones #lobby .qr{width:132px}
+}
 @media(orientation:portrait){
   #setup.phones #go{position:sticky;bottom:calc(56px + env(safe-area-inset-bottom));z-index:5}
-}
-/* quer bekommt der Code eine eigene Spalte, „Spiel starten“ bleibt ohne Scrollen sichtbar */
-@media(orientation:landscape) and (min-width:900px){
-  #setup.phones:not([hidden]){max-width:1130px;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 196px;grid-template-areas:'left music lobby' 'go go lobby'}
-  #lobby{grid-area:lobby;align-self:center}
-  #lobby .qr{width:100%}
 }
 #roomBtn{position:fixed;left:250px;bottom:calc(10px + env(safe-area-inset-bottom));margin:0;padding:8px;width:auto;font-size:12px;opacity:.6}
 #roomBox{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(20,18,16,.6)}
@@ -1266,7 +1269,6 @@ function render(keepMsg){
     });
     const chip=el('span','chips-t');chip.append(el('u'));swap.append(' ',chip);
     swap.disabled=p.tokens<1;swap.setAttribute('aria-label',p.tokens<1?'Anderer Song: kein Token übrig':'Anderer Song, kostet 1 Token');
-    if(G.slot!=null&&G.picking==null)$('controls').append(el('p','hint','Tippe zum Umdrehen auf die verdeckte Karte.'));
   }
   if(G.phase=='shown'||G.phase=='won'){
     const box=el('details');box.id='fix';

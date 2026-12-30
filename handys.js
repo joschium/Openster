@@ -51,7 +51,7 @@ const Antwort=(()=>{
   const buttons=['Nur dieses Gerät','Mit Handys'].map((text,i)=>{
     const b=el('button','',text);b.type='button';b.onclick=()=>choose(!!i);mode.append(b);return b;
   });
-  $('s1').append(mode);$('setup').append(lobby);
+  $('s1').append(mode,lobby);
   const roomButton=el('button','link','QR-Code');roomButton.id='roomBtn';roomButton.hidden=true;
   const overlay=el('div');overlay.id='roomBox';overlay.hidden=true;
   overlay.innerHTML='<div><div class="qr"></div><p>Mit Openster oder der Handykamera scannen.</p><p class="who" role="status"></p><button type="button">Schließen</button></div>';
@@ -87,9 +87,9 @@ const Antwort=(()=>{
     if(!on)overlay.hidden=true;
     const names=Object.values(seats());
     lobby.querySelector('.qr').hidden=!ready;
-    overlay.querySelector('.who').textContent=names.length?'Dabei: '+names.join(', '):'';
+    overlay.querySelector('.who').textContent=names.length?'Startklar: '+names.join(', '):'';
     lobby.querySelector('.who').textContent=!Netz.cfg()?'Noch nicht eingerichtet: Es fehlt der Zugang zur Datenbank.':
-      !ready?'Verbinde …':names.length?'Dabei: '+names.join(', '):'Mit Openster oder der Handykamera scannen.';
+      !ready?'Verbinde …':names.length?'Startklar: '+names.join(', '):'Mit Openster oder der Handykamera scannen.';
   }
   function choose(value){
     on=value;localStorage.handys=value?'1':'';
