@@ -339,6 +339,8 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 #opts{display:flex;flex-wrap:wrap;gap:0 22px}
 #opts label{display:flex;align-items:center;gap:8px;margin:0;min-height:36px;font-size:13.5px;color:#6d675e}
 #setup #opts input{width:19px;height:19px;border-radius:6px}
+#opts small{display:block;font-size:12px;line-height:1.3;opacity:.85}
+#lobby .who small{display:block;max-width:320px;margin:4px auto 0;font-size:14px;font-weight:400;line-height:1.35;opacity:.75}
 #setup #opts input::after{width:5px;height:9px;margin-top:-2px}
 /* mit Handys steht der Code über den Playlists */
 #lobby{display:flex;align-items:center;gap:18px;margin:0 0 14px}
@@ -632,7 +634,7 @@ html.quer body.playing{position:fixed;left:50%;top:50%;width:100vh;width:100dvh;
 <div id="savedBox" hidden><h2>Gespeicherte Karten</h2><div class="chips" id="saved"></div></div>
 </div>
 <div id="opts">
-<label><input type="checkbox" id="strict" checked> Nur bestätigte Jahre</label>
+<label><input type="checkbox" id="strict" checked> <span>Nur bestätigte Jahre<small>Songs mit unsicherem Jahr werden übersprungen</small></span></label>
 </div>
 </div>
 <div id="go">
