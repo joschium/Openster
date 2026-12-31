@@ -300,6 +300,15 @@ label:has(#strict,#autoturn){display:flex;align-items:center;justify-content:cen
 #others .typed span.no{opacity:.7}
 #others .typed span.no::after{content:"✗";color:#b4473c}
 #others.compact .typed{display:none}
+/* ab vier Personen ist darunter kein Platz mehr: das Eingetippte steht dann neben dem Namen, die Zeile bleibt so flach wie vorher */
+#game:not([data-size=few]) #others.guessed:not(.compact) .row{grid-template-columns:var(--nw,92px) 204px max-content}
+#game:not([data-size=few]) #others.guessed .typed{grid-column:2;grid-row:1;width:204px;min-width:0;flex-wrap:nowrap;gap:3px;padding:0}
+#game:not([data-size=few]) #others.guessed .cells{grid-column:3;grid-row:1}
+#game:not([data-size=few]) #others.guessed .typed span{min-width:0;gap:3px;padding:1px 6px;font-size:11px}
+#game:not([data-size=few]) #others.guessed .typed span:nth-child(3){flex:none}
+/* die Mini-Karten geben dafür etwas Breite ab */
+@media(orientation:landscape){#game:not([data-size=few]) #others.guessed{--cw:min(76px,calc((min(100vw,1100px) - 552px - var(--nw,92px)) / var(--cols)))}}
+@media(orientation:portrait){#game:not([data-size=few]) #others.guessed{--cw:min(72px,calc((100vw - 312px - var(--nw,92px)) / var(--cols)))}}
 .webapp .playing #open{top:calc(104px + env(safe-area-inset-top))}
 @media(orientation:portrait) and (min-width:700px){
   .webapp body:not(.playing) #rotate{top:calc(62px + env(safe-area-inset-top))}
@@ -2262,6 +2271,7 @@ function render(keepMsg){
     }
     return row;
   }));
+  $('others').classList.toggle('guessed',!!$('others').querySelector('.typed'));
   nameWidth();
   const opened=fold();
   // ändert sich an der Zeitleiste nichts (z. B. wenn der Song anläuft), bleibt sie stehen,
