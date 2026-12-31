@@ -2430,7 +2430,8 @@ function render(keepMsg){
     box.ontoggle=()=>{
       pop.style.marginLeft='';if(!box.open)return;
       box.dataset.used=1;
-      const r=rect(pop),shift=Math.max(8-r.left,Math.min(0,vw()-8-r.right));
+      // der Spielbereich schneidet seitlich ab, also an ihm ausrichten, nicht am Bildschirm
+      const r=rect(pop),g=rect($('game')),shift=Math.max(Math.max(8,g.left)-r.left,Math.min(0,Math.min(vw()-8,g.right)-r.right));
       pop.style.marginLeft=shift+'px';
     };
     $('controls').append(box);placeFix();
