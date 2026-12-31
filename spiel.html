@@ -121,7 +121,11 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 #seatBets button{transition:translate .2s}
 #seatBets button.dragged{z-index:40;box-shadow:0 14px 30px rgba(31,29,27,.45);animation:none;transition:none}
 /* nach dem Drücken leuchten die freien Stellen dezent gold */
-#line.betting>.slot:not(.bet){border-color:#d9a54c;background:rgba(217,165,76,.14);color:#a87a24}
+#line.betting>.slot:not(.bet){border:2px solid #d9a54c;background:rgba(217,165,76,.34);color:#8a6014;box-shadow:0 0 10px 1px rgba(217,165,76,.55);animation:slotBlink .5s ease-in-out 3}
+@keyframes slotBlink{50%{background:#e8b75f;box-shadow:0 0 22px 7px rgba(232,183,95,.95)}}
+/* der Token liegt gerade in einer Lücke: an seinem Platz bleibt nur der Umriss */
+#seatBets button.away{background:rgba(255,253,248,.85);color:#8a6014;border:2.5px dashed #d9a54c;box-shadow:none}
+#seatBets button.wait{opacity:.35}
 #seatBets button.on{background:#1f1d1b;color:#f4efe6;border-color:#d9a54c}
 #seatBets button:active{scale:.9}
 @keyframes seatIn{from{opacity:0;scale:.4}}
@@ -1423,6 +1427,8 @@ $('start').onclick=async()=>{
   const paused=stored('game','null');
   if(paused?.v==2&&paused.phase!='won'&&!await ask('Neues Spiel starten?','Das pausierte Spiel wird dabei verworfen.','Neues Spiel'))return;
   $('start').disabled=true;say('Startkarten werden geprüft …');
+  // neues Spiel: die Tokens liegen wieder an den Plätzen
+  localStorage.removeItem('betspots');
   G={v:2,players:names.map((name,i)=>({name,cards:[],tokens:2,side:sideOf(seats[i])})),bets:[],picking:null,turn:0,phase:'ready',used:[],deck,strict:$('strict').checked,song:null,slot:null};
   ahead=null;
   // jede Person bekommt eine offene Startkarte
@@ -1702,7 +1708,7 @@ function betButtons(){
   const active=G&&!$('game').hidden&&byButton()&&G.phase=='guess'&&G.slot!=null&&!flipping;
   $('line').classList.toggle('betting',!!active&&G.picking!=null);
   const who=!active?[]:G.players.map((p,k)=>({p,k,bet:G.bets.some(b=>b.p==k)})).filter(x=>x.k!=G.turn&&
-    (G.picking!=null?x.k==G.picking:x.bet||x.p.tokens>=1&&openSlots()>0));
+    (x.bet||x.p.tokens>=1&&openSlots()>0));
   const have=new Map([...seatBets.children].map(b=>[+b.dataset.k,b]));
   for(const [k,b] of have)if(!who.some(x=>x.k==k))b.remove(),have.delete(k);
   if(!who.length)return;
@@ -1719,8 +1725,9 @@ function betButtons(){
   const busy=['#stage .card','#others','#line>*','#who>*','#askRow>*','#controls button','#controls summary','#back','#menuBtn','#fix summary']
     .flatMap(q=>[...document.querySelectorAll(q)]).map(rect).filter(r=>r.width&&r.height);
   const covers=(x,y)=>busy.reduce((sum,r)=>sum+Math.max(0,Math.min(x+size,r.right+6)-Math.max(x,r.left-6))*Math.max(0,Math.min(y+size,r.bottom+6)-Math.max(y,r.top-6)),0);
-  const taken=[],names=plates().map((e,i)=>e.value.trim()||'Person '+(e.dataset.nr||i+1));
-  for(const x of who){
+  const taken=[],names=plates().map((e,i)=>e.value.trim()||'Person '+(e.dataset.nr||i+1)),homes=seatHomes();
+  // wer seinen Token selbst hingelegt hat, zuerst: die anderen weichen ihm aus
+  for(const x of [...who].sort((y,z)=>!!homes[z.p.name]-!!homes[y.p.name])){
     let b=have.get(x.k);
     if(!b){
       b=el('button');b.type='button';b.dataset.k=x.k;b.append(el('b'),el('span'));
@@ -1731,12 +1738,22 @@ function betButtons(){
     // zu breit für eine Zeile: erst kleiner schreiben, dann darf er umbrechen
     ink.font='700 15px system-ui,sans-serif';
     name.style.fontSize=Math.max(12,Math.min(15,15*(size-22)/wide(x.p.name)))+'px';
-    what.textContent=x.k==G.picking?'ziehen':x.bet?'zurück':'Einspruch';
-    b.classList.toggle('on',x.bet||x.k==G.picking);
+    what.textContent=x.k==G.picking?'ziehen':x.bet?'zurückholen':'Einspruch';
+    b.classList.toggle('on',x.k==G.picking);b.classList.toggle('away',x.bet);
+    b.classList.toggle('wait',G.picking!=null&&x.k!=G.picking);
     b.setAttribute('aria-label',x.bet?`Einspruch von ${x.p.name} zurücknehmen`:`${x.p.name} erhebt Einspruch`);
     // wer gerade gedrückt hat, dessen Knopf bleibt, wo er ist: sonst spränge er unter dem Finger weg
-    const at=a+'/'+W+'/'+H;
-    if(b.dataset.at!=at||x.k!=G.picking){
+    const at=a+'/'+W+'/'+H,home=homes[x.p.name];
+    if(home){
+      // selbst hingelegt: dieselbe Stelle am Gerät, auch wenn das Bild gedreht ist, und zur nächsten Kante gewandt
+      const [fx,fy]=home,cx=fx*innerWidth,cy=fy*innerHeight,d={b:innerHeight-cy,t:cy,l:cx,r:innerWidth-cx};
+      const near=Object.keys(d).reduce((m,n)=>d[n]<d[m]?n:m),u=point({clientX:cx,clientY:cy});
+      const fit=(v,low,high)=>Math.max(low,Math.min(high,v));
+      Object.assign(b.style,{left:fit(u.clientX-size/2,margin.l,W-margin.r-size)+'px',top:fit(u.clientY-size/2,margin.t,H-margin.b-size)+'px',
+        rotate:{b:0,r:-90,t:180,l:90}[sideNow(near)]+'deg'});
+      b.style.setProperty('--size',size+'px');
+      b.dataset.at=at;
+    }else if(b.dataset.at!=at||G.picking==null){
       const flat=side=='b'||side=='t',[from,to]=flat?[margin.l,W-margin.r-size]:[margin.t,H-margin.b-size];
       // von der Person aus gesehen von links nach rechts, wie die Namensschilder
       const mates=G.players.map((p,k)=>({p,k})).filter(y=>y.k!=G.turn&&sideNow(y.p.side)==side).sort((y,z)=>names.indexOf(y.p.name)-names.indexOf(z.p.name));
@@ -1757,8 +1774,10 @@ function betButtons(){
     taken.push([parseFloat(b.style.left),parseFloat(b.style.top)]);
   }
 }
-// Drücken meldet den Einspruch an. Danach lässt sich der Knopf auf eine freie Stelle ziehen (auch in einem Zug),
-// oder man tippt die Stelle an. Nochmal drücken heißt doch nicht
+// Der Knopf ist wie ein Token auf dem Tisch: man kann ihn hinschieben, wo man will, dort bleibt er liegen.
+// Antippen meldet den Einspruch an (nochmal = doch nicht), auf eine freie Stelle ziehen legt ihn gleich dorthin
+const seatHomes=()=>{try{return window.TOUR?{}:JSON.parse(localStorage.betspots||'{}')}catch(e){return {}}};
+let thrown;
 function seatDrag(b,k){
   const free=()=>[...$('line').querySelectorAll('.slot:not(.bet)')];
   const under=event=>{
@@ -1766,27 +1785,50 @@ function seatDrag(b,k){
     return free().find(x=>{const r=rect(x);return u.clientX>r.left-18&&u.clientX<r.right+18&&u.clientY>r.top-18&&u.clientY<r.bottom+18});
   };
   const aim=spot=>free().forEach(x=>x.classList.toggle('aim',x==spot));
+  const may=()=>!G.bets.some(x=>x.p==k)&&(G.picking==null||G.picking==k)&&G.players[k].tokens>=1;
   b.onpointerdown=e=>{
     e.preventDefault();
-    const again=G.picking==k,{clientX:x,clientY:y}=point(e);let moved=false;
+    const {clientX:x,clientY:y}=point(e);let moved=false;
     b.setPointerCapture(e.pointerId);
-    // schon beim Aufsetzen des Fingers: es geht darum, wer schneller ist
-    if(!again)challenge(k);
     b.onpointermove=event=>{
       const m=point(event);
       moved||=Math.hypot(m.clientX-x,m.clientY-y)>10;
-      if(!moved||G.picking!=k)return;
+      if(!moved)return;
       b.classList.add('dragged');b.style.translate=`${m.clientX-x}px ${m.clientY-y}px`;
-      aim(under(event));
+      if(may()){$('line').classList.add('betting');aim(under(event))}
     };
     b.onpointerup=b.onpointercancel=event=>{
       b.onpointermove=b.onpointerup=b.onpointercancel=null;
-      const spot=moved&&event.type=='pointerup'&&G.picking==k&&under(event);
-      b.classList.remove('dragged');b.style.translate='';aim();
-      if(spot)spot.click();else if(again&&!moved&&event.type=='pointerup')challenge(k);
+      const up=event.type=='pointerup';
+      if(!moved){if(up&&(G.picking==null||G.picking==k))challenge(k);return}
+      const spot=up&&may()&&under(event),dropped=b.getBoundingClientRect(),seen=rect(b);
+      aim();
+      if(spot){
+        const i=+spot.dataset.i;
+        // der Token fliegt von hier aus in die Lücke
+        thrown={k,x:seen.left+seen.width/2,y:seen.top+seen.height/2};
+        b.classList.remove('dragged');b.style.translate='';
+        if(G.picking!=k)challenge(k);
+        if(G.picking==k)place(i);
+        return;
+      }
+      if(up&&!window.TOUR){
+        const homes=seatHomes();
+        homes[G.players[k].name]=[(dropped.left+dropped.width/2)/innerWidth,(dropped.top+dropped.height/2)/innerHeight];
+        localStorage.betspots=JSON.stringify(homes);
+      }
+      // ohne Gleiten: er liegt, wo man ihn losgelassen hat
+      b.style.translate='';b.dataset.at='';betButtons();
+      requestAnimationFrame(()=>b.classList.remove('dragged'));
     };
   };
   b.onclick=e=>{if(!e.detail)challenge(k)};
+}
+// wo der Token einer Person liegt: von dort fliegt er in die Lücke und dorthin zurück
+function tokenAt(k){
+  if(thrown?.k==k){const at=thrown;thrown=null;return at}
+  const b=byButton()&&seatBets.querySelector(`[data-k="${k}"]`),r=b&&rect(b);
+  return r&&r.width?{x:r.left+r.width/2,y:r.top+r.height/2}:null;
 }
 // nach dem Gleiten der Karten liegt alles woanders: dann noch einmal ausweichen
 let seatLater;
@@ -2514,7 +2556,7 @@ function render(keepMsg){
       }
       else{
         const bet=G.bets.find(x=>x.slot==i),who=bet&&G.players[bet.p].name;
-        const b=el('button',bet?'slot bet':'slot',bet?'':'+');
+        const b=el('button',bet?'slot bet':'slot',bet?'':'+');b.dataset.i=i;
         if(bet){const u=el('u','coin',initials(bet.p));u.dataset.p=bet.p;b.append(u)}
         b.setAttribute('aria-label',(i==0?'Ganz an den Anfang':'Nach '+p.cards[i-1].year)+(who?`, belegt von ${who}`:''));
         // ein gelegter Token lässt sich durch Antippen zurücknehmen
@@ -2721,14 +2763,16 @@ function coinMoves(was){
     rowCoin=k=>{const u=$('others').children[k]?.querySelector('.chips-t u:last-of-type');return u&&!u.parentNode.textContent?u:null};
     for(const k of placed){
       const u=$('line').querySelector(`.slot .coin[data-p="${k}"]`),to=spots.slots.get(k);
-      if(!was.rows[k]||!to)continue;
+      const source=tokenAt(k)||was.rows[k];
+      if(!source||!to)continue;
       // das Feld füllt sich im selben Takt, statt schlagartig golden zu sein
       u.parentNode.animate([{backgroundColor:'transparent',borderColor:'rgba(217,165,76,.25)'},{}],{duration:FLY,easing:'ease-in'});
-      morph(was.rows[k],to,u);
+      morph(source,to,u);
     }
     for(const k of gone){
       const from=was.slots.get(k);if(!from)continue;
-      if(G.phase=='guess'&&spots.rows[k])morph(spots.rows[k],from,rowCoin(k),true);
+      const home=G.phase=='guess'&&(tokenAt(k)||spots.rows[k]);
+      if(home)morph(home,from,rowCoin(k),true);
       else poof(from);
     }
     const losers=diff.map((d,k)=>d<0?k:-1).filter(k=>k>=0);

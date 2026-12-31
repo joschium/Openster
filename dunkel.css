@@ -48,6 +48,8 @@ body.p-index{--bg:#161412;--fg:#d6cfc3;--hot:#c79a50}
 /* Digitales Spiel */
 .p-spiel button,.p-spiel input,.p-spiel select{border-color:var(--d-edge)}
 .p-spiel button.main,.p-spiel #open{background:var(--d-gold);color:var(--d-ink);border-color:var(--d-gold)}
+/* „Weiter“ hell, damit es nicht wie eines der goldenen Namensschilder aussieht */
+html body.p-spiel #setup[data-step="1"] #next{background:#f4efe6;color:#1f1d1b;border-color:#f4efe6}
 .p-spiel button[aria-pressed=true]{background:var(--d-on);color:var(--d-fg);border-color:var(--d-gold)}
 .p-spiel #s2 .chips button[aria-pressed=true]{border-color:var(--d-gold)}
 .p-spiel #mixlink{background:var(--d-gold);border-color:var(--d-gold)}
