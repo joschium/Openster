@@ -441,7 +441,7 @@ $('disc').onclick=async()=>{
   },{capture:true,once:true});
   let done=false;
   try{
-    await scanner.start({facingMode:'environment'},{fps:15,disableFlip:true},async text=>{
+    await scanner.start({facingMode:'environment'},{fps:10,disableFlip:true},async text=>{
       const id=trackId(text),join=text.match(/handy\.html\?r=([A-Z0-9]{5})\b/i);
       if(done)return;
       // QR-Code vom Spiel: als Mitspieler dazukommen, ohne die App zu verlassen
@@ -455,6 +455,9 @@ $('disc').onclick=async()=>{
       say('');
       play(id).catch(e=>say(e.message));
     });
+    // liegt das Handy mit offener Kamera herum, geht sie nach einer Minute aus (schont den Akku)
+    const open=scanner;
+    setTimeout(()=>{if(open&&scanner===open&&!done)$('disc').click()},60000);
   }catch(e){scanner=null;$('disc').classList.remove('scan');say('Kamera nicht verfügbar. Bitte Zugriff erlauben.')}
 };
 

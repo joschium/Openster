@@ -146,13 +146,20 @@ async function connect(){
       if(same){if(state.seats?.[uid]!=null)localStorage.joinedAt=Date.now();return}
       // damit die Startseite „Zurück zum Spiel“ anbieten kann
       if(state?.seats?.[uid]!=null)localStorage.joinedAt=Date.now();
-      net(state?'':'Warte auf das iPad …');render();
+      net(state?'':'Warte auf das iPad …');render();nap();
       if(state&&!greeted){greeted=true;alive('here')}
     },()=>net('Verbindung unterbrochen, neuer Versuch …'));
   }catch(e){net(e.message)}
 }
 // Das iPad zeigt das Handy am Namensschild nur, solange diese Seite offen ist: dafür meldet sie sich regelmäßig
 let greeted=false;
+// ist das Spiel vorbei oder am iPad nicht mehr offen, darf sich der Bildschirm nach einer Minute wieder ausschalten
+let dozing;
+function nap(){
+  const rest=state&&(state.phase=='won'||state.on===false);
+  if(!rest){clearTimeout(dozing);dozing=null}
+  else dozing||=setTimeout(()=>{dozing=null;lock?.release().catch(()=>{})},60000);
+}
 function alive(type){if(uid&&room&&stream)Netz.post(`rooms/${room}/act/${uid}`,{type}).catch(()=>{})}
 setInterval(()=>{if(!document.hidden)alive('here')},10000);
 document.addEventListener('visibilitychange',()=>alive(document.hidden?'gone':'here'));
@@ -356,7 +363,7 @@ $('guess').onsubmit=e=>{
   send({type:'guess',round,title,artist,year}).catch(()=>{sentGuess=null;render()});
 };
 // Bildschirm anlassen, solange man mitspielt
-document.addEventListener('pointerdown',async()=>{try{if(!lock){lock=await navigator.wakeLock?.request('screen');lock?.addEventListener('release',()=>lock=null)}}catch(e){}});
+document.addEventListener('pointerdown',async()=>{try{if(!lock){lock=await navigator.wakeLock?.request('screen');lock?.addEventListener('release',()=>lock=null);nap()}}catch(e){}});
 connect();
 </script>
 <script src="aktuell.js"></script>
