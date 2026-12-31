@@ -116,24 +116,17 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 #zoom{position:fixed;z-index:25;box-sizing:border-box;width:230px;padding:12px 16px;border:1px solid #ddd4c4;border-radius:14px;background:#fff;box-shadow:0 12px 34px rgba(31,29,27,.3);text-align:center;line-height:1.3;overflow-wrap:anywhere;pointer-events:none}
 #zoom>*{display:block}#zoom b{font-size:34px;line-height:1.15}#zoom i{font-size:16px}#zoom em{font-size:16px;opacity:.75}
 /* ohne Handys: für jede Person ein runder Einspruch-Knopf an ihrer Tischseite */
-#seatBets button{position:fixed;z-index:24;box-sizing:border-box;width:var(--size);height:var(--size);margin:0;padding:6px;border:3px solid #fffdf8;border-radius:50%;background:#d9a54c;color:#1f1d1b;box-shadow:0 6px 18px rgba(31,29,27,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:600 11.5px/1.2 system-ui,sans-serif;font-family:inherit;touch-action:none;-webkit-user-select:none;user-select:none;animation:seatIn .25s cubic-bezier(.3,1.5,.5,1) backwards}
+#seatBets button{position:fixed;z-index:24;box-sizing:border-box;width:var(--size);height:var(--size);margin:0;padding:5px;border:2px solid #8a6014;border-radius:50%;background:#d9a54c;color:#1f1d1b;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;animation:seatIn .25s cubic-bezier(.3,1.5,.5,1) backwards}
 #seatBets button b{max-width:100%;text-align:center;line-height:1.15;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
-#seatBets button{transition:translate .2s}
-#seatBets button.dragged{z-index:40;box-shadow:0 14px 30px rgba(31,29,27,.45);animation:none;transition:none}
 /* nach dem Drücken leuchten die freien Stellen dezent gold */
 #line.betting>.slot:not(.bet){border:2px solid #d9a54c;background:rgba(217,165,76,.24);color:#8a6014;box-shadow:0 0 6px rgba(217,165,76,.4);animation:slotBlink .9s ease-in-out}
 @keyframes slotBlink{50%{background:rgba(232,183,95,.6);box-shadow:0 0 13px 3px rgba(232,183,95,.65)}}
 /* der Token liegt gerade in einer Lücke: an seinem Platz bleibt nur der Umriss */
-#seatBets button.away{background:rgba(255,253,248,.85);color:#8a6014;border:2.5px dashed #d9a54c;box-shadow:none}
+#seatBets button.away{background:rgba(255,253,248,.85);color:#8a6014;border:2.5px dashed #d9a54c}
 #seatBets button.wait{opacity:.35}
-#seatBets button{-webkit-touch-callout:none}
-#seatBets button.held{scale:1.12;box-shadow:0 0 0 4px rgba(217,165,76,.55),0 18px 30px rgba(31,29,27,.45)}
-/* mehr als ein Token: darunter schaut der Stapel heraus */
-#seatBets button.pile{box-shadow:0 4px 0 -1px #b98a35,0 6px 0 -1px #fffdf8,0 9px 0 -2px #9c7330,0 14px 20px rgba(31,29,27,.35)}
-#seatBets button.away.pile{box-shadow:none}
 /* die einzelne Münze: unterwegs am Finger und in der Lücke */
 .seatCoin,#line.coins .slot .coin{box-sizing:border-box;flex:none;display:flex;align-items:center;justify-content:center;width:46px;height:46px;border:3px solid #fffdf8;border-radius:50%;background:#d9a54c;color:#1f1d1b;box-shadow:0 5px 12px rgba(31,29,27,.4);font:700 16px/1 system-ui,sans-serif;text-decoration:none}
-.seatCoin{position:fixed;z-index:45;pointer-events:none}
+.seatCoin{position:fixed;z-index:45;pointer-events:none;font-size:15px;text-align:center;overflow:hidden}
 #line.coins>.slot.bet{overflow:visible!important;position:relative;z-index:3;touch-action:none}
 #seatBets button.on{background:#1f1d1b;color:#f4efe6;border-color:#d9a54c}
 #seatBets button:active{scale:.9}
@@ -1437,7 +1430,6 @@ $('start').onclick=async()=>{
   if(paused?.v==2&&paused.phase!='won'&&!await ask('Neues Spiel starten?','Das pausierte Spiel wird dabei verworfen.','Neues Spiel'))return;
   $('start').disabled=true;say('Startkarten werden geprüft …');
   // neues Spiel: die Tokens liegen wieder an den Plätzen
-  localStorage.removeItem('betspots');
   G={v:2,players:names.map((name,i)=>({name,cards:[],tokens:2,side:sideOf(seats[i])})),bets:[],picking:null,turn:0,phase:'ready',used:[],deck,strict:$('strict').checked,song:null,slot:null};
   ahead=null;
   // jede Person bekommt eine offene Startkarte
@@ -1707,12 +1699,69 @@ $('others').addEventListener('click',e=>{
   big.style.left=Math.max(8,Math.min(vw()-8-w,r.left+r.width/2-w/2))+'px';
   big.style.top=(r.bottom+8+h>vh()-8?r.top-h-8:r.bottom+8)+'px';
 },true);
-// Wer ohne Handy spielt, erhebt Einspruch mit dem eigenen Knopf. Er liegt an der Seite, an der die Person sitzt,
-// ist ihr zugedreht und weicht Karten und Knöpfen aus. Hat jemand gedrückt, bleibt nur dessen Knopf (nochmal = doch nicht)
+// Wer ohne Handy spielt, hat an seiner Tischseite einen kleinen Münzstapel. Die oberste Münze zieht man in eine Lücke
+// (oder tippt den Stapel an und dann die Lücke). Die Stapel liegen fest und halten sich von Karten und Knöpfen fern
 const byButton=()=>window.TOUR||localStorage.handys!='1';
 const seatBets=document.body.appendChild(Object.assign(document.createElement('div'),{id:'seatBets'}));
 // so hoch ist die Statusleiste
 const notch=document.body.appendChild(Object.assign(document.createElement('div'),{style:'position:fixed;visibility:hidden;width:0;height:env(safe-area-inset-top)'}));
+const STACK=76,DEPTH=14; // Münze, und Platz zum Rand hin für die Münzen darunter
+// Seite der Person, gesehen vom gedrehten Bild aus
+const sideNow=side=>({0:'b',270:'r',180:'t',90:'l'})[(((ANGLE[side||'b']-turned())%360)+360)%360];
+// Abstand zum Rand. Als Web-App liegt das obere Ende des Geräts unter Statusleiste und Weichzeichner
+function seatMargin(){
+  const web=document.documentElement.classList.contains('webapp'),margin={t:8,b:8,l:8,r:8};
+  if(web){for(const k in margin)margin[k]=16;margin[sideNow('t')]=56+notch.offsetHeight}
+  return margin;
+}
+// Platz freihalten, wo sonst keiner wäre: an den Seiten links und rechts wird das Spiel schmaler,
+// hochkant auch oben und unten niedriger. Quer liegen die Stapel oben und unten neben Karte und Knöpfen
+function seatRoom(){
+  const game=$('game');
+  for(const x of ['width','max-width','height','margin-top','margin-bottom','margin-left','margin-right'])game.style.removeProperty(x);
+  if(!G||game.hidden||!byButton())return;
+  const sides=new Set(G.players.map(p=>sideNow(p.side))),margin=seatMargin();
+  const need=side=>sides.has(side)?margin[side]+DEPTH+STACK:0;
+  const wide=vw()-2*Math.max(need('l'),need('r'));
+  if(game.offsetWidth>wide){game.style.width=game.style.maxWidth=wide+'px';game.style.marginLeft=game.style.marginRight='auto'}
+  if(!upright()||!(sides.has('t')||sides.has('b')))return;
+  const height=game.offsetHeight,from=rect(game),top=Math.max(0,need('t')-from.top),bottom=Math.max(0,need('b')-(vh()-from.bottom));
+  game.style.setProperty('height',height-top-bottom+'px','important');
+  game.style.marginTop=top+'px';game.style.marginBottom=bottom+'px';
+}
+// Wo die Stapel liegen: an der eigenen Kante gleichmäßig verteilt, neben allem, was dort schon ist.
+// Auch wer dran ist, behält seinen Platz, so rückt von Zug zu Zug nichts
+function seatSpots(obstacles){
+  const W=vw(),H=vh(),margin=seatMargin(),names=plates().map((e,i)=>e.value.trim()||'Person '+(e.dataset.nr||i+1));
+  let result;
+  for(const size of [STACK,64,54]){
+    const spots=[],placed=[];let clean=true;
+    G.players.forEach((p,k)=>{
+      const side=sideNow(p.side),flat=side=='t'||side=='b',depth=margin[side]+DEPTH+size;
+      // von der Person aus gesehen von links nach rechts, wie die Namensschilder
+      const mates=G.players.map((q,j)=>j).filter(j=>sideNow(G.players[j].side)==side).sort((a,b)=>names.indexOf(G.players[a].name)-names.indexOf(G.players[b].name));
+      const share=(mates.indexOf(k)+1)/(mates.length+1),part=side=='b'||side=='l'?share:1-share;
+      const low=(flat?margin.l:margin.t)+size/2,high=(flat?W-margin.r:H-margin.b)-size/2,want=low+part*(high-low);
+      const off=margin[side]+DEPTH+size/2,across=side=='b'?H-off:side=='r'?W-off:off;
+      const inBand=r=>({b:r.bottom>H-depth,t:r.top<depth,l:r.left<depth,r:r.right>W-depth})[side];
+      const blocked=obstacles.filter(inBand).map(r=>flat?[r.left-6,r.right+6]:[r.top-6,r.bottom+6]);
+      let best;
+      for(let at=low;at<=high;at+=4){
+        const x=flat?at:across,y=flat?across:at;
+        let hit=blocked.reduce((sum,[u,v])=>sum+Math.max(0,Math.min(at+size/2,v)-Math.max(at-size/2,u)),0);
+        hit+=placed.reduce((sum,[u,v])=>sum+Math.max(0,size+6-Math.hypot(u-x,v-y)),0);
+        const cost=hit*1000+Math.abs(at-want);
+        if(!best||cost<best.cost)best={x,y,hit,cost};
+      }
+      clean&&=!best.hit;
+      placed.push([best.x,best.y]);
+      spots[k]={left:best.x-size/2,top:best.y-size/2,size,side};
+    });
+    result=spots;
+    if(clean)break;
+  }
+  return result;
+}
 function betButtons(){
   const active=G&&!$('game').hidden&&byButton()&&G.phase=='guess'&&G.slot!=null&&!flipping;
   $('line').classList.toggle('betting',!!active&&G.picking!=null);
@@ -1722,76 +1771,45 @@ function betButtons(){
   const have=new Map([...seatBets.children].map(b=>[+b.dataset.k,b]));
   for(const [k,b] of have)if(!who.some(x=>x.k==k))b.remove(),have.delete(k);
   if(!who.length)return;
-  const a=turned(),W=vw(),H=vh(),web=document.documentElement.classList.contains('webapp');
-  // Seite der Person, gesehen vom gedrehten Bild aus
-  const sideNow=side=>({0:'b',270:'r',180:'t',90:'l'})[(((ANGLE[side||'b']-a)%360)+360)%360];
-  // Abstand zum Rand. Als Web-App liegt das obere Ende des Geräts unter Statusleiste und Weichzeichner
-  const gap=web?22:10,margin={t:gap,b:gap,l:gap,r:gap};
-  if(web)margin[sideNow('t')]=62+notch.offsetHeight;
-  // Knöpfe so groß, dass auch längere Namen ganz hineinpassen
-  ink.font='700 15px system-ui,sans-serif';
-  const wide=name=>ink.measureText(name).width;
-  const size=Math.round(Math.max(92,Math.min(112,Math.max(...who.map(x=>wide(x.p.name)))+28)));
-  const busy=['#stage .card','#others','#line','#line>*','#who>*','#askRow>*','#controls button','#controls summary','#back','#menuBtn','#fix summary']
+  const obstacles=['#stage .card','#others','#line','#who>*','#askRow>*','#controls button','#controls summary','#back','#menuBtn','#fix summary','#rotate','#speaker','#quit']
     .flatMap(q=>[...document.querySelectorAll(q)]).map(rect).filter(r=>r.width&&r.height);
-  const covers=(x,y)=>busy.reduce((sum,r)=>sum+Math.max(0,Math.min(x+size,r.right+6)-Math.max(x,r.left-6))*Math.max(0,Math.min(y+size,r.bottom+6)-Math.max(y,r.top-6)),0);
-  const taken=[],names=plates().map((e,i)=>e.value.trim()||'Person '+(e.dataset.nr||i+1)),homes=seatHomes();
-  // wer seinen Token selbst hingelegt hat, zuerst: die anderen weichen ihm aus
-  for(const x of [...who].sort((y,z)=>!!homes[z.p.name]-!!homes[y.p.name])){
+  const at=[turned(),vw(),vh(),...G.players.map(p=>p.side)].join();
+  // die Stapel bleiben liegen; neu gerechnet wird nur, wenn sich das Bild ändert oder etwas in sie hineinwächst
+  const covered=b=>{const r=rect(b);return obstacles.some(o=>r.right>o.left&&r.left<o.right&&r.bottom>o.top&&r.top<o.bottom)};
+  const stale=who.some(x=>{const b=have.get(x.k);return !b||b.dataset.at!=at||G.picking==null&&covered(b)});
+  const spots=stale&&seatSpots(obstacles);
+  ink.font='700 15px system-ui,sans-serif';
+  for(const x of who){
     let b=have.get(x.k);
-    if(!b){
-      b=el('button');b.type='button';b.dataset.k=x.k;b.append(el('b'),el('span'));
+    const fresh=!b;
+    if(fresh){
+      b=el('button');b.type='button';b.dataset.k=x.k;b.append(el('b'));
       seatDrag(b,x.k);seatBets.append(b);
     }
-    const [name,what]=b.children,side=sideNow(x.p.side);
-    name.textContent=x.p.name;
-    // zu breit für eine Zeile: erst kleiner schreiben, dann darf er umbrechen
-    ink.font='700 15px system-ui,sans-serif';
-    name.style.fontSize=Math.max(12,Math.min(15,15*(size-22)/wide(x.p.name)))+'px';
-    // wie ein kleiner Münzstapel: so viele Token liegen noch hier
-    const left=coinsOf(x.k);
-    what.textContent=left>0?`×${amount(left)}`:'zurück';
-    b.classList.toggle('on',x.k==G.picking);b.classList.toggle('away',left<=0);b.classList.toggle('pile',left>1);
-    b.classList.toggle('wait',G.picking!=null&&x.k!=G.picking);
-    b.setAttribute('aria-label',x.bet?`Einspruch von ${x.p.name} zurücknehmen`:`${x.p.name} erhebt Einspruch`);
-    // wer gerade gedrückt hat, dessen Knopf bleibt, wo er ist: sonst spränge er unter dem Finger weg
-    const at=a+'/'+W+'/'+H,home=homes[x.p.name];
-    // beim Einspruch selbst bleibt alles liegen, sonst spränge der Stapel unter dem Finger weg
-    if(b.dataset.at!=at||G.picking==null){
-      let want,face=side;
-      if(home){
-        // selbst hingelegt: dieselbe Stelle am Gerät, auch wenn das Bild gedreht ist, und zur nächsten Kante gewandt
-        const [fx,fy]=home,cx=fx*innerWidth,cy=fy*innerHeight,d={b:innerHeight-cy,t:cy,l:cx,r:innerWidth-cx};
-        const u=point({clientX:cx,clientY:cy});
-        want=[u.clientX-size/2,u.clientY-size/2];
-        face=sideNow(Object.keys(d).reduce((m,n)=>d[n]<d[m]?n:m));
-      }else{
-        // von der Person aus gesehen von links nach rechts, wie die Namensschilder
-        const mates=G.players.map((p,k)=>({p,k})).filter(y=>y.k!=G.turn&&sideNow(y.p.side)==side).sort((y,z)=>names.indexOf(y.p.name)-names.indexOf(z.p.name));
-        const share=(mates.findIndex(y=>y.k==x.k)+1)/(mates.length+1),part=side=='b'||side=='l'?share:1-share;
-        const along=(low,high)=>low+part*(high-low),right=W-margin.r-size,bottom=H-margin.b-size;
-        want={b:[along(margin.l,right),bottom],t:[along(margin.l,right),margin.t],l:[margin.l,along(margin.t,bottom)],r:[right,along(margin.t,bottom)]}[side];
-      }
-      // die freie Stelle, die dem Wunsch am nächsten liegt: nie auf Zeitleiste, Karten oder Knöpfen
-      let best;
-      const right=W-margin.r-size,bottom=H-margin.b-size;
-      for(let left=margin.l;left<right+12;left+=12)for(let top=margin.t;top<bottom+12;top+=12){
-        const l=Math.min(left,right),t=Math.min(top,bottom);
-        const near=taken.some(([u,v])=>Math.hypot(u-l,v-t)<size+8);
-        const cost=covers(l,t)*1000+(near?1e7:0)+Math.hypot(l-want[0],t-want[1]);
-        if(!best||cost<best.cost)best={l,t,cost};
-      }
-      Object.assign(b.style,{left:best.l+'px',top:best.t+'px',rotate:{b:0,r:-90,t:180,l:90}[face]+'deg'});
-      b.style.setProperty('--size',size+'px');
+    if(spots){
+      const to=spots[x.k];
+      Object.assign(b.style,{left:to.left+'px',top:to.top+'px',rotate:{b:0,r:-90,t:180,l:90}[to.side]+'deg'});
+      b.style.setProperty('--size',to.size+'px');
       b.dataset.at=at;
     }
-    taken.push([parseFloat(b.style.left),parseFloat(b.style.top)]);
+    const size=parseFloat(b.style.getPropertyValue('--size')),name=b.firstChild;
+    name.textContent=x.p.name;
+    // zu breit für eine Zeile: erst kleiner schreiben, dann darf er umbrechen
+    name.style.fontSize=Math.max(11,Math.min(15,15*(size-12)/ink.measureText(x.p.name).width))+'px';
+    stackLook(b,coinsOf(x.k));
+    b.classList.toggle('on',x.k==G.picking);
+    b.classList.toggle('wait',G.picking!=null&&x.k!=G.picking);
+    b.setAttribute('aria-label',x.bet?`Einspruch von ${x.p.name} zurücknehmen`:`${x.p.name} erhebt Einspruch`);
   }
 }
-// Der Knopf ist wie ein Token auf dem Tisch: man kann ihn hinschieben, wo man will, dort bleibt er liegen.
-// Antippen meldet den Einspruch an (nochmal = doch nicht). Ziehen nimmt die oberste Münze mit, auf eine freie
-// Stelle gelegt ist das der Einspruch. Länger gedrückt halten hebt den ganzen Stapel an: dann lässt er sich verschieben
-const seatHomes=()=>{try{return window.TOUR?{}:JSON.parse(localStorage.betspots||'{}')}catch(e){return {}}};
+// ein echter Stapel: für jeden Token eine Münze, die unteren schauen zum Rand hin heraus
+function stackLook(b,left){
+  const coins=Math.max(0,Math.ceil(left));
+  b.classList.toggle('away',!coins);
+  const under=[];
+  for(let i=1;i<Math.min(coins,5);i++)under.push(`0 ${i*5-1}px 0 -1px #d9a54c`,`0 ${i*5+1}px 0 0 #8a6014`);
+  b.style.boxShadow=coins?[...under,`0 ${Math.min(coins,5)*5}px 8px -2px rgba(31,29,27,.35)`].join():'';
+}
 let thrown;
 function seatDrag(b,k){
   const free=()=>[...$('line').querySelectorAll('.slot:not(.bet)')];
@@ -1804,67 +1822,59 @@ function seatDrag(b,k){
   let coin;
   b.onpointerdown=e=>{
     e.preventDefault();
-    const {clientX:x,clientY:y}=point(e);let moved=false,held=false;
+    const {clientX:x,clientY:y}=point(e);let moved=false;
     b.setPointerCapture(e.pointerId);
-    const hold=setTimeout(()=>{if(!moved){held=true;b.classList.add('held')}},450);
     b.onpointermove=event=>{
       const m=point(event);
       moved||=Math.hypot(m.clientX-x,m.clientY-y)>10;
       if(!moved)return;
-      clearTimeout(hold);
-      if(held){b.classList.add('dragged');b.style.translate=`${m.clientX-x}px ${m.clientY-y}px`;return}
-      // man nimmt die oberste Münze, der Stapel bleibt liegen
+      // man nimmt die oberste Münze, darunter kommt die nächste zum Vorschein
       if(!coin&&may()){
-        coin=seatCoin(k,b.style.rotate);
-        const rest=G.players[k].tokens-1;b.children[1].textContent=rest>0?`×${amount(rest)}`:'';
+        coin=seatCoin(k,b.style.rotate,parseFloat(b.style.getPropertyValue('--size')));
+        stackLook(b,G.players[k].tokens-1);
         $('line').classList.add('betting');
       }
-      if(coin){moveCoin(coin,m);aim(under(event))}
+      if(coin){
+        const spot=under(event);
+        aim(spot);coin.fit(!!spot);moveCoin(coin,m);
+      }
     };
     b.onpointerup=b.onpointercancel=event=>{
       b.onpointermove=b.onpointerup=b.onpointercancel=null;
       const up=event.type=='pointerup';
-      clearTimeout(hold);b.classList.remove('held');
-      if(held){
-        if(!moved)return;
-        // der Stapel zieht um
-        if(up&&!window.TOUR){
-          const at=b.getBoundingClientRect(),homes=seatHomes();
-          homes[G.players[k].name]=[(at.left+at.width/2)/innerWidth,(at.top+at.height/2)/innerHeight];
-          localStorage.betspots=JSON.stringify(homes);
-        }
-      }else{
-        if(!moved){if(up&&(G.picking==null||G.picking==k))challenge(k);return}
-        if(!coin)return;
-        const spot=up&&may()&&under(event),seen=rect(coin),flying=coin;
-        coin=null;aim();
-        if(spot){
-          const i=+spot.dataset.i;
-          flying.remove();
-          // die Münze fliegt von hier aus in die Lücke
-          thrown={k,x:seen.left+seen.width/2,y:seen.top+seen.height/2};
-          if(G.picking!=k)challenge(k);
-          if(G.picking==k)place(i);
-          return;
-        }
-        // neben allen Lücken losgelassen: die Münze gleitet zurück auf den Stapel
-        const home=rect(b);
-        flying.animate([{translate:'0px 0px'},{translate:`${home.left+home.width/2-seen.left-seen.width/2}px ${home.top+home.height/2-seen.top-seen.height/2}px`}],{duration:220,easing:'ease-out',fill:'forwards'})
-          .finished.then(()=>{flying.remove();betButtons()});
-        if(G.picking!=k)$('line').classList.remove('betting');
+      if(!moved){if(up&&(G.picking==null||G.picking==k))challenge(k);return}
+      if(!coin)return;
+      const spot=up&&may()&&under(event),seen=rect(coin),flying=coin;
+      coin=null;aim();
+      if(spot){
+        const i=+spot.dataset.i;
+        flying.remove();
+        // die Münze fliegt von hier aus in die Lücke
+        thrown={k,x:seen.left+seen.width/2,y:seen.top+seen.height/2};
+        if(G.picking!=k)challenge(k);
+        if(G.picking==k)place(i);
         return;
       }
-      // ohne Gleiten: er liegt, wo man ihn losgelassen hat
-      b.classList.add('dragged');b.style.translate='';b.dataset.at='';betButtons();
-      requestAnimationFrame(()=>b.classList.remove('dragged'));
+      // neben allen Lücken losgelassen: die Münze gleitet zurück auf den Stapel
+      const home=rect(b);
+      flying.animate([{translate:'0px 0px'},{translate:`${home.left+home.width/2-seen.left-seen.width/2}px ${home.top+home.height/2-seen.top-seen.height/2}px`}],{duration:220,easing:'ease-out',fill:'forwards'})
+        .finished.then(()=>{flying.remove();betButtons()});
+      if(G.picking!=k)$('line').classList.remove('betting');
     };
   };
   b.onclick=e=>{if(!e.detail)challenge(k)};
 }
-function seatCoin(k,rotate){
-  const c=el('div','seatCoin',initials(k));c.style.rotate=rotate||'';document.body.append(c);return c;
+// die Münze am Finger: vom Stapel so groß wie dort, über einer Lücke so klein wie in ihr
+function seatCoin(k,rotate,big){
+  const c=el('div','seatCoin');c.style.rotate=rotate||'';
+  c.fit=small=>{
+    const size=big&&!small?big:46;
+    c.textContent=size>46?G.players[k].name:initials(k);
+    c.style.width=c.style.height=size+'px';
+  };
+  c.fit(!big);document.body.append(c);return c;
 }
-const moveCoin=(c,at)=>Object.assign(c.style,{left:at.clientX-23+'px',top:at.clientY-23+'px'});
+const moveCoin=(c,at)=>Object.assign(c.style,{left:at.clientX-parseFloat(c.style.width)/2+'px',top:at.clientY-parseFloat(c.style.height)/2+'px'});
 // Die Münze in der Lücke lässt sich wieder herausziehen: auf eine andere freie Stelle oder ganz zurück
 let coinDragged=0;
 function betDrag(b,k){
@@ -1900,7 +1910,7 @@ function tokenAt(k){
 // nach dem Gleiten der Karten liegt alles woanders: dann noch einmal ausweichen
 let seatLater;
 const seatsSoon=()=>{betButtons();clearTimeout(seatLater);seatLater=setTimeout(betButtons,800)};
-new MutationObserver(()=>seatsSoon()).observe($('game'),{attributes:true,attributeFilter:['hidden']});
+new MutationObserver(()=>fit()).observe($('game'),{attributes:true,attributeFilter:['hidden']});
 function pressable(e,label,click){
   e.tabIndex=0;e.setAttribute('role','button');e.setAttribute('aria-label',label);e.onclick=click;
   e.onkeydown=k=>{if(k.key=='Enter'||k.key==' '){k.preventDefault();click()}};
@@ -2267,7 +2277,7 @@ function status(){
   const p=G.players[G.turn],thief=G.thief!=null&&G.players[G.thief].name,got=typeof G.bonus=='number'&&G.players[G.bonus].name;
   const ask=G.phase=='shown'?got?`✓ +${amount(G.value??1)} Token für ${got}`:'Wer kannte Titel & Interpret? Namen antippen':
     G.phase!='guess'||G.slot==null?'':G.picking!=null?`${G.players[G.picking].name}: freie Stelle wählen`:
-    openSlots()>0&&G.players.some((x,k)=>k!=G.turn&&x.tokens>=1&&!G.bets.some(b=>b.p==k))?byButton()?'Einspruch? Eigenen Knopf drücken':'Einspruch? Jetzt Namen antippen':'';
+    openSlots()>0&&G.players.some((x,k)=>k!=G.turn&&x.tokens>=1&&!G.bets.some(b=>b.p==k))?byButton()?'Einspruch? Eigene Münze legen':'Einspruch? Jetzt Namen antippen':'';
   const text=G.phase=='shown'?G.right?`Richtig, ${p.name}!`:thief?`Falsch. ${thief} bekommt die Karte!`:`Leider falsch, ${p.name}.`:
     G.phase=='won'?G.out?.length>1?'Gleichstand!':`${winners()} gewinnt!`:`${p.name} ist dran`;
   const parts=[];
@@ -2363,7 +2373,7 @@ function stackLine(){
 }
 // beim Drehen und bei Größenänderungen höchstens einmal pro Bild neu ausrechnen
 let refitting=0;
-function fit(){if(G&&!$('game').hidden&&upright()!=wasUpright)status();nameWidth();centerStage();sizeLine();placeFix();fitText();placeAsk();seatsSoon()}
+function fit(){if(G&&!$('game').hidden&&upright()!=wasUpright)status();seatRoom();nameWidth();centerStage();sizeLine();placeFix();fitText();placeAsk();seatsSoon()}
 const refit=()=>refitting||=requestAnimationFrame(()=>{refitting=0;fit()});
 addEventListener('resize',refit);
 new ResizeObserver(refit).observe($('line'));
@@ -2494,6 +2504,7 @@ function glideBox(){
 }
 let freshTimer;
 function render(keepMsg){
+  seatRoom();
   keepAwake();
   faceTurn();
   if(G.phase!='ready'||!$('game').hidden)glideBox();
