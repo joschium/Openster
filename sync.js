@@ -191,7 +191,7 @@ if(document.body.classList.contains('p-index'))(()=>{
       const list=el('div',{className:'devices'},...others.map(x=>el('div',{},el('span',{textContent:x}))),
         el('button',{type:'button',className:'own',onclick:()=>go('name')},el('span',{textContent:Sync.name()}),el('small',{textContent:'dieses Gerät ✎'})));
       if(code)return [badge(true),title('Gekoppelt'),text(ago(+localStorage.syncat)),list,...ways,button('quiet','Kopplung aufheben',()=>go('leave'))];
-      return [badge(),title('Geräte koppeln'),text('Auf einem Gerät den Code anzeigen, auf dem anderen scannen.'),...ways];
+      return [badge(),title('Geräte koppeln'),text('Gleicht gespeicherte Daten ab. Auf einem Gerät den Code anzeigen, auf dem anderen scannen.'),...ways];
     },
     show(){
       const code=Sync.paired(),problem=Sync.problem();
