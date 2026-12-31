@@ -306,7 +306,7 @@ function render(){
     if(own){
       // das Abgeschickte steht dabei, damit man die Prüfung nachvollziehen kann
       for(const [ok,value,plain] of [[own.titleOk,own.title],[own.artistOk,own.artist],...own.year?[[own.yearOk,own.year,true]]:[]])
-        lines.push(el('p','sent',`${ok?'✓':'✗'}  ${plain?value:value?`„${value}“`:'(leer)'}`));
+        lines.push(el('p','sent',`${plain?value:value?`„${value}“`:'(leer)'}  ${ok?'✓':'✗'}`));
       if(!(own.titleOk&&own.artistOk)&&!(r.bonus==k&&r.value>=1))lines.push(el('p','dispute','Trotzdem richtig? Am iPad deinen Namen antippen.'));
     }
     if(r.bonus==k)lines.push(el('p',null,`+${amount(r.value??1)} Token für dich`));
