@@ -68,12 +68,12 @@ a.zurueck+h1{margin-top:28px}
 </div>
 <div id="done" role="status"></div>
 </div>
-<script src="songs.js?v=6"></script>
+<script src="songs.js?v=7"></script>
 <script>
 const $=id=>document.getElementById(id);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const norm=s=>{
-  const plain=x=>x.toLowerCase().replace(/(?<=[a-z])!(?=[a-z])/g,'i').replace(/\$(?=[a-z])/g,'s').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,'and').replace(/[^a-z0-9]/g,'');
+  const plain=x=>x.toLowerCase().replace(/(?<=[a-z])!(?=[a-z])/g,'i').replace(/\$(?=[a-z])/g,'s').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,'and').replace(/ß/g,'ss').replace(/[^a-z0-9]/g,'');
   return plain(s.replace(/\s*[([].*?[)\]]/g,'').replace(/\s+-\s.*$/,''))||plain(s)||s;
 };
 const key=s=>norm(s.artist)+'|'+norm(s.title);

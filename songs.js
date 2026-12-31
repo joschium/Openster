@@ -1073,7 +1073,7 @@ Daliah Lavi|713 Oh, wann kommst du?
 Katja Ebstein|702 Wunder gibt es immer wieder|803 Theater|713 Diese Welt|703 Und wenn ein neuer Tag erwacht
 Rex Gildo|721 Fiesta Mexicana|683 Dondolo|743 Der letzte Sirtaki
 Tony Marshall|712 Schöne Maid
-Heino|713 Blau blüht der Enzian|892 Enzian
+Heino|713 Blau blüht der Enzian
 Chris Roberts|713 Ich bin verliebt in die Liebe|702 Du kannst nicht immer 17 sein
 Michael Holm|701 Mendocino|742 Tränen lügen nicht|743 Nur ein Kuss, Maddalena|773 Musst du jetzt gerade gehen, Lucille
 Mary Roos|723 Arizona Man|753 Nur die Liebe lässt uns leben
@@ -1096,7 +1096,7 @@ Jürgen Drews|761 Ein Bett im Kornfeld|992 König von Mallorca
 Wencke Myhre|663 Beiß nicht gleich in jeden Apfel|702 Er hat ein knallrotes Gummiboot|683 Flower Power Kleid
 Gitte Hænning|631 Ich will 'nen Cowboy als Mann|822 Ich will alles
 Ireen Sheer|783 Feuer
-Nicole|821 Ein bißchen Frieden
+Nicole|821 Ein bisschen Frieden
 Dschinghis Khan|791 Dschinghis Khan|791 Moskau
 G.G. Anderson|813 Mama Lorraine
 Andy Borg|822 Adios Amor
