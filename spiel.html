@@ -116,8 +116,12 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 #zoom{position:fixed;z-index:25;box-sizing:border-box;width:230px;padding:12px 16px;border:1px solid #ddd4c4;border-radius:14px;background:#fff;box-shadow:0 12px 34px rgba(31,29,27,.3);text-align:center;line-height:1.3;overflow-wrap:anywhere;pointer-events:none}
 #zoom>*{display:block}#zoom b{font-size:34px;line-height:1.15}#zoom i{font-size:16px}#zoom em{font-size:16px;opacity:.75}
 /* ohne Handys: für jede Person ein runder Einspruch-Knopf an ihrer Tischseite */
-#seatBets button{position:fixed;z-index:24;box-sizing:border-box;width:86px;height:86px;margin:0;padding:6px;border:3px solid #fffdf8;border-radius:50%;background:#d9a54c;color:#1f1d1b;box-shadow:0 6px 18px rgba(31,29,27,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:600 11.5px/1.2 system-ui,sans-serif;font-family:inherit;touch-action:none;-webkit-user-select:none;user-select:none;animation:seatIn .25s cubic-bezier(.3,1.5,.5,1) backwards}
-#seatBets button b{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:15px}
+#seatBets button{position:fixed;z-index:24;box-sizing:border-box;width:var(--size);height:var(--size);margin:0;padding:6px;border:3px solid #fffdf8;border-radius:50%;background:#d9a54c;color:#1f1d1b;box-shadow:0 6px 18px rgba(31,29,27,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:600 11.5px/1.2 system-ui,sans-serif;font-family:inherit;touch-action:none;-webkit-user-select:none;user-select:none;animation:seatIn .25s cubic-bezier(.3,1.5,.5,1) backwards}
+#seatBets button b{max-width:100%;text-align:center;line-height:1.15;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+#seatBets button{transition:translate .2s}
+#seatBets button.dragged{z-index:40;box-shadow:0 14px 30px rgba(31,29,27,.45);animation:none;transition:none}
+/* nach dem Drücken leuchten die freien Stellen dezent gold */
+#line.betting>.slot:not(.bet){border-color:#d9a54c;background:rgba(217,165,76,.14);color:#a87a24}
 #seatBets button.on{background:#1f1d1b;color:#f4efe6;border-color:#d9a54c}
 #seatBets button:active{scale:.9}
 @keyframes seatIn{from{opacity:0;scale:.4}}
@@ -1692,51 +1696,97 @@ $('others').addEventListener('click',e=>{
 // ist ihr zugedreht und weicht Karten und Knöpfen aus. Hat jemand gedrückt, bleibt nur dessen Knopf (nochmal = doch nicht)
 const byButton=()=>window.TOUR||localStorage.handys!='1';
 const seatBets=document.body.appendChild(Object.assign(document.createElement('div'),{id:'seatBets'}));
-let seatsSeen='';
+// so hoch ist die Statusleiste
+const notch=document.body.appendChild(Object.assign(document.createElement('div'),{style:'position:fixed;visibility:hidden;width:0;height:env(safe-area-inset-top)'}));
 function betButtons(){
   const active=G&&!$('game').hidden&&byButton()&&G.phase=='guess'&&G.slot!=null&&!flipping;
+  $('line').classList.toggle('betting',!!active&&G.picking!=null);
   const who=!active?[]:G.players.map((p,k)=>({p,k,bet:G.bets.some(b=>b.p==k)})).filter(x=>x.k!=G.turn&&
     (G.picking!=null?x.k==G.picking:x.bet||x.p.tokens>=1&&openSlots()>0));
-  const a=turned(),W=vw(),H=vh(),size=86,edge=10;
+  const have=new Map([...seatBets.children].map(b=>[+b.dataset.k,b]));
+  for(const [k,b] of have)if(!who.some(x=>x.k==k))b.remove(),have.delete(k);
+  if(!who.length)return;
+  const a=turned(),W=vw(),H=vh(),web=document.documentElement.classList.contains('webapp');
   // Seite der Person, gesehen vom gedrehten Bild aus
-  const sideNow=p=>{const d=(((ANGLE[p.side||'b']-a)%360)+360)%360;return {0:'b',270:'r',180:'t',90:'l'}[d]};
-  const sig=JSON.stringify([who.map(x=>[x.k,x.p.name,x.bet,sideNow(x.p)]),G?.picking,a,W,H]);
+  const sideNow=side=>({0:'b',270:'r',180:'t',90:'l'})[(((ANGLE[side||'b']-a)%360)+360)%360];
+  // Abstand zum Rand. Als Web-App liegt das obere Ende des Geräts unter Statusleiste und Weichzeichner
+  const gap=web?22:10,margin={t:gap,b:gap,l:gap,r:gap};
+  if(web)margin[sideNow('t')]=62+notch.offsetHeight;
+  // Knöpfe so groß, dass auch längere Namen ganz hineinpassen
+  ink.font='700 15px system-ui,sans-serif';
+  const wide=name=>ink.measureText(name).width;
+  const size=Math.round(Math.max(92,Math.min(112,Math.max(...who.map(x=>wide(x.p.name)))+28)));
   const busy=['#stage .card','#others','#line>*','#who>*','#askRow>*','#controls button','#controls summary','#back','#menuBtn','#fix summary']
     .flatMap(q=>[...document.querySelectorAll(q)]).map(rect).filter(r=>r.width&&r.height);
   const covers=(x,y)=>busy.reduce((sum,r)=>sum+Math.max(0,Math.min(x+size,r.right+6)-Math.max(x,r.left-6))*Math.max(0,Math.min(y+size,r.bottom+6)-Math.max(y,r.top-6)),0);
-  const taken=[],spots=who.map(x=>{
-    const side=sideNow(x.p),flat=side=='b'||side=='t',length=(flat?W:H)-size-2*edge;
-    // von der Person aus gesehen von links nach rechts, wie die Namensschilder
-    const names=plates().map((e,i)=>e.value.trim()||'Person '+(e.dataset.nr||i+1));
-    const mates=G.players.map((p,k)=>({p,k})).filter(y=>y.k!=G.turn&&sideNow(y.p)==side).sort((y,z)=>names.indexOf(y.p.name)-names.indexOf(z.p.name));
-    const share=(mates.findIndex(y=>y.k==x.k)+1)/(mates.length+1);
-    const along=side=='b'||side=='l'?share:1-share,want=edge+along*length;
-    let best;
-    for(let depth=0;depth<3;depth++)for(let t=edge;t<=edge+length;t+=12){
-      const off=edge+depth*(size*.6);
-      const [left,top]=side=='b'?[t,H-size-off]:side=='t'?[t,off]:side=='l'?[off,t]:[W-size-off,t];
-      if(taken.some(([l,u])=>Math.hypot(l-left,u-top)<size+8))continue;
-      const cost=covers(left,top)*10+Math.abs(t-want)+depth*200;
-      if(!best||cost<best.cost)best={left,top,cost};
+  const taken=[],names=plates().map((e,i)=>e.value.trim()||'Person '+(e.dataset.nr||i+1));
+  for(const x of who){
+    let b=have.get(x.k);
+    if(!b){
+      b=el('button');b.type='button';b.dataset.k=x.k;b.append(el('b'),el('span'));
+      seatDrag(b,x.k);seatBets.append(b);
     }
-    best||={left:edge,top:edge};
-    taken.push([best.left,best.top]);
-    return {...x,side,left:best.left,top:best.top};
-  });
-  // nur neu bauen, wenn sich etwas ändert: sonst ginge ein gerade gesetzter Finger verloren
-  if(sig!=seatsSeen){
-    seatsSeen=sig;
-    seatBets.replaceChildren(...spots.map(x=>{
-      const b=el('button',x.bet||x.k==G.picking?'on':'');b.type='button';b.dataset.k=x.k;
-      b.append(el('b','',x.p.name),el('span','',x.k==G.picking?'doch nicht':x.bet?'zurück':'Einspruch'));
-      b.setAttribute('aria-label',x.bet?`Einspruch von ${x.p.name} zurücknehmen`:`${x.p.name} erhebt Einspruch`);
-      // schon beim Aufsetzen des Fingers: es geht darum, wer schneller ist
-      b.onpointerdown=e=>{e.preventDefault();challenge(x.k)};
-      b.onclick=e=>{if(!e.detail)challenge(x.k)};
-      return b;
-    }));
+    const [name,what]=b.children,side=sideNow(x.p.side);
+    name.textContent=x.p.name;
+    // zu breit für eine Zeile: erst kleiner schreiben, dann darf er umbrechen
+    ink.font='700 15px system-ui,sans-serif';
+    name.style.fontSize=Math.max(12,Math.min(15,15*(size-22)/wide(x.p.name)))+'px';
+    what.textContent=x.k==G.picking?'ziehen':x.bet?'zurück':'Einspruch';
+    b.classList.toggle('on',x.bet||x.k==G.picking);
+    b.setAttribute('aria-label',x.bet?`Einspruch von ${x.p.name} zurücknehmen`:`${x.p.name} erhebt Einspruch`);
+    // wer gerade gedrückt hat, dessen Knopf bleibt, wo er ist: sonst spränge er unter dem Finger weg
+    const at=a+'/'+W+'/'+H;
+    if(b.dataset.at!=at||x.k!=G.picking){
+      const flat=side=='b'||side=='t',[from,to]=flat?[margin.l,W-margin.r-size]:[margin.t,H-margin.b-size];
+      // von der Person aus gesehen von links nach rechts, wie die Namensschilder
+      const mates=G.players.map((p,k)=>({p,k})).filter(y=>y.k!=G.turn&&sideNow(y.p.side)==side).sort((y,z)=>names.indexOf(y.p.name)-names.indexOf(z.p.name));
+      const share=(mates.findIndex(y=>y.k==x.k)+1)/(mates.length+1),want=from+(side=='b'||side=='l'?share:1-share)*(to-from);
+      let best;
+      for(let depth=0;depth<3;depth++)for(let t=from;t<=to;t+=12){
+        const off=margin[side]+depth*(size*.6);
+        const [left,top]=side=='b'?[t,H-size-off]:side=='t'?[t,off]:side=='l'?[off,t]:[W-size-off,t];
+        if(taken.some(([l,u])=>Math.hypot(l-left,u-top)<size+8))continue;
+        const cost=covers(left,top)*10+Math.abs(t-want)+depth*200;
+        if(!best||cost<best.cost)best={left,top,cost};
+      }
+      best||={left:margin.l,top:margin.t};
+      Object.assign(b.style,{left:best.left+'px',top:best.top+'px',rotate:{b:0,r:-90,t:180,l:90}[side]+'deg'});
+      b.style.setProperty('--size',size+'px');
+      b.dataset.at=at;
+    }
+    taken.push([parseFloat(b.style.left),parseFloat(b.style.top)]);
   }
-  [...seatBets.children].forEach((b,i)=>Object.assign(b.style,{left:spots[i].left+'px',top:spots[i].top+'px',rotate:{b:0,r:-90,t:180,l:90}[spots[i].side]+'deg'}));
+}
+// Drücken meldet den Einspruch an. Danach lässt sich der Knopf auf eine freie Stelle ziehen (auch in einem Zug),
+// oder man tippt die Stelle an. Nochmal drücken heißt doch nicht
+function seatDrag(b,k){
+  const free=()=>[...$('line').querySelectorAll('.slot:not(.bet)')];
+  const under=event=>{
+    const u=point(event);
+    return free().find(x=>{const r=rect(x);return u.clientX>r.left-18&&u.clientX<r.right+18&&u.clientY>r.top-18&&u.clientY<r.bottom+18});
+  };
+  const aim=spot=>free().forEach(x=>x.classList.toggle('aim',x==spot));
+  b.onpointerdown=e=>{
+    e.preventDefault();
+    const again=G.picking==k,{clientX:x,clientY:y}=point(e);let moved=false;
+    b.setPointerCapture(e.pointerId);
+    // schon beim Aufsetzen des Fingers: es geht darum, wer schneller ist
+    if(!again)challenge(k);
+    b.onpointermove=event=>{
+      const m=point(event);
+      moved||=Math.hypot(m.clientX-x,m.clientY-y)>10;
+      if(!moved||G.picking!=k)return;
+      b.classList.add('dragged');b.style.translate=`${m.clientX-x}px ${m.clientY-y}px`;
+      aim(under(event));
+    };
+    b.onpointerup=b.onpointercancel=event=>{
+      b.onpointermove=b.onpointerup=b.onpointercancel=null;
+      const spot=moved&&event.type=='pointerup'&&G.picking==k&&under(event);
+      b.classList.remove('dragged');b.style.translate='';aim();
+      if(spot)spot.click();else if(again&&!moved&&event.type=='pointerup')challenge(k);
+    };
+  };
+  b.onclick=e=>{if(!e.detail)challenge(k)};
 }
 // nach dem Gleiten der Karten liegt alles woanders: dann noch einmal ausweichen
 let seatLater;
@@ -2107,7 +2157,7 @@ function status(){
   const below=upright();wasUpright=below;
   const p=G.players[G.turn],thief=G.thief!=null&&G.players[G.thief].name,got=typeof G.bonus=='number'&&G.players[G.bonus].name;
   const ask=G.phase=='shown'?got?`✓ +${amount(G.value??1)} Token für ${got}`:'Wer kannte Titel & Interpret? Namen antippen':
-    G.phase!='guess'||G.slot==null?'':G.picking!=null?`${G.players[G.picking].name}: freie Stelle antippen`:
+    G.phase!='guess'||G.slot==null?'':G.picking!=null?`${G.players[G.picking].name}: freie Stelle wählen`:
     openSlots()>0&&G.players.some((x,k)=>k!=G.turn&&x.tokens>=1&&!G.bets.some(b=>b.p==k))?byButton()?'Einspruch? Eigenen Knopf drücken':'Einspruch? Jetzt Namen antippen':'';
   const text=G.phase=='shown'?G.right?`Richtig, ${p.name}!`:thief?`Falsch. ${thief} bekommt die Karte!`:`Leider falsch, ${p.name}.`:
     G.phase=='won'?G.out?.length>1?'Gleichstand!':`${winners()} gewinnt!`:`${p.name} ist dran`;
