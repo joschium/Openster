@@ -831,9 +831,22 @@ function crossFor(plate){
   return x;
 }
 const ink=document.createElement('canvas').getContext('2d');
-function drawNames(){paintNames();requestAnimationFrame(drawNames)}
+// In jedem Bild nur, solange sich etwas tun kann (Tippen, Ziehen, Drehen, Bewegung), sonst viermal je Sekunde.
+// Im Spiel ruht die Schleife ganz (schont den Akku)
+let stirred=performance.now(),drawing=false,idle;
+function drawNames(){
+  drawing=false;paintNames();
+  if($('setup').hidden)return;
+  if(performance.now()-stirred<1500)again();else idle=setTimeout(again,250);
+}
+function again(){if(drawing)return;drawing=true;clearTimeout(idle);requestAnimationFrame(drawNames)}
+function stir(){stirred=performance.now();again()}
+for(const type of ['pointerdown','pointermove','pointerup','keydown','input','focusin','focusout','transitionrun','animationstart','resize','orientationchange'])addEventListener(type,stir,true);
+window.visualViewport?.addEventListener('resize',stir);
+new MutationObserver(stir).observe($('setup'),{attributes:true,attributeFilter:['hidden']});
+new MutationObserver(stir).observe($('names'),{subtree:true,childList:true,attributes:true,attributeFilter:['class','data-side','placeholder']});
 function paintNames(){
-  // im Spiel gibt es keine Namensschilder: dann nicht in jedem Bild nachmessen (schont den Akku)
+  // im Spiel gibt es keine Namensschilder
   const away=$('setup').hidden;
   riders.style.display=away?'none':'';
   if(away)return;
@@ -883,7 +896,7 @@ function paintNames(){
     if(plate.style.backgroundPosition!=beside)plate.style.backgroundPosition=beside;
   }
 }
-requestAnimationFrame(drawNames);
+again();
 function order(){glide(sortPlates)}
 function sortPlates(){
   const sorted=SIDES.flatMap(onSide);
@@ -1170,9 +1183,15 @@ async function verify(id,web){
 // Ausblenden geht auf dem iPad nicht (Webseiten dürfen die Lautstärke nicht ändern).
 // Stattdessen hebt beim Stoppen leise die Nadel ab, das nimmt dem Schnitt die Härte
 let audio;
-document.addEventListener('click',()=>{try{audio||=new AudioContext();if(audio.state!='running')audio.resume()}catch(e){}},true);
+// Nach kurzer Ruhe schläft der Tonausgang wieder: ein dauernd offener kostet Akku
+let hush;
+const wakeAudio=()=>{clearTimeout(hush);hush=setTimeout(()=>audio?.suspend().catch(()=>{}),3000);return audio.state=='running'?Promise.resolve():audio.resume()};
+document.addEventListener('click',()=>{try{audio||=new AudioContext();wakeAudio().catch(()=>{})}catch(e){}},true);
 function needle(){
-  if(!audio||audio.state!='running')return;
+  if(audio)wakeAudio().then(crackle).catch(()=>{});
+}
+function crackle(){
+  if(audio.state!='running')return;
   const t=audio.currentTime,rate=audio.sampleRate,noise=audio.createBufferSource(),buffer=audio.createBuffer(1,rate*.3,rate),data=buffer.getChannelData(0);
   // kurzes, dumpfes Knistern, das ausläuft
   for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*(Math.random()<.004?1:.22)*Math.pow(1-i/data.length,3);
