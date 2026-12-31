@@ -121,8 +121,8 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 #seatBets button{transition:translate .2s}
 #seatBets button.dragged{z-index:40;box-shadow:0 14px 30px rgba(31,29,27,.45);animation:none;transition:none}
 /* nach dem Drücken leuchten die freien Stellen dezent gold */
-#line.betting>.slot:not(.bet){border:2px solid #d9a54c;background:rgba(217,165,76,.34);color:#8a6014;box-shadow:0 0 10px 1px rgba(217,165,76,.55);animation:slotBlink .5s ease-in-out 3}
-@keyframes slotBlink{50%{background:#e8b75f;box-shadow:0 0 22px 7px rgba(232,183,95,.95)}}
+#line.betting>.slot:not(.bet){border:2px solid #d9a54c;background:rgba(217,165,76,.24);color:#8a6014;box-shadow:0 0 6px rgba(217,165,76,.4);animation:slotBlink .9s ease-in-out}
+@keyframes slotBlink{50%{background:rgba(232,183,95,.6);box-shadow:0 0 13px 3px rgba(232,183,95,.65)}}
 /* der Token liegt gerade in einer Lücke: an seinem Platz bleibt nur der Umriss */
 #seatBets button.away{background:rgba(255,253,248,.85);color:#8a6014;border:2.5px dashed #d9a54c;box-shadow:none}
 #seatBets button.wait{opacity:.35}
@@ -1732,7 +1732,7 @@ function betButtons(){
   ink.font='700 15px system-ui,sans-serif';
   const wide=name=>ink.measureText(name).width;
   const size=Math.round(Math.max(92,Math.min(112,Math.max(...who.map(x=>wide(x.p.name)))+28)));
-  const busy=['#stage .card','#others','#line>*','#who>*','#askRow>*','#controls button','#controls summary','#back','#menuBtn','#fix summary']
+  const busy=['#stage .card','#others','#line','#line>*','#who>*','#askRow>*','#controls button','#controls summary','#back','#menuBtn','#fix summary']
     .flatMap(q=>[...document.querySelectorAll(q)]).map(rect).filter(r=>r.width&&r.height);
   const covers=(x,y)=>busy.reduce((sum,r)=>sum+Math.max(0,Math.min(x+size,r.right+6)-Math.max(x,r.left-6))*Math.max(0,Math.min(y+size,r.bottom+6)-Math.max(y,r.top-6)),0);
   const taken=[],names=plates().map((e,i)=>e.value.trim()||'Person '+(e.dataset.nr||i+1)),homes=seatHomes();
@@ -1756,30 +1756,32 @@ function betButtons(){
     b.setAttribute('aria-label',x.bet?`Einspruch von ${x.p.name} zurücknehmen`:`${x.p.name} erhebt Einspruch`);
     // wer gerade gedrückt hat, dessen Knopf bleibt, wo er ist: sonst spränge er unter dem Finger weg
     const at=a+'/'+W+'/'+H,home=homes[x.p.name];
-    if(home){
-      // selbst hingelegt: dieselbe Stelle am Gerät, auch wenn das Bild gedreht ist, und zur nächsten Kante gewandt
-      const [fx,fy]=home,cx=fx*innerWidth,cy=fy*innerHeight,d={b:innerHeight-cy,t:cy,l:cx,r:innerWidth-cx};
-      const near=Object.keys(d).reduce((m,n)=>d[n]<d[m]?n:m),u=point({clientX:cx,clientY:cy});
-      const fit=(v,low,high)=>Math.max(low,Math.min(high,v));
-      Object.assign(b.style,{left:fit(u.clientX-size/2,margin.l,W-margin.r-size)+'px',top:fit(u.clientY-size/2,margin.t,H-margin.b-size)+'px',
-        rotate:{b:0,r:-90,t:180,l:90}[sideNow(near)]+'deg'});
-      b.style.setProperty('--size',size+'px');
-      b.dataset.at=at;
-    }else if(b.dataset.at!=at||G.picking==null){
-      const flat=side=='b'||side=='t',[from,to]=flat?[margin.l,W-margin.r-size]:[margin.t,H-margin.b-size];
-      // von der Person aus gesehen von links nach rechts, wie die Namensschilder
-      const mates=G.players.map((p,k)=>({p,k})).filter(y=>y.k!=G.turn&&sideNow(y.p.side)==side).sort((y,z)=>names.indexOf(y.p.name)-names.indexOf(z.p.name));
-      const share=(mates.findIndex(y=>y.k==x.k)+1)/(mates.length+1),want=from+(side=='b'||side=='l'?share:1-share)*(to-from);
-      let best;
-      for(let depth=0;depth<3;depth++)for(let t=from;t<=to;t+=12){
-        const off=margin[side]+depth*(size*.6);
-        const [left,top]=side=='b'?[t,H-size-off]:side=='t'?[t,off]:side=='l'?[off,t]:[W-size-off,t];
-        if(taken.some(([l,u])=>Math.hypot(l-left,u-top)<size+8))continue;
-        const cost=covers(left,top)*10+Math.abs(t-want)+depth*200;
-        if(!best||cost<best.cost)best={left,top,cost};
+    // beim Einspruch selbst bleibt alles liegen, sonst spränge der Stapel unter dem Finger weg
+    if(b.dataset.at!=at||G.picking==null){
+      let want,face=side;
+      if(home){
+        // selbst hingelegt: dieselbe Stelle am Gerät, auch wenn das Bild gedreht ist, und zur nächsten Kante gewandt
+        const [fx,fy]=home,cx=fx*innerWidth,cy=fy*innerHeight,d={b:innerHeight-cy,t:cy,l:cx,r:innerWidth-cx};
+        const u=point({clientX:cx,clientY:cy});
+        want=[u.clientX-size/2,u.clientY-size/2];
+        face=sideNow(Object.keys(d).reduce((m,n)=>d[n]<d[m]?n:m));
+      }else{
+        // von der Person aus gesehen von links nach rechts, wie die Namensschilder
+        const mates=G.players.map((p,k)=>({p,k})).filter(y=>y.k!=G.turn&&sideNow(y.p.side)==side).sort((y,z)=>names.indexOf(y.p.name)-names.indexOf(z.p.name));
+        const share=(mates.findIndex(y=>y.k==x.k)+1)/(mates.length+1),part=side=='b'||side=='l'?share:1-share;
+        const along=(low,high)=>low+part*(high-low),right=W-margin.r-size,bottom=H-margin.b-size;
+        want={b:[along(margin.l,right),bottom],t:[along(margin.l,right),margin.t],l:[margin.l,along(margin.t,bottom)],r:[right,along(margin.t,bottom)]}[side];
       }
-      best||={left:margin.l,top:margin.t};
-      Object.assign(b.style,{left:best.left+'px',top:best.top+'px',rotate:{b:0,r:-90,t:180,l:90}[side]+'deg'});
+      // die freie Stelle, die dem Wunsch am nächsten liegt: nie auf Zeitleiste, Karten oder Knöpfen
+      let best;
+      const right=W-margin.r-size,bottom=H-margin.b-size;
+      for(let left=margin.l;left<right+12;left+=12)for(let top=margin.t;top<bottom+12;top+=12){
+        const l=Math.min(left,right),t=Math.min(top,bottom);
+        const near=taken.some(([u,v])=>Math.hypot(u-l,v-t)<size+8);
+        const cost=covers(l,t)*1000+(near?1e7:0)+Math.hypot(l-want[0],t-want[1]);
+        if(!best||cost<best.cost)best={l,t,cost};
+      }
+      Object.assign(b.style,{left:best.l+'px',top:best.t+'px',rotate:{b:0,r:-90,t:180,l:90}[face]+'deg'});
       b.style.setProperty('--size',size+'px');
       b.dataset.at=at;
     }
