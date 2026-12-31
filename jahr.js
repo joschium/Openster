@@ -58,9 +58,11 @@ async function wpYearDe(t){
   for(const page of pages){
     const sentences=(page.extract||'').split(/(?<=\D[.!?])\s+(?=[A-ZÄÖÜ])/),first=sentences[0];
     if(!/\b(Lied|Song|Single|Popsong|Titel|Schlager)/i.test(first)||!norm(first).includes(artist)||!norm(page.title).includes(title))continue;
-    // Jahr aus Sätzen über die Veröffentlichung und aus dem Infokasten
-    for(const x of sentences)if(/erschien|veröffentlich|aus dem Jahr/i.test(x)){
-      const y=yearIn(x);
+    // Jahr aus Sätzen über die Veröffentlichung und aus dem Infokasten. Sätze über ein älteres Vorbild zählen nicht
+    // („geht auf … aus dem Jahr 1915 zurück“), und nennt schon der erste Satz ein Jahr, gilt dieses
+    const about=x=>/erschien|veröffentlich|aus dem Jahr/i.test(x)&&!/geht\b.*\bzurück|basiert|beruht|Vorlage|Original|ursprünglich/i.test(x)?yearIn(x):null;
+    for(const x of about(first)?[first]:sentences){
+      const y=about(x);
       if(y)years.push(y);
     }
     const box=(page.revisions?.[0]?.slots.main.content||'').split(/\{\{\s*Infobox (?=Song|Lied|Single|Musiktitel|Musikalbum)/i)[1];
