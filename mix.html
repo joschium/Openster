@@ -188,7 +188,7 @@ function setup(){
   // kein Zeitraum angetippt = alle
   const decs=(chosen('dec').length?chosen('dec'):Object.keys(DECADES)).map(d=>DECADES[d]),sel=chosen('gen'),gens=sel.filter(g=>g!=OWN),withOwn=sel.includes(OWN),old=used();
   level=['Leicht','Mittel','Schwer'].indexOf(chosen('lvl')[0]);
-  max=+chosen('num')[0]>60?3:1; // Höchstzahl Songs pro Interpret
+  {const n=+chosen('num')[0];max=n>150?3:n>60?2:1} // Höchstzahl Songs pro Interpret
   const groups=new Map(),langs=chosen('lang');
   // alle Genres angehakt wird genauso gemischt wie keins
   const everything=gens.length==$('gen').children.length-1; // alle außer „Eigene Playlists“
