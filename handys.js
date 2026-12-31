@@ -27,6 +27,8 @@ const Antwort=(()=>{
     const names=[real,...String(real).split(/,| & | \+ | feat\.? | x /i)];
     // beim Interpreten reicht auch der Nachname
     for(const n of names.slice()){const words=n.trim().split(/\s+/);if(words.length>1&&words.at(-1).length>3)names.push(words.at(-1))}
+    // bei diesen auch der Vorname: so nennt sie jeder
+    for(const n of names.slice()){const first=/^(elvis|britney|mariah|whitney|miley|avril|shania|alanis|kylie) /i.exec(n.trim());if(first)names.push(first[1])}
     const tried=[guess,...String(guess).split(/,| & | \+ | feat\.? /i)];
     return tried.some(g=>names.some(n=>forms(g).some(a=>forms(n).some(b=>near(a,b)))));
   }

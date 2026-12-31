@@ -300,7 +300,7 @@ label:has(#strict,#autoturn){display:flex;align-items:center;justify-content:cen
 #others .typed span.no{opacity:.7}
 #others .typed span.no::after{content:"✗";color:#b4473c}
 #others.compact:not(.gliding) .typed{display:none}
-#others.gliding .typed{overflow:hidden}
+#others.gliding .typed{overflow:hidden;box-sizing:border-box;align-self:start}
 /* ab vier Personen ist darunter kein Platz mehr: das Eingetippte steht dann neben dem Namen, die Zeile bleibt so flach wie vorher */
 #game:not([data-size=few]) #others.guessed:not(.compact) .row{grid-template-columns:var(--nw,92px) 204px max-content}
 #game:not([data-size=few]) #others.guessed:is(:not(.compact),.gliding) .typed{grid-column:2;grid-row:1;width:204px;min-width:0;flex-wrap:nowrap;gap:3px;padding:0}
@@ -2148,7 +2148,8 @@ function glideBox(){
   if($('game').hidden||!box.offsetWidth||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
   // genaue Maße statt gerundeter, sonst rücken die unteren Namen am Ende um ein, zwei Punkte nach
   const size=()=>{const r=rect(box);return {w:r.width,h:r.height,m:parseFloat(box.style.marginBottom)||0,rows:[...box.querySelectorAll('.row')].map(x=>rect(x).height),typed:[...box.querySelectorAll('.row')].map(x=>x.querySelector('.typed')?.offsetWidth||0),name:box.querySelector('.row strong')?.offsetWidth||0,
-    cells:[...box.querySelectorAll('.cells')].map(x=>({w:x.offsetWidth,fan:getComputedStyle(x).getPropertyValue('--fan')||0}))}};
+    tall:[...box.querySelectorAll('.typed')].map(x=>x.offsetHeight),
+    cells:[...box.querySelectorAll('.cells')].map(x=>({w:x.offsetWidth,ml:parseFloat(getComputedStyle(x).marginLeft)||0,fan:getComputedStyle(x).getPropertyValue('--fan')||0}))}};
   const was=box.classList.contains('compact'),from=size(),old=rect(box);
   // der Hinweis unter dem Kasten („+1 Token für …“) gleitet mit, statt sofort an den neuen Platz zu springen
   const chip=()=>$('askRow').firstElementChild||$('who').querySelector('.ask');
@@ -2185,14 +2186,21 @@ function glideBox(){
     const all=[box.animate(steps,timing)];
     // ab vier Personen steht das Eingetippte in einer eigenen Spalte neben dem Namen
     const beside=box.classList.contains('guessed')&&$('game').dataset.size!='few';
-    box.querySelectorAll('.row').forEach((r,i)=>{if(from.rows[i])all.push(r.animate([from,to].map(x=>({height:x.rows[i]+'px',...innerWidth<700?{}:{gridTemplateColumns:x.name+'px '+(beside?x.typed[i]+'px ':'')+'max-content'}})),timing))});
+    const gap=getComputedStyle(box.querySelector('.row')).rowGap;
+    box.querySelectorAll('.row').forEach((r,i)=>{if(from.rows[i])all.push(r.animate([from,to].map(x=>({height:x.rows[i]+'px',...innerWidth<700?{}:{gridTemplateColumns:x.name+'px '+(beside?x.typed[i]+'px ':'')+'max-content',
+      // ohne Eingetipptes darunter darf auch der Abstand dazu nicht stehen bleiben
+      ...beside||!box.classList.contains('guessed')?{}:{rowGap:x.tall[i]?gap:'0px'}}})),timing))});
     // es blendet aus und ein, statt auf einen Schlag da oder weg zu sein
-    box.querySelectorAll('.typed').forEach(t=>all.push(t.animate(shut?[{opacity:1},{opacity:0,offset:.45},{opacity:0}]:[{opacity:0},{opacity:0,offset:.35},{opacity:1}],timing)));
+    box.querySelectorAll('.typed').forEach((t,i)=>{
+      all.push(t.animate(shut?[{opacity:1},{opacity:0,offset:.45},{opacity:0}]:[{opacity:0},{opacity:0,offset:.35},{opacity:1}],timing));
+      // unter dem Namen nimmt es Höhe ein: die wächst und schrumpft mit, samt Abstand zur Zeile darüber
+      if(!beside)all.push(t.animate([from,to].map(x=>{const h=x.tall[i]||0;return {height:h+'px',paddingTop:h?'1px':'0px',paddingBottom:h?'3px':'0px'}}),timing));
+    });
     // am iPad legen sich die Karten zum Fächer zusammen; am Handy blenden sie aus
     box.querySelectorAll('.cells').forEach((c,i)=>all.push(c.animate(innerWidth<700?shut?[{opacity:1},{opacity:0,offset:.7},{opacity:0}]:[{opacity:0},{opacity:0,offset:.2},{opacity:1}]
       :[from,to].map(x=>({width:(x.cells[i]?.w||0)+'px','--fan':x.cells[i]?.fan||0,
         // eine leere Spalte hätte trotzdem ihren Abstand: ausgleichen, damit am Ende nichts um ein paar Punkte springt
-        ...beside?{marginLeft:x.typed[i]?'0px':'-8px'}:{}})),timing)));
+        ...beside?{marginLeft:(x.cells[i]?.ml||0)-(x.typed[i]?0:8)+'px'}:{}})),timing)));
     Promise.all(all.map(a=>a.finished)).then(()=>{
       if(run!=glideRun)return;
       box.classList.remove('gliding');box.ziel=null;
