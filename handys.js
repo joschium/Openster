@@ -240,8 +240,8 @@ const Antwort=(()=>{
       if(w){G.bonus=w.k;G.value=value(w);G.players[w.k].tokens+=G.value}
     }
     // mit dem, was abgeschickt wurde: so lässt sich nachsehen, ob die Prüfung stimmt
-    const part=(label,ok,value)=>`${label} ${ok?'✓':'✗'} ${value?`„${value}“`:'(leer)'}`;
-    return list.map(g=>`${G.players[g.k].name}: ${part('Titel',g.titleOk,g.title)}, ${part('Interpret',g.artistOk,g.artist)}${g.year?`, Jahr ${g.yearOk?'✓':'✗'} ${g.year}`:''}`).join('\n');
+    const part=(ok,value)=>`${ok?'✓':'✗'} ${value?`„${value}“`:'(leer)'}`;
+    return list.map(g=>`${G.players[g.k].name}: ${part(g.titleOk,g.title)}, ${part(g.artistOk,g.artist)}${g.year?`, ${g.yearOk?'✓':'✗'} ${g.year}`:''}`).join('\n');
   };
 
   $('names').addEventListener('input',()=>netSync());
