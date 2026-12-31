@@ -126,6 +126,8 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 /* der Token liegt gerade in einer Lücke: an seinem Platz bleibt nur der Umriss */
 #seatBets button.away{background:rgba(255,253,248,.85);color:#8a6014;border:2.5px dashed #d9a54c;box-shadow:none}
 #seatBets button.wait{opacity:.35}
+#seatBets button{-webkit-touch-callout:none}
+#seatBets button.held{scale:1.12;box-shadow:0 0 0 4px rgba(217,165,76,.55),0 18px 30px rgba(31,29,27,.45)}
 /* mehr als ein Token: darunter schaut der Stapel heraus */
 #seatBets button.pile{box-shadow:0 4px 0 -1px #b98a35,0 6px 0 -1px #fffdf8,0 9px 0 -2px #9c7330,0 14px 20px rgba(31,29,27,.35)}
 #seatBets button.away.pile{box-shadow:none}
@@ -1785,7 +1787,8 @@ function betButtons(){
   }
 }
 // Der Knopf ist wie ein Token auf dem Tisch: man kann ihn hinschieben, wo man will, dort bleibt er liegen.
-// Antippen meldet den Einspruch an (nochmal = doch nicht), auf eine freie Stelle ziehen legt ihn gleich dorthin
+// Antippen meldet den Einspruch an (nochmal = doch nicht). Ziehen nimmt die oberste Münze mit, auf eine freie
+// Stelle gelegt ist das der Einspruch. Länger gedrückt halten hebt den ganzen Stapel an: dann lässt er sich verschieben
 const seatHomes=()=>{try{return window.TOUR?{}:JSON.parse(localStorage.betspots||'{}')}catch(e){return {}}};
 let thrown;
 function seatDrag(b,k){
@@ -1799,42 +1802,55 @@ function seatDrag(b,k){
   let coin;
   b.onpointerdown=e=>{
     e.preventDefault();
-    const {clientX:x,clientY:y}=point(e);let moved=false;
+    const {clientX:x,clientY:y}=point(e);let moved=false,held=false;
     b.setPointerCapture(e.pointerId);
+    const hold=setTimeout(()=>{if(!moved){held=true;b.classList.add('held')}},450);
     b.onpointermove=event=>{
       const m=point(event);
       moved||=Math.hypot(m.clientX-x,m.clientY-y)>10;
       if(!moved)return;
-      // man nimmt die oberste Münze, der Stapel bleibt solange liegen. Geht gerade kein Einspruch, wandert er selbst
+      clearTimeout(hold);
+      if(held){b.classList.add('dragged');b.style.translate=`${m.clientX-x}px ${m.clientY-y}px`;return}
+      // man nimmt die oberste Münze, der Stapel bleibt liegen
       if(!coin&&may()){
         coin=seatCoin(k,b.style.rotate);
         const rest=G.players[k].tokens-1;b.children[1].textContent=rest>0?`×${amount(rest)}`:'';
         $('line').classList.add('betting');
       }
       if(coin){moveCoin(coin,m);aim(under(event))}
-      else{b.classList.add('dragged');b.style.translate=`${m.clientX-x}px ${m.clientY-y}px`}
     };
     b.onpointerup=b.onpointercancel=event=>{
       b.onpointermove=b.onpointerup=b.onpointercancel=null;
       const up=event.type=='pointerup';
-      if(!moved){if(up&&(G.picking==null||G.picking==k))challenge(k);return}
-      const spot=up&&coin&&may()&&under(event);
-      // wo er am Gerät losgelassen wurde
-      const dropped=(coin||b).getBoundingClientRect(),seen=rect(coin||b);
-      coin?.remove();coin=null;aim();
-      if(spot){
-        const i=+spot.dataset.i;
-        // die Münze fliegt von hier aus in die Lücke
-        thrown={k,x:seen.left+seen.width/2,y:seen.top+seen.height/2};
-        if(G.picking!=k)challenge(k);
-        if(G.picking==k)place(i);
+      clearTimeout(hold);b.classList.remove('held');
+      if(held){
+        if(!moved)return;
+        // der Stapel zieht um
+        if(up&&!window.TOUR){
+          const at=b.getBoundingClientRect(),homes=seatHomes();
+          homes[G.players[k].name]=[(at.left+at.width/2)/innerWidth,(at.top+at.height/2)/innerHeight];
+          localStorage.betspots=JSON.stringify(homes);
+        }
+      }else{
+        if(!moved){if(up&&(G.picking==null||G.picking==k))challenge(k);return}
+        if(!coin)return;
+        const spot=up&&may()&&under(event),seen=rect(coin),flying=coin;
+        coin=null;aim();
+        if(spot){
+          const i=+spot.dataset.i;
+          flying.remove();
+          // die Münze fliegt von hier aus in die Lücke
+          thrown={k,x:seen.left+seen.width/2,y:seen.top+seen.height/2};
+          if(G.picking!=k)challenge(k);
+          if(G.picking==k)place(i);
+          return;
+        }
+        // neben allen Lücken losgelassen: die Münze gleitet zurück auf den Stapel
+        const home=rect(b);
+        flying.animate([{translate:'0px 0px'},{translate:`${home.left+home.width/2-seen.left-seen.width/2}px ${home.top+home.height/2-seen.top-seen.height/2}px`}],{duration:220,easing:'ease-out',fill:'forwards'})
+          .finished.then(()=>{flying.remove();betButtons()});
+        if(G.picking!=k)$('line').classList.remove('betting');
         return;
-      }
-      // neben allen Lücken losgelassen: dorthin zieht der Stapel um
-      if(up&&!window.TOUR){
-        const homes=seatHomes();
-        homes[G.players[k].name]=[(dropped.left+dropped.width/2)/innerWidth,(dropped.top+dropped.height/2)/innerHeight];
-        localStorage.betspots=JSON.stringify(homes);
       }
       // ohne Gleiten: er liegt, wo man ihn losgelassen hat
       b.classList.add('dragged');b.style.translate='';b.dataset.at='';betButtons();
