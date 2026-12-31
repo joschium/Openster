@@ -181,7 +181,7 @@ function game(){
     {at:'#after button',use:true,title:'Weiter geht’s',text:'Jetzt ist Anna an der Reihe. Tipp auf „Anna ist dran“.',done:()=>G.turn==1&&G.phase=='ready'},
     {title:'Anna spielt',text:'Auch Anna hört einen Song und legt ihre Karte. Schau zu.',next:'Zuschauen',
       leave:async()=>{await next();setTimeout(()=>place(2),900)},wait:()=>G.slot!=null},
-    {at:'#others .row',use:true,title:'Einspruch!',text:'Anna hat den Song hinter 1999 eingeordnet. Er klingt aber nach den Siebzigern! Dagegen kannst du Einspruch erheben: Tipp in der Liste auf „Ben“. Das kostet 1 Token.',done:()=>G.picking==0||G.bets.length>0},
+    {at:'#seatBets button',use:true,title:'Einspruch!',text:'Anna hat den Song hinter 1999 eingeordnet. Er klingt aber nach den Siebzigern! Dagegen kannst du Einspruch erheben: Jede Person hat dafür ihren eigenen Knopf. Drück den mit „Ben“. Das kostet 1 Token.',done:()=>G.picking==0||G.bets.length>0},
     {at:'#line>*',use:true,title:'Wohin gehört er?',text:'Das ist Annas Zeitleiste. Tipp auf das + zwischen 1975 und 1999.',done:()=>G.bets.length>0},
     {at:'#line>*',use:true,title:'Aufdecken',text:'Jetzt wird Annas Karte umgedreht. Tipp darauf.',done:()=>G.phase=='shown'},
     {at:'#others',calm:1500,title:()=>G.thief==0?'Die Karte gehört dir':'Daneben',

@@ -115,6 +115,12 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 /* kleine Karte aus dem Gegnerkasten, angetippt und groß */
 #zoom{position:fixed;z-index:25;box-sizing:border-box;width:230px;padding:12px 16px;border:1px solid #ddd4c4;border-radius:14px;background:#fff;box-shadow:0 12px 34px rgba(31,29,27,.3);text-align:center;line-height:1.3;overflow-wrap:anywhere;pointer-events:none}
 #zoom>*{display:block}#zoom b{font-size:34px;line-height:1.15}#zoom i{font-size:16px}#zoom em{font-size:16px;opacity:.75}
+/* ohne Handys: für jede Person ein runder Einspruch-Knopf an ihrer Tischseite */
+#seatBets button{position:fixed;z-index:24;box-sizing:border-box;width:86px;height:86px;margin:0;padding:6px;border:3px solid #fffdf8;border-radius:50%;background:#d9a54c;color:#1f1d1b;box-shadow:0 6px 18px rgba(31,29,27,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:600 11.5px/1.2 system-ui,sans-serif;font-family:inherit;touch-action:none;-webkit-user-select:none;user-select:none;animation:seatIn .25s cubic-bezier(.3,1.5,.5,1) backwards}
+#seatBets button b{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:15px}
+#seatBets button.on{background:#1f1d1b;color:#f4efe6;border-color:#d9a54c}
+#seatBets button:active{scale:.9}
+@keyframes seatIn{from{opacity:0;scale:.4}}
 #fix{position:relative}
 #fix .pop{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);z-index:12;display:flex;gap:10px;align-items:center;width:max-content;padding:10px 14px;border:1px solid #ddd4c4;border-radius:14px;background:#fff;box-shadow:0 8px 24px rgba(31,29,27,.22)}
 #fix .pop button{width:auto;margin:0;padding:8px 14px}
@@ -1682,6 +1688,60 @@ $('others').addEventListener('click',e=>{
   big.style.left=Math.max(8,Math.min(vw()-8-w,r.left+r.width/2-w/2))+'px';
   big.style.top=(r.bottom+8+h>vh()-8?r.top-h-8:r.bottom+8)+'px';
 },true);
+// Wer ohne Handy spielt, erhebt Einspruch mit dem eigenen Knopf. Er liegt an der Seite, an der die Person sitzt,
+// ist ihr zugedreht und weicht Karten und Knöpfen aus. Hat jemand gedrückt, bleibt nur dessen Knopf (nochmal = doch nicht)
+const byButton=()=>window.TOUR||localStorage.handys!='1';
+const seatBets=document.body.appendChild(Object.assign(document.createElement('div'),{id:'seatBets'}));
+let seatsSeen='';
+function betButtons(){
+  const active=G&&!$('game').hidden&&byButton()&&G.phase=='guess'&&G.slot!=null&&!flipping;
+  const who=!active?[]:G.players.map((p,k)=>({p,k,bet:G.bets.some(b=>b.p==k)})).filter(x=>x.k!=G.turn&&
+    (G.picking!=null?x.k==G.picking:x.bet||x.p.tokens>=1&&openSlots()>0));
+  const a=turned(),W=vw(),H=vh(),size=86,edge=10;
+  // Seite der Person, gesehen vom gedrehten Bild aus
+  const sideNow=p=>{const d=(((ANGLE[p.side||'b']-a)%360)+360)%360;return {0:'b',270:'r',180:'t',90:'l'}[d]};
+  const sig=JSON.stringify([who.map(x=>[x.k,x.p.name,x.bet,sideNow(x.p)]),G?.picking,a,W,H]);
+  const busy=['#stage .card','#others','#line>*','#who>*','#askRow>*','#controls button','#controls summary','#back','#menuBtn','#fix summary']
+    .flatMap(q=>[...document.querySelectorAll(q)]).map(rect).filter(r=>r.width&&r.height);
+  const covers=(x,y)=>busy.reduce((sum,r)=>sum+Math.max(0,Math.min(x+size,r.right+6)-Math.max(x,r.left-6))*Math.max(0,Math.min(y+size,r.bottom+6)-Math.max(y,r.top-6)),0);
+  const taken=[],spots=who.map(x=>{
+    const side=sideNow(x.p),flat=side=='b'||side=='t',length=(flat?W:H)-size-2*edge;
+    // von der Person aus gesehen von links nach rechts, wie die Namensschilder
+    const names=plates().map((e,i)=>e.value.trim()||'Person '+(e.dataset.nr||i+1));
+    const mates=G.players.map((p,k)=>({p,k})).filter(y=>y.k!=G.turn&&sideNow(y.p)==side).sort((y,z)=>names.indexOf(y.p.name)-names.indexOf(z.p.name));
+    const share=(mates.findIndex(y=>y.k==x.k)+1)/(mates.length+1);
+    const along=side=='b'||side=='l'?share:1-share,want=edge+along*length;
+    let best;
+    for(let depth=0;depth<3;depth++)for(let t=edge;t<=edge+length;t+=12){
+      const off=edge+depth*(size*.6);
+      const [left,top]=side=='b'?[t,H-size-off]:side=='t'?[t,off]:side=='l'?[off,t]:[W-size-off,t];
+      if(taken.some(([l,u])=>Math.hypot(l-left,u-top)<size+8))continue;
+      const cost=covers(left,top)*10+Math.abs(t-want)+depth*200;
+      if(!best||cost<best.cost)best={left,top,cost};
+    }
+    best||={left:edge,top:edge};
+    taken.push([best.left,best.top]);
+    return {...x,side,left:best.left,top:best.top};
+  });
+  // nur neu bauen, wenn sich etwas ändert: sonst ginge ein gerade gesetzter Finger verloren
+  if(sig!=seatsSeen){
+    seatsSeen=sig;
+    seatBets.replaceChildren(...spots.map(x=>{
+      const b=el('button',x.bet||x.k==G.picking?'on':'');b.type='button';b.dataset.k=x.k;
+      b.append(el('b','',x.p.name),el('span','',x.k==G.picking?'doch nicht':x.bet?'zurück':'Einspruch'));
+      b.setAttribute('aria-label',x.bet?`Einspruch von ${x.p.name} zurücknehmen`:`${x.p.name} erhebt Einspruch`);
+      // schon beim Aufsetzen des Fingers: es geht darum, wer schneller ist
+      b.onpointerdown=e=>{e.preventDefault();challenge(x.k)};
+      b.onclick=e=>{if(!e.detail)challenge(x.k)};
+      return b;
+    }));
+  }
+  [...seatBets.children].forEach((b,i)=>Object.assign(b.style,{left:spots[i].left+'px',top:spots[i].top+'px',rotate:{b:0,r:-90,t:180,l:90}[spots[i].side]+'deg'}));
+}
+// nach dem Gleiten der Karten liegt alles woanders: dann noch einmal ausweichen
+let seatLater;
+const seatsSoon=()=>{betButtons();clearTimeout(seatLater);seatLater=setTimeout(betButtons,800)};
+new MutationObserver(()=>seatsSoon()).observe($('game'),{attributes:true,attributeFilter:['hidden']});
 function pressable(e,label,click){
   e.tabIndex=0;e.setAttribute('role','button');e.setAttribute('aria-label',label);e.onclick=click;
   e.onkeydown=k=>{if(k.key=='Enter'||k.key==' '){k.preventDefault();click()}};
@@ -2048,7 +2108,7 @@ function status(){
   const p=G.players[G.turn],thief=G.thief!=null&&G.players[G.thief].name,got=typeof G.bonus=='number'&&G.players[G.bonus].name;
   const ask=G.phase=='shown'?got?`✓ +${amount(G.value??1)} Token für ${got}`:'Wer kannte Titel & Interpret? Namen antippen':
     G.phase!='guess'||G.slot==null?'':G.picking!=null?`${G.players[G.picking].name}: freie Stelle antippen`:
-    openSlots()>0&&G.players.some((x,k)=>k!=G.turn&&x.tokens>=1&&!G.bets.some(b=>b.p==k))?'Einspruch? Jetzt Namen antippen':'';
+    openSlots()>0&&G.players.some((x,k)=>k!=G.turn&&x.tokens>=1&&!G.bets.some(b=>b.p==k))?byButton()?'Einspruch? Eigenen Knopf drücken':'Einspruch? Jetzt Namen antippen':'';
   const text=G.phase=='shown'?G.right?`Richtig, ${p.name}!`:thief?`Falsch. ${thief} bekommt die Karte!`:`Leider falsch, ${p.name}.`:
     G.phase=='won'?G.out?.length>1?'Gleichstand!':`${winners()} gewinnt!`:`${p.name} ist dran`;
   const parts=[];
@@ -2144,7 +2204,7 @@ function stackLine(){
 }
 // beim Drehen und bei Größenänderungen höchstens einmal pro Bild neu ausrechnen
 let refitting=0;
-function fit(){if(G&&!$('game').hidden&&upright()!=wasUpright)status();nameWidth();centerStage();sizeLine();placeFix();fitText();placeAsk()}
+function fit(){if(G&&!$('game').hidden&&upright()!=wasUpright)status();nameWidth();centerStage();sizeLine();placeFix();fitText();placeAsk();seatsSoon()}
 const refit=()=>refitting||=requestAnimationFrame(()=>{refitting=0;fit()});
 addEventListener('resize',refit);
 new ResizeObserver(refit).observe($('line'));
@@ -2323,7 +2383,7 @@ function render(keepMsg){
     // Token nicht direkt neben dem Kartenstand, sonst liest man beides als eine Zahl
     name.append(el('span','',x.name),info,chips);
     const bet=G.bets.some(b=>b.p==k);
-    if(G.phase=='guess'&&G.slot!=null&&k!=G.turn&&(bet||x.tokens>=1&&openSlots()>0)){
+    if(!byButton()&&G.phase=='guess'&&G.slot!=null&&k!=G.turn&&(bet||x.tokens>=1&&openSlots()>0)){
       row.classList.add(bet?'bet':G.picking==k?'picking':'can');
       pressable(row,bet?`Einspruch von ${x.name} zurücknehmen`:`${x.name} erhebt Einspruch`,()=>challenge(k));
     }
@@ -2515,6 +2575,7 @@ function render(keepMsg){
   fitText();
   placeAsk();requestAnimationFrame(placeAsk);
   slide(old);
+  seatsSoon();
   coinMoves(coins);
 }
 // Token sichtbar bewegen: wandern sie den Besitzer oder auf eine Stelle, fliegen sie, werden sie verbraucht,
