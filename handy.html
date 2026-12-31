@@ -336,8 +336,19 @@ $('joker').onclick=()=>{$('joker').disabled=true;send({type:'joker',round}).catc
 $('einspruch').onclick=()=>send({type:'bet',round}).catch(()=>{});
 $('cancel').onclick=()=>send({type:'cancel',round}).catch(()=>{});
 $('leave').onclick=()=>{switching=true;render()};
+// was schon dasteht, geht beim Tippen ans iPad: deckt jemand vor dem Abschicken auf, zählt es trotzdem
+let draftTimer;
+const sendDraft=()=>{
+  clearTimeout(draftTimer);draftTimer=null;
+  if(state?.phase!='guess'||sentGuess===round)return;
+  const [title,artist,year]=['title','artist','year'].map(id=>$(id).value.trim());
+  send({type:'draft',round,title,artist,year}).catch(()=>{});
+};
+// höchstens alle 0,4 Sekunden, auch während man ohne Pause weitertippt
+$('guess').oninput=()=>draftTimer||=setTimeout(sendDraft,400);
 $('guess').onsubmit=e=>{
   e.preventDefault();
+  clearTimeout(draftTimer);draftTimer=null;
   const title=$('title').value.trim(),artist=$('artist').value.trim(),year=$('year').value.trim();
   if(!title&&!artist&&!year)return;
   document.activeElement.blur();

@@ -156,7 +156,7 @@ const Antwort=(()=>{
     const open=G.phase=='shown'||G.phase=='won';
     return {on:running,phase:G.phase,seats:mine,round:G.round||0,turn:G.turn,slot:G.slot!=null,lies:G.slot,bets:G.bets||[],picking:G.picking,
       players:G.players.map(p=>({name:p.name,tokens:p.tokens,cards:p.cards.map(card)})),
-      answered:(G.guesses||[]).map(g=>g.k),
+      answered:(G.guesses||[]).filter(g=>!g.draft).map(g=>g.k),
       ...open&&G.song?{result:{song:card(G.song),right:G.right,thief:G.thief,bonus:G.bonus??null,value:G.value??1,winner:G.winner,out:G.out??null,
         guesses:(G.guesses||[]).map(g=>({k:g.k,title:g.title,artist:g.artist,year:g.year,...Antwort(g,G.song)}))}}:{}};
   }
@@ -214,10 +214,17 @@ const Antwort=(()=>{
     if(k<0||a.round!=(G.round||0))return;
     if(a.type=='joker'&&k==G.turn)return joker().then(netSync);
     if(G.phase!='guess')return;
-    if(a.type=='guess'){
+    // „draft“ ist der Zwischenstand beim Tippen, „guess“ das Abgeschickte; Abgeschicktes bleibt, wie es ist
+    if(a.type=='guess'||a.type=='draft'){
       G.guesses||=[];
-      if(!G.guesses.some(g=>g.k==k))G.guesses.push({k,title:text(a.title),artist:text(a.artist),year:+a.year||null});
-      save();
+      const old=G.guesses.find(g=>g.k==k),entry={k,title:text(a.title),artist:text(a.artist),year:+a.year||null};
+      if(old&&!old.draft)return;
+      if(old)G.guesses.splice(G.guesses.indexOf(old),1);
+      if(a.type=='draft'){
+        if(entry.title||entry.artist||entry.year)G.guesses.push({...entry,draft:true});
+        return save();
+      }
+      G.guesses.push(entry);save();
     }
     if(a.type=='bet'&&k!=G.turn&&G.slot!=null&&G.picking==null&&!G.bets.some(b=>b.p==k))challenge(k);
     // nur den eigenen Einspruch: wer gerade eine Stelle sucht, bleibt dabei
@@ -229,6 +236,8 @@ const Antwort=(()=>{
 
   // beim Umdrehen: den Token bekommt, wer dran war, sonst die schnellste andere Person mit richtiger Antwort
   window.netScore=()=>{
+    // Abgeschicktes geht vor dem, was beim Aufdecken noch getippt wurde
+    G.guesses?.sort((a,b)=>!!a.draft-!!b.draft);
     const list=(G.guesses||[]).map(g=>({...g,...Antwort(g,G.song)}));
     // Titel und Interpret: 1 Token, mit genauem Jahr dazu 1½, nur der Interpret ½, alles andere nichts
     const value=g=>g.titleOk&&g.artistOk?g.yearOk?1.5:1:g.artistOk?.5:0;
