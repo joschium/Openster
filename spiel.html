@@ -1973,6 +1973,7 @@ function correct(year){
   const song=G.song,all=stored('okyears','{}');
   all[song.uri.split(':')[2]]=year;localStorage.okyears=JSON.stringify(all);
   song.year=year;song.sure=true;
+  fixGone=G.song; // erledigt: „Jahr falsch?“ braucht es für diese Karte nicht mehr
   settle();
   flying=G.thief!=null?song:null;
   save();render();steal();
