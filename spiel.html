@@ -299,11 +299,12 @@ label:has(#strict,#autoturn){display:flex;align-items:center;justify-content:cen
 #others .typed span::after{content:"✓";flex:none;font-weight:800;color:#4f8a57}
 #others .typed span.no{opacity:.7}
 #others .typed span.no::after{content:"✗";color:#b4473c}
-#others.compact .typed{display:none}
+#others.compact:not(.gliding) .typed{display:none}
+#others.gliding .typed{overflow:hidden}
 /* ab vier Personen ist darunter kein Platz mehr: das Eingetippte steht dann neben dem Namen, die Zeile bleibt so flach wie vorher */
 #game:not([data-size=few]) #others.guessed:not(.compact) .row{grid-template-columns:var(--nw,92px) 204px max-content}
-#game:not([data-size=few]) #others.guessed .typed{grid-column:2;grid-row:1;width:204px;min-width:0;flex-wrap:nowrap;gap:3px;padding:0}
-#game:not([data-size=few]) #others.guessed .cells{grid-column:3;grid-row:1}
+#game:not([data-size=few]) #others.guessed:is(:not(.compact),.gliding) .typed{grid-column:2;grid-row:1;width:204px;min-width:0;flex-wrap:nowrap;gap:3px;padding:0}
+#game:not([data-size=few]) #others.guessed:is(:not(.compact),.gliding) .cells{grid-column:3;grid-row:1}
 #game:not([data-size=few]) #others.guessed .typed span{min-width:0;gap:3px;padding:1px 6px;font-size:11px}
 #game:not([data-size=few]) #others.guessed .typed span:nth-child(3){flex:none}
 /* die Mini-Karten geben dafür etwas Breite ab */
@@ -2146,7 +2147,7 @@ function glideBox(){
   const box=$('others');
   if($('game').hidden||!box.offsetWidth||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
   // genaue Maße statt gerundeter, sonst rücken die unteren Namen am Ende um ein, zwei Punkte nach
-  const size=()=>{const r=rect(box);return {w:r.width,h:r.height,m:parseFloat(box.style.marginBottom)||0,rows:[...box.querySelectorAll('.row')].map(x=>rect(x).height),name:box.querySelector('.row strong')?.offsetWidth||0,
+  const size=()=>{const r=rect(box);return {w:r.width,h:r.height,m:parseFloat(box.style.marginBottom)||0,rows:[...box.querySelectorAll('.row')].map(x=>rect(x).height),typed:[...box.querySelectorAll('.row')].map(x=>x.querySelector('.typed')?.offsetWidth||0),name:box.querySelector('.row strong')?.offsetWidth||0,
     cells:[...box.querySelectorAll('.cells')].map(x=>({w:x.offsetWidth,fan:getComputedStyle(x).getPropertyValue('--fan')||0}))}};
   const was=box.classList.contains('compact'),from=size(),old=rect(box);
   // der Hinweis unter dem Kasten („+1 Token für …“) gleitet mit, statt sofort an den neuen Platz zu springen
@@ -2182,10 +2183,16 @@ function glideBox(){
         {width:to.w+'px',height:to.h+'px',marginLeft:'0px',marginRight:'0px',marginBottom:to.m+'px',translate:'0px 0px'}];
     }
     const all=[box.animate(steps,timing)];
-    box.querySelectorAll('.row').forEach((r,i)=>{if(from.rows[i])all.push(r.animate([from,to].map(x=>({height:x.rows[i]+'px',...innerWidth<700?{}:{gridTemplateColumns:x.name+'px max-content'}})),timing))});
+    // ab vier Personen steht das Eingetippte in einer eigenen Spalte neben dem Namen
+    const beside=box.classList.contains('guessed')&&$('game').dataset.size!='few';
+    box.querySelectorAll('.row').forEach((r,i)=>{if(from.rows[i])all.push(r.animate([from,to].map(x=>({height:x.rows[i]+'px',...innerWidth<700?{}:{gridTemplateColumns:x.name+'px '+(beside?x.typed[i]+'px ':'')+'max-content'}})),timing))});
+    // es blendet aus und ein, statt auf einen Schlag da oder weg zu sein
+    box.querySelectorAll('.typed').forEach(t=>all.push(t.animate(shut?[{opacity:1},{opacity:0,offset:.45},{opacity:0}]:[{opacity:0},{opacity:0,offset:.35},{opacity:1}],timing)));
     // am iPad legen sich die Karten zum Fächer zusammen; am Handy blenden sie aus
     box.querySelectorAll('.cells').forEach((c,i)=>all.push(c.animate(innerWidth<700?shut?[{opacity:1},{opacity:0,offset:.7},{opacity:0}]:[{opacity:0},{opacity:0,offset:.2},{opacity:1}]
-      :[from,to].map(x=>({width:(x.cells[i]?.w||0)+'px','--fan':x.cells[i]?.fan||0})),timing)));
+      :[from,to].map(x=>({width:(x.cells[i]?.w||0)+'px','--fan':x.cells[i]?.fan||0,
+        // eine leere Spalte hätte trotzdem ihren Abstand: ausgleichen, damit am Ende nichts um ein paar Punkte springt
+        ...beside?{marginLeft:x.typed[i]?'0px':'-8px'}:{}})),timing)));
     Promise.all(all.map(a=>a.finished)).then(()=>{
       if(run!=glideRun)return;
       box.classList.remove('gliding');box.ziel=null;
