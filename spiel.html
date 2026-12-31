@@ -127,7 +127,7 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
     grid-template-areas:'others others' 'ask ask' 'line .' 'line stage' 'line who' 'line controls' 'line .' 'foot foot'}
   #top,#me{display:contents}
   .playing #msg:empty{display:none}
-  #line{grid-area:line;flex-direction:column;justify-content:center;height:auto;min-height:0;margin:0;padding:8px 0 0}
+  #line{grid-area:line;flex-direction:column-reverse;justify-content:center;height:auto;min-height:0;margin:0;padding:8px 0 0}
   #others{grid-area:others;justify-self:center;width:max-content;max-width:100%;overflow:hidden;gap:2px;padding:5px;--cw:min(72px,calc((100vw - 98px - var(--nw,92px)) / 10))}
   [data-size=many] .cells{--mini:31px}
   [data-size=many] .row{padding:0 4px}
@@ -746,6 +746,12 @@ function table(){const box=$('names'),W=box.clientWidth,H=box.clientHeight;retur
 const length=(t,side)=>side=='b'?t.W-180:side=='t'?t.W-220:t.H-190;
 const capacity=(t,side)=>Math.max(1,Math.floor((length(t,side)+14)/150));
 // wohin die nächste Person kommt: erst vier unten, dann vier oben, dann an die kurzen Seiten
+// In dieser Reihenfolge wird gespielt. Die Schilder stehen gegen den Uhrzeigersinn in der Liste; sitzt man um das iPad
+// herum, geht es darum von der ersten Person aus rückwärts, also im Uhrzeigersinn. Sonst wie eingetragen
+function inTurn(){
+  const [first,...rest]=plates();
+  return edges()&&new Set(plates().map(sideOf)).size>1?[first,...rest.reverse()]:[first,...rest];
+}
 function freeSide(){
   const t=table();if(!edges())return 'b';
   const room=side=>t.W?capacity(t,side):4,order=['b','t','l','r'];
@@ -1385,7 +1391,7 @@ if(sessionStorage.step){delete sessionStorage.step;$('setup').dataset.step=2}
 $('start').onclick=async()=>{
   if(!localStorage.refresh)return say('Verbinde dich zuerst auf der Openster-Startseite mit Spotify.');
   if(!picked.size&&!pickedSets.size)return say('Wähle eine Playlist oder gespeicherte Karten.');
-  const names=[...$('names').children].map((i,n)=>i.value.trim()||'Person '+(i.dataset.nr||n+1));
+  const seats=inTurn(),names=seats.map((i,n)=>i.value.trim()||'Person '+(i.dataset.nr||n+1));
   localStorage.players=JSON.stringify([...$('names').children].map(i=>i.value.trim()));
   // gespeicherte Karten zuletzt, damit sie bei doppelten Songs gewinnen
   const used=[...picked,...[...pickedSets].map(x=>'set:'+x.name)];
@@ -1397,7 +1403,7 @@ $('start').onclick=async()=>{
   const paused=stored('game','null');
   if(paused?.v==2&&paused.phase!='won'&&!await ask('Neues Spiel starten?','Das pausierte Spiel wird dabei verworfen.','Neues Spiel'))return;
   $('start').disabled=true;say('Startkarten werden geprüft …');
-  G={v:2,players:names.map((name,i)=>({name,cards:[],tokens:2,side:sideOf($('names').children[i])})),bets:[],picking:null,turn:0,phase:'ready',used:[],deck,strict:$('strict').checked,song:null,slot:null};
+  G={v:2,players:names.map((name,i)=>({name,cards:[],tokens:2,side:sideOf(seats[i])})),bets:[],picking:null,turn:0,phase:'ready',used:[],deck,strict:$('strict').checked,song:null,slot:null};
   ahead=null;
   // jede Person bekommt eine offene Startkarte
   const first=await Promise.all(G.players.map(()=>draw(G)));
@@ -1407,7 +1413,7 @@ $('start').onclick=async()=>{
 };
 // beim Fortsetzen gilt die Runde so, wie die Namensschilder jetzt liegen: Plätze, Namen, wer dabei ist
 async function applySeats(game){
-  const els=plates(),left=new Set(game.players.keys()),found=new Map(),tagged=els.some(e=>e.dataset.player!=null);
+  const els=inTurn(),left=new Set(game.players.keys()),found=new Map(),tagged=els.some(e=>e.dataset.player!=null);
   const claim=(e,k)=>{if(!found.has(e)&&left.has(k)){found.set(e,k);left.delete(k)}};
   for(const e of els)if(e.dataset.player!=null)claim(e,+e.dataset.player);
   for(const e of els)claim(e,game.players.findIndex((p,k)=>left.has(k)&&p.name==e.value.trim()));
@@ -1436,7 +1442,7 @@ async function applySeats(game){
   if(game.guesses)game.guesses=game.guesses.filter(g=>to(g.k)!=null).map(g=>({...g,k:to(g.k)}));
   for(const key of ['picking','thief','winner','bonus'])if(typeof game[key]=='number')game[key]=to(game[key]);
   game.players=players;
-  localStorage.players=JSON.stringify(els.map(e=>e.value.trim()));keepSeating();
+  keepSeating();
   return true;
 }
 async function resume(apply){
@@ -1553,7 +1559,7 @@ addEventListener('resize',()=>{
 // zurück zum Start: das Spiel bleibt gespeichert und lässt sich fortsetzen
 $('back').onclick=()=>{
   delete sessionStorage.ingame;pause();clearTimeout(winTimer);save();
-  plates().forEach((e,i)=>{if(G.players[i]&&(e.value.trim()||G.players[i].name)==G.players[i].name)e.dataset.player=i;else delete e.dataset.player});
+  inTurn().forEach((e,i)=>{if(G.players[i]&&(e.value.trim()||G.players[i].name)==G.players[i].name)e.dataset.player=i;else delete e.dataset.player});
   document.querySelectorAll('.dir').forEach(x=>x.remove());
   document.body.classList.remove('playing');
   $('win').hidden=true;$('game').hidden=true;$('setup').hidden=false;$('setup').dataset.step=1;$('open').hidden=true;$('resume').hidden=G.phase=='won';$('start').disabled=false;say('');
@@ -1733,7 +1739,7 @@ function direction(){
     document.querySelectorAll('.dir').forEach(x=>x.remove());
     const items=$('line').children;if(!G||G.phase!='guess'||!items.length)return;
     const a=rect(items[0]),b=rect(items[items.length-1]),down=vertical();
-    for(const [text,r,end] of [[down?'↑ früher':'← früher',a,false],[down?'später ↓':'später →',b,true]]){
+    for(const [text,r,end] of [[down?'↓ früher':'← früher',a,false],[down?'später ↑':'später →',b,true]]){
       const tag=el('div','dir',text);document.body.append(tag);
       const w=tag.offsetWidth,h=tag.offsetHeight;
       let x=down?r.left+r.width/2-w/2:end?r.right-w:r.left;
@@ -1887,8 +1893,9 @@ function place(i,from){
   fly(document.querySelector('#line .hidden'),from);
 }
 // liegt der Punkt hinter der Mitte der Karte? Hochkant zählt oben/unten, sonst links/rechts
-const vertical=()=>getComputedStyle($('line')).flexDirection=='column';
-const after=(card,event)=>{const r=rect(card),e=point(event);return vertical()?e.clientY>r.top+r.height/2:e.clientX>r.left+r.width/2};
+// hochkant steht früher unten und später oben
+const vertical=()=>getComputedStyle($('line')).flexDirection.startsWith('column');
+const after=(card,event)=>{const r=rect(card),e=point(event);return vertical()?e.clientY<r.top+r.height/2:e.clientX>r.left+r.width/2};
 // Fragezeichen oder Stapel antippen: Song starten (oder anhalten). Die ziehbare Karte regelt das selbst
 // nach dem Aufdecken führt das Antippen des Fragezeichens weiter, wie der Knopf „… ist dran“
 $('stage').onclick=e=>{if(!e.target.closest('.drag'))($('toggle')||G?.phase=='shown'&&document.querySelector('#after button.main'))?.click?.()};
@@ -1907,7 +1914,7 @@ function makeRoom(c,event){
   for(const k of items){
     const card=k.matches('.card:not(.hidden)'),side=!event?0:n<at?-1:card||n>at?1:0;
     k.classList.toggle('aim',!!event&&!card&&n==at);
-    k.style.translate=side?(vertical()?`0 ${side*gap}px`:`${side*gap}px 0`):'';
+    k.style.translate=side?(vertical()?`0 ${-side*gap}px`:`${side*gap}px 0`):'';
     if(card)n++;
   }
 }
