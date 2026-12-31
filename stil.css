@@ -55,7 +55,6 @@ html body.p-handy header #leave{width:auto;max-width:65%;padding:9px 18px;border
 html body.p-karten :is(#ui,#foot) :is(#go,#print,#recheck,#save,#onlywd,#withdg,#drop,#undrop,#stop){box-sizing:border-box;width:100%;min-height:48px;margin:6px 0;padding:12px 18px;border:0;border-radius:99px;font-weight:600}
 html body.p-karten :is(#ui,#foot) :is(#save,#onlywd,#withdg,#drop,#undrop,#stop){background:var(--fl);color:inherit;box-shadow:var(--sh)}
 html body.p-karten :is(#ui,#foot) :is(#save,#onlywd,#withdg,#drop,#undrop,#stop,#go,#print,#recheck)[hidden]{display:none}
-html body.p-karten #ui input{border-radius:99px;padding-left:20px}
 html body.p-karten #ui #dgbox>:is(button,input){margin-bottom:14px}
 /* gespeicherte Karten sehen aus wie die Playlists darüber */
 html body.p-karten #ui #sets .row{align-items:center;gap:4px}
@@ -117,7 +116,7 @@ html.webapp body.p-handy a#back{top:calc(24px + env(safe-area-inset-top))!import
    eckiger, Schrift links */
 html body :is(#cid,#link,#dg,#name,#title,#artist,#year,#fix input){border:1.5px solid #b9ad98;border-radius:10px;background:#fffdf8;box-shadow:inset 0 2px 5px rgba(31,29,27,.12);padding-left:14px;text-align:left;cursor:text}
 html body :is(#cid,#link,#dg,#name,#title,#artist,#year,#fix input):focus{outline:0;border-color:#b98a35;box-shadow:inset 0 2px 5px rgba(31,29,27,.12),0 0 0 3px rgba(217,165,76,.35)}
-html body.p-handy :is(#name,#title,#artist,#year){border-color:var(--line);background:var(--card)}
+@media(prefers-color-scheme:dark){html body.p-handy :is(#name,#title,#artist,#year){border-color:#6b6358;background:#100e0c}}
 .feld{display:block;margin:12px 0 5px;text-align:left;font-size:14px;font-weight:700}
 
 /* am Handy keine Liste, die in sich scrollt */
