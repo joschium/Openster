@@ -389,7 +389,7 @@ async function build(id,isAlbum){
     title:t.name
       .replace(/\s+-\s+[^-]*\b(remaster(ed)?|version|edit|mix|mono|stereo)\b.*$/i,'')
       .replace(/\s*[([][^)\]]*\b(remaster(ed)?|version|edit|mix|mono|stereo)\b[^)\]]*[)\]]/ig,'')
-      .replace(/\s*[([](feat\.?|ft\.|featuring)\s[^)\]]*[)\]]/ig,'')
+      .replace(/\s*[([](feat\.?|ft\.|featuring|with)\s[^)\]]*[)\]]/ig,'')
       .replace(/\s+(-\s+)?(feat\.|ft\.|featuring)\s.*$/i,'')
   }))).map((x,i)=>({...x,t:songs[i]}));
   say(`${songs.length} Karten fertig.`);
