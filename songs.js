@@ -282,6 +282,14 @@ The Teddy Bears|583 To Know Him Is to Love Him
 The Fleetwoods|593 Come Softly to Me
 Santo & Johnny|592 Sleep Walk
 Phil Phillips|593 Sea of Love
+Vicky Leandros|722 Après toi
+Tony Christie|723 Sweet September
+Fools Garden|952 Lemon Tree|963 Wild Days
+Zoe Wees|202 Control
+Leony|212 Faded Love
+Nico Santos|182 Rooftop
+Michael Schulte|182 You Let Me Walk Alone
+Reamonn|002 Supergirl
 #Rock
 The Rolling Stones|651 (I Can't Get No) Satisfaction|661 Paint It Black|682 Jumpin' Jack Flash|731 Angie|811 Start Me Up|692 Honky Tonk Women|712 Brown Sugar|782 Miss You|943 Love Is Strong|643 Time Is on My Side|652 Get Off of My Cloud|662 Ruby Tuesday|663 Under My Thumb|743 It's Only Rock 'n Roll|803 Emotional Rescue
 The Who|652 My Generation|713 Baba O'Riley|663 Substitute|693 Pinball Wizard
@@ -440,6 +448,16 @@ Fats Domino|561 Blueberry Hill|552 Ain't That a Shame
 Danny & the Juniors|582 At the Hop
 Link Wray|583 Rumble
 Dion|612 Runaround Sue|612 The Wanderer
+Nina Hagen|803 African Reggae
+Die Toten Hosen|903 Azzurro
+Scorpions|773 He's a Woman, She's a Man
+Rammstein|093 Pussy
+Beatsteaks|043 Hand in Hand|073 Jane Became Insane|113 Milk & Honey
+H-Blockx|943 Risin' High|952 Little Girl
+Guano Apes|973 Open Your Eyes|002 Lords of the Boards
+Fury in the Slaughterhouse|923 Time to Wonder|943 Radio Orchid
+Donots|083 Stop the Clocks
+Die Happy|023 Supersonic Speed
 #Metal & Punk
 Black Sabbath|701 Paranoid|713 Iron Man|703 War Pigs
 Motörhead|801 Ace of Spades|803 Overkill
@@ -1059,7 +1077,7 @@ Heino|713 Blau blüht der Enzian|892 Enzian
 Chris Roberts|713 Ich bin verliebt in die Liebe|702 Du kannst nicht immer 17 sein
 Michael Holm|701 Mendocino|742 Tränen lügen nicht|743 Nur ein Kuss, Maddalena|773 Musst du jetzt gerade gehen, Lucille
 Mary Roos|723 Arizona Man|753 Nur die Liebe lässt uns leben
-Vicky Leandros|741 Theo, wir fahr'n nach Lodz|712 Ich hab' die Liebe geseh'n|722 Après toi|742 Die Bouzouki klang durch die Sommernacht
+Vicky Leandros|741 Theo, wir fahr'n nach Lodz|712 Ich hab' die Liebe geseh'n|742 Die Bouzouki klang durch die Sommernacht
 Juliane Werding|722 Am Tag, als Conny Kramer starb|863 Stimmen im Wind
 Bata Illic|723 Michaela
 Christian Anders|723 Es fährt ein Zug nach Nirgendwo|693 Geh' nicht vorbei
@@ -1128,7 +1146,6 @@ Ronny|643 Oh My Darling Caroline
 Roy Black & Anita|712 Schön ist es auf der Welt zu sein
 France Gall|683 A Banda|693 Ein bisschen Goethe, ein bisschen Bonaparte
 Dorthe|683 Sind Sie der Graf von Luxemburg
-Tony Christie|723 Sweet September
 Freddy Breck|733 Überall auf der Welt|733 Bianca
 Lena Valaitis|763 Da kommt José, der Straßenmusikant|813 Johnny Blue
 Rainhard Fendrich|802 Strada del sole|883 Macho Macho
@@ -1196,13 +1213,13 @@ Fehlfarben|803 Ein Jahr (Es geht voran)
 DAF|813 Der Mussolini
 Grauzone|813 Eisbär
 Palais Schaumburg|813 Wir bauen eine neue Stadt
-Nina Hagen|783 TV-Glotzer|803 African Reggae
+Nina Hagen|783 TV-Glotzer
 Foyer des Arts|823 Wissenswertes über Erlangen
 Der Plan|803 Da vorne steht 'ne Ampel
 Kiz|823 Die Sennerin vom Königsee
 Zaza|822 Zauberstab
 Purple Schulz|842 Sehnsucht|853 Verliebte Jungs|903 Du hast mir gerade noch gefehlt
-Die Toten Hosen|833 Eisgekühlter Bommerlunder|881 Hier kommt Alex|961 Zehn kleine Jägermeister|121 Tage wie diese|932 Alles aus Liebe|962 Bonnie & Clyde|962 Paradies|042 Freunde|083 Strom|123 Altes Fieber|863 Das Wort zum Sonntag|903 Azzurro|933 Sascha... ein aufrechter Deutscher|993 Schön sein|023 Steh auf, wenn du am Boden bist|023 Nur zu Besuch|182 Unter den Wolken
+Die Toten Hosen|833 Eisgekühlter Bommerlunder|881 Hier kommt Alex|961 Zehn kleine Jägermeister|121 Tage wie diese|932 Alles aus Liebe|962 Bonnie & Clyde|962 Paradies|042 Freunde|083 Strom|123 Altes Fieber|863 Das Wort zum Sonntag|933 Sascha... ein aufrechter Deutscher|993 Schön sein|023 Steh auf, wenn du am Boden bist|023 Nur zu Besuch|182 Unter den Wolken
 Die Ärzte|843 Paul|931 Schrei nach Liebe|981 Männer sind Schweine|842 Zu spät|872 Westerland|932 Friedenspanzer|002 Manchmal haben Frauen|032 Unrockbar|072 Junge|033 Deine Schuld|863 Mysteryland|952 Ein Song namens Schunder|953 1/2 Lovesong|983 Goldenes Handwerk|003 Wie es geht|043 Dinge von denen|073 Lasse redn|123 ZeiDverschwÄndung
 Kraftwerk|813 Taschenrechner
 Herbert Grönemeyer|841 Männer|842 Bochum|842 Flugzeuge im Bauch|881 Was soll das|021 Mensch|071 Stück vom Himmel|923 Luxus|982 Bleibt alles anders|023 Der Weg|843 Mambo|863 Kinder an die Macht|883 Halt mich|933 Chaos|983 Land unter|113 Schiffsverkehr|142 Morgen
@@ -1219,7 +1236,6 @@ Rosenstolz|062 Ich bin ich|061 Liebe ist alles|083 Gib mir Sonne
 Xavier Naidoo|052 Dieser Weg|982 Führ mich ans Licht|093 Alles kann besser werden
 Die Prinzen|911 Millionär|912 Gabi und Klaus|932 Alles nur geklaut|953 Du musst ein Schwein sein|923 Küssen verboten|913 Mann im Mond
 Pur|911 Lena|952 Abenteuerland|913 Funkelperlenaugen|933 Hör gut zu|953 Ich lieb' dich
-Fools Garden|952 Lemon Tree|963 Wild Days
 Echt|993 Du trägst keine Liebe in dir
 Laith Al-Deen|003 Bilder von dir
 Glashaus|012 Wenn das Liebe ist
@@ -1247,8 +1263,6 @@ Lea|182 Leiser
 Johannes Oerding|172 Kreise|193 An guten Tagen
 Kerstin Ott|182 Regenbogenfarben
 Lotte|182 Auf das, was da noch kommt
-Zoe Wees|202 Control
-Leony|212 Faded Love
 Ayliva|231 Wie|232 Sie weiß
 Heinz Rudolf Kunze|852 Dein ist mein ganzes Herz
 Ulla Meinecke|843 Die Tänzerin
@@ -1275,22 +1289,15 @@ Tomte|063 Ich sang die ganze Zeit von dir|033 Die Schönheit der Chance
 Sophie Hunger|103 Walzer für niemand
 Faber|173 So soll es sein
 Provinz|213 Neonlicht
-Nico Santos|182 Rooftop
-Michael Schulte|182 You Let Me Walk Alone
 Berq|232 Rote Flaggen
 Paula Hartmann|223 Nie verliebt
-Scorpions|773 He's a Woman, She's a Man
-Rammstein|971 Du hast|971 Engel|011 Sonne|012 Ich will|042 Amerika|043 Mein Teil|192 Deutschland|013 Mutter|952 Du riechst so gut|973 Sehnsucht|013 Feuer frei!|043 Ohne dich|053 Benzin|093 Pussy
+Rammstein|971 Du hast|971 Engel|011 Sonne|012 Ich will|042 Amerika|043 Mein Teil|192 Deutschland|013 Mutter|952 Du riechst so gut|973 Sehnsucht|013 Feuer frei!|043 Ohne dich|053 Benzin
 Oomph!|043 Augen auf!|063 Gott ist ein Popstar
 In Extremo|033 Küss mich
 Subway to Sally|073 Auf Kiel
 Element of Crime|013 Delmenhorst
 Tocotronic|953 Ich möchte Teil einer Jugendbewegung sein|953 Freiburg|993 Let There Be Rock
 Die Sterne|963 Was hat dich bloß so ruiniert
-Beatsteaks|043 Hand in Hand|073 Jane Became Insane|113 Milk & Honey
-H-Blockx|943 Risin' High|952 Little Girl
-Guano Apes|973 Open Your Eyes|002 Lords of the Boards
-Reamonn|002 Supergirl
 Tokio Hotel|051 Durch den Monsun|052 Schrei|063 Übers Ende der Welt
 Killerpilze|063 Richtig Scheiße
 Böhse Onkelz|043 Mexico
@@ -1300,10 +1307,8 @@ Madsen|053 Die Perfektion|063 Du schreibst Geschichte
 Frei.Wild|143 Sieger stehen da auf, wo Verlierer liegen bleiben
 Farin Urlaub|013 Sumisu|052 Dusche
 Ton Steine Scherben|723 Keine Macht für Niemand
-Fury in the Slaughterhouse|923 Time to Wonder|943 Radio Orchid
 Megaherz|003 Miststück
 Eisbrecher|103 Eiszeit
-Donots|083 Stop the Clocks
 Virginia Jetzt!|043 Ein ganzer Sommer
 Blumfeld|943 Verstärker
 Turbostaat|073 Vormann Leiss
@@ -1313,7 +1318,6 @@ Bilderbuch|132 Maschin
 Seiler und Speer|152 Ham kummst
 LaFee|063 Virus
 Nevada Tan|073 Revolution
-Die Happy|023 Supersonic Speed
 Thees Uhlmann|113 Zum Laichen und Sterben ziehen die Lachse den Fluss hinauf
 Sondaschule|153 Amsterdam
 #Reggae
