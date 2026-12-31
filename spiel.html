@@ -286,7 +286,9 @@ label:has(#strict,#autoturn){display:flex;align-items:center;justify-content:cen
 #askRow.side{display:flex;justify-content:center;position:absolute;z-index:6;width:max-content;max-width:440px;margin:0;text-align:center}
 /* einzeilig und etwas kleiner, damit zur Überschrift darunter Luft bleibt */
 #game #askRow.side .ask{font-size:14px;padding:5px 15px;line-height:1.4}
-@media(orientation:portrait) and (min-width:700px){#askRow{display:flex}}
+@media(orientation:portrait) and (min-width:700px){#askRow{display:flex}
+  /* gleich breit in beiden Zuständen: zugeklappt steht er in der halben Spalte und bräche sonst um */
+  #game #askRow .ask{font-size:15px;padding-inline:12px;white-space:nowrap;margin:0}}
 /* Als Web-App liegt der obere Rand unter Statusleiste und Weichzeichner: alles Oberste deutlich tiefer setzen */
 .webapp #back{top:calc(56px + env(safe-area-inset-top));opacity:1}
 .webapp .playing #msg{top:calc(56px + env(safe-area-inset-top))}
@@ -300,7 +302,8 @@ label:has(#strict,#autoturn){display:flex;align-items:center;justify-content:cen
 #others .typed span.no{opacity:.7}
 #others .typed span.no::after{content:"✗";color:#b4473c}
 #others.compact:not(.gliding) .typed{display:none}
-#others.gliding .typed{overflow:hidden;box-sizing:border-box;align-self:start}
+#others.gliding .typed{overflow:hidden;box-sizing:border-box}
+#game[data-size=few] #others.gliding .typed{align-self:start}
 /* ab vier Personen ist darunter kein Platz mehr: das Eingetippte steht dann neben dem Namen, die Zeile bleibt so flach wie vorher */
 #game:not([data-size=few]) #others.guessed:not(.compact) .row{grid-template-columns:var(--nw,92px) 204px max-content}
 #game:not([data-size=few]) #others.guessed:is(:not(.compact),.gliding) .typed{grid-column:2;grid-row:1;width:204px;min-width:0;flex-wrap:nowrap;gap:3px;padding:0}
@@ -2008,14 +2011,12 @@ function placeAsk(){
   const row=$('askRow'),box=$('others'),game=$('game');
   if(upright()){row.classList.remove('side');row.style.left=row.style.top='';return}
   const chip=row.firstChild||$('who').querySelector('.ask');
-  if(!chip||game.hidden)return;
+  // entschieden wird nur am fertigen Bild: mitten im Klappen stimmen die Maße nicht, er spränge hin und her
+  if(!chip||game.hidden||box.gliding)return;
   if(chip.parentNode!=row)row.append(chip);
   row.classList.add('side');
   const within=e=>{let x=0,y=0;for(;e&&e!=game;e=e.offsetParent){x+=e.offsetLeft;y+=e.offsetTop}return [x,y]};
-  // klappt der Kasten gerade, zählt schon, wo er am Ende steht
-  let [x,y]=within(box);const goal=box.ziel,width=goal?.w??box.offsetWidth,height=goal?.h??box.offsetHeight;
-  // auch die Höhenlage vom Ende: der Kasten steht mittig, während des Klappens sitzt sein oberer Rand woanders
-  if(goal){x+=goal.x-box.offsetLeft;y+=goal.y-box.offsetTop}
+  const [x,y]=within(box),width=box.offsetWidth,height=box.offsetHeight;
   row.style.left=Math.max(0,Math.min(x+width/2-row.offsetWidth/2,game.clientWidth-row.offsetWidth))+'px';
   // nur was wirklich darunter liegt, zählt: die Überschrift steht meist weit links davon
   const left=row.offsetLeft,right=left+row.offsetWidth;
@@ -2154,22 +2155,23 @@ function glideBox(){
   // der Hinweis unter dem Kasten („+1 Token für …“) gleitet mit, statt sofort an den neuen Platz zu springen
   const chip=()=>$('askRow').firstElementChild||$('who').querySelector('.ask');
   const tag=chip(),tagWas=tag&&tag.offsetWidth?rect(tag):null;
+  // die Überschrift rückt zur Seite, wenn der Hinweis neben sie kommt
+  const name=()=>$('who').querySelector('span:not(.ask)');
+  const title=name(),nameWas=title&&title.offsetWidth?rect(title):null;
+  // nur innerhalb ihrer Zeile: wandert die ganze Zeile, gleitet sie schon mit dem Rest (render)
+  const inRow=e=>{const a=rect(e),b=rect($('who'));return {left:a.left-b.left,top:a.top-b.top,width:a.width,height:a.height}};
+  const nameRel=nameWas&&inRow(title);
   requestAnimationFrame(()=>{
     const shut=box.classList.contains('compact');
     if($('game').hidden||shut==was)return;
     const run=++glideRun;
+    box.gliding=false;
     for(const a of box.getAnimations({subtree:true}))a.cancel();
     box.classList.remove('gliding');
     const to=size(),timing={...MOVE,fill:'both'},end=rect(box),left=parseFloat(getComputedStyle(box).marginLeft)||0;
-    // Hinweis jetzt schon an seinen Endplatz setzen und dort messen: gleich beim Klappen stimmen die Maße kurz nicht
-    const next=chip();
-    if(tagWas&&next){
-      placeAsk();
-      const at=rect(next),dx=tagWas.left+tagWas.width/2-at.left-at.width/2,dy=tagWas.top-at.top;
-      if(Math.abs(dx)+Math.abs(dy)>1)next.animate([{translate:`${dx}px ${dy}px`},{translate:'0px 0px'}],MOVE);
-    }
-    // wo er am Ende steht, für alles, was sich daran ausrichtet (placeAsk)
-    box.ziel={w:to.w,h:to.h,x:box.offsetLeft,y:box.offsetTop};
+    // Hinweis jetzt schon an seinen Endplatz setzen: gleich beim Klappen stimmen die Maße kurz nicht
+    placeAsk();
+    box.gliding=true;
     box.classList.add('gliding');
     let steps=[{width:from.w+'px',height:from.h+'px',marginBottom:from.m+'px'},{width:to.w+'px',height:to.h+'px',marginBottom:to.m+'px'}];
     // hochkant hängt die Zeitleiste am Platz des Kastens: der ist vom ersten Bild an der endgültige, nur der Kasten
@@ -2201,9 +2203,16 @@ function glideBox(){
       :[from,to].map(x=>({width:(x.cells[i]?.w||0)+'px','--fan':x.cells[i]?.fan||0,
         // eine leere Spalte hätte trotzdem ihren Abstand: ausgleichen, damit am Ende nichts um ein paar Punkte springt
         ...beside?{marginLeft:(x.cells[i]?.ml||0)-(x.typed[i]?0:8)+'px'}:{}})),timing)));
+    // die Animationen stehen noch auf dem ersten Bild: von dort, wo Hinweis und Name eben waren, hinübergleiten
+    for(const [e,was,where] of [[chip(),tagWas,rect],[name(),nameRel,inRow]]){
+      if(!e||!was)continue;
+      // der Hinweis ist unter dem Kasten etwas kleiner als neben der Überschrift: auch die Größe geht allmählich über
+      const at=where(e),dx=was.left+was.width/2-at.left-at.width/2,dy=was.top+was.height/2-at.top-at.height/2,size=`${was.width/at.width} ${was.height/at.height}`;
+      if(Math.abs(dx)+Math.abs(dy)+Math.abs(was.width-at.width)>.5)e.animate([{translate:`${dx}px ${dy}px`,scale:size},{translate:'0px 0px',scale:'1 1'}],MOVE);
+    }
     Promise.all(all.map(a=>a.finished)).then(()=>{
       if(run!=glideRun)return;
-      box.classList.remove('gliding');box.ziel=null;
+      box.classList.remove('gliding');box.gliding=false;
       for(const a of all)a.cancel();
       placeAsk();
     }).catch(()=>{});
