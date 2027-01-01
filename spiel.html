@@ -76,16 +76,17 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
   background:var(--q) center/88% 88% no-repeat #26231f;
   box-shadow:2px 2px 0 #d8cfbd,4px 4px 0 #34302a,6px 6px 0 #d8cfbd,8px 8px 0 #34302a,10px 10px 0 #d8cfbd,12px 12px 0 #2b2823,12px 16px 20px rgba(31,29,27,.22);pointer-events:none}
 /* data-n: wie viele Songs nach der Karte obenauf noch kommen (ab 4 zählt nicht mehr) */
-/* Der Stapel liegt auf dem Tisch: die unterste Karte bleibt, wo sie ist, und was oben liegt, sinkt mit jeder fehlenden Karte eine Lage (4px) */
-#stage[data-n="2"]>.card,#stage:has(>.card:not(.off))[data-n="2"]::before,#stage:not(:has(>.card:not(.off)))[data-n="3"]::before{translate:4px 4px}
-#stage[data-n="1"]>.card,#stage:has(>.card:not(.off))[data-n="1"]::before,#stage:not(:has(>.card:not(.off)))[data-n="2"]::before{translate:8px 8px}
-#stage[data-n="0"]>.card,#stage:not(:has(>.card:not(.off)))[data-n="1"]::before{translate:12px 12px}
+/* Der Stapel liegt auf dem Tisch: die unterste Karte bleibt, wo sie ist, und was oben liegt, sinkt mit jeder fehlenden Karte eine Lage (4px).
+   ::before ist immer die nächste Karte. Die Kante der obersten gehört zur Karte selbst und wandert beim Ziehen mit, darunter springt nichts */
+#stage[data-n="2"]>.card,#stage[data-n="3"]::before{translate:4px 4px}
+#stage[data-n="1"]>.card,#stage[data-n="2"]::before{translate:8px 8px}
+#stage[data-n="0"]>.card,#stage[data-n="1"]::before{translate:12px 12px}
 #stage[data-n="0"]::before{display:none}
-#stage:has(>.card:not(.off))[data-n="1"]::before{box-shadow:2px 2px 0 #d8cfbd,4px 4px 0 #34302a,4px 8px 20px rgba(31,29,27,.22)}
-#stage:has(>.card:not(.off))[data-n="2"]::before{box-shadow:2px 2px 0 #d8cfbd,4px 4px 0 #34302a,6px 6px 0 #d8cfbd,8px 8px 0 #34302a,8px 12px 20px rgba(31,29,27,.22)}
-#stage:not(:has(>.card:not(.off)))[data-n="1"]::before{box-shadow:0px 4px 20px rgba(31,29,27,.22)}
-#stage:not(:has(>.card:not(.off)))[data-n="2"]::before{box-shadow:2px 2px 0 #d8cfbd,4px 4px 0 #34302a,4px 8px 20px rgba(31,29,27,.22)}
-#stage:not(:has(>.card:not(.off)))[data-n="3"]::before{box-shadow:2px 2px 0 #d8cfbd,4px 4px 0 #34302a,6px 6px 0 #d8cfbd,8px 8px 0 #34302a,8px 12px 20px rgba(31,29,27,.22)}
+#stage[data-n="1"]::before{box-shadow:0px 4px 20px rgba(31,29,27,.22)}
+#stage[data-n="2"]::before{box-shadow:2px 2px 0 #d8cfbd,4px 4px 0 #34302a,4px 8px 20px rgba(31,29,27,.22)}
+#stage[data-n="3"]::before{box-shadow:2px 2px 0 #d8cfbd,4px 4px 0 #34302a,6px 6px 0 #d8cfbd,8px 8px 0 #34302a,8px 12px 20px rgba(31,29,27,.22)}
+#stage:is([data-n="1"],[data-n="2"],[data-n="3"])>.card{--edge:2px 2px 0 #d8cfbd,4px 4px 0 #34302a}
+#stage>.card.hidden{box-shadow:var(--edge,0 0 transparent),0 4px 14px rgba(31,29,27,.14)}
 #who{font-size:22px;margin:0}
 #line{display:flex;flex-wrap:nowrap;gap:3px;justify-content:center;align-items:stretch;height:clamp(150px,20vh,230px);margin:16px 0 4px}
 .card{box-sizing:border-box;container-type:inline-size;border-radius:14px;background:#fff;box-shadow:0 4px 14px rgba(31,29,27,.14);overflow:hidden}
@@ -473,12 +474,12 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 #stage{cursor:pointer;-webkit-tap-highlight-color:transparent}
 #stage .card.hidden:active{filter:brightness(1.25)}
 #stage .card.nudge{animation:beckon 3s ease-in-out 5s infinite}
-@keyframes beckon{0%,45%,100%{transform:none;box-shadow:0 0 0 0 rgba(217,165,76,0)}
-  10%{transform:scale(1.07) rotate(-4deg);box-shadow:0 0 0 0 rgba(217,165,76,.85)}
+@keyframes beckon{0%,45%,100%{transform:none;box-shadow:0 0 0 0 rgba(217,165,76,0),var(--edge,0 0 transparent)}
+  10%{transform:scale(1.07) rotate(-4deg);box-shadow:0 0 0 0 rgba(217,165,76,.85),var(--edge,0 0 transparent)}
   18%{transform:scale(1.05) rotate(3.5deg)}
   25%{transform:scale(1.02) rotate(-1.5deg)}
   32%{transform:none}
-  40%{box-shadow:0 0 0 20px rgba(217,165,76,0)}}
+  40%{box-shadow:0 0 0 20px rgba(217,165,76,0),var(--edge,0 0 transparent)}}
 @media(prefers-reduced-motion:reduce){#toggle.nudge,#stage .card.nudge{animation:none}}
 /* Siegerehrung */
 /* ruhig und in den Farben der App: Platte, Name und die Zeitleiste, mit der gewonnen wurde */
@@ -2423,11 +2424,7 @@ function fly(to,from){
   if(!to||!from||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
   const r=rect(to);
   to.style.zIndex=5;to.style.position='relative';
-  const back=to.animate([{transformOrigin:'0 0',transform:`translate(${from.left-r.left}px,${from.top-r.top}px) scale(${from.width/r.width},${from.height/r.height})`},{transformOrigin:'0 0',transform:'none'}],{duration:450,easing:'cubic-bezier(.3,.8,.3,1)'});
-  // zurück auf den Stapel: er wächst erst, wenn die Karte wirklich wieder draufliegt
-  if(to.parentNode!=$('stage'))return;
-  to.classList.add('off');
-  const landed=()=>to.classList.remove('off');back.finished.then(landed,landed);
+  to.animate([{transformOrigin:'0 0',transform:`translate(${from.left-r.left}px,${from.top-r.top}px) scale(${from.width/r.width},${from.height/r.height})`},{transformOrigin:'0 0',transform:'none'}],{duration:450,easing:'cubic-bezier(.3,.8,.3,1)'});
 }
 function place(i,from){
   if(G.picking!=null)return placeBet(i);
@@ -2477,7 +2474,6 @@ function draggable(c){
       // nach einem Einspruch liegt die Karte fest
       if(!moved||G.picking!=null||G.bets.length)return;
       clearTimeout(dragDone);document.documentElement.classList.add('dragging');
-      c.classList.add('off'); // abgehoben: der Stapel darunter zeigt eine Karte weniger
       c.style.transform=`translate(${m.clientX-x}px,${m.clientY-y}px) scale(var(--small,1))`;
       const u=point(event),line=rect($('line')),pile=rect($('stage'));
       const near=vertical()?u.clientX>line.left-90&&u.clientX<line.right+90:u.clientY>line.top-90&&u.clientY<line.bottom+90;
@@ -2486,7 +2482,6 @@ function draggable(c){
     };
     c.onpointerup=c.onpointercancel=event=>{
       c.onpointermove=c.onpointerup=c.onpointercancel=null;
-      c.classList.remove('off');
       // erst wenn die Karte auch zurückgeglitten ist
       dragDone=setTimeout(()=>document.documentElement.classList.remove('dragging'),600);
       const u=point(event),line=rect($('line')),from=rect(c);
