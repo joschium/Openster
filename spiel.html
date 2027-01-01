@@ -496,6 +496,7 @@ html body .board .tabs button[aria-pressed=true]{border-color:#d9a54c;background
 .board li{display:grid;grid-template-columns:1fr auto 96px;gap:12px;align-items:baseline;padding:8px 14px;border-radius:12px}
 .board li b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .board li i{display:inline-block;min-width:2.1em;font-style:normal;font-variant-numeric:tabular-nums}
+.board li i svg{display:inline-block;width:20px;height:24px;margin:-6px 0;vertical-align:middle}
 .board li span{font-weight:700}
 .board li small{color:#8a8378;font-size:13px}
 .board li.first{background:rgba(217,165,76,.22)}
@@ -2463,6 +2464,11 @@ function standings(list){
   }
   return [...by.values()].sort((a,b)=>b.wins-a.wins||b.wins/b.games-a.wins/a.games||a.name.localeCompare(b.name));
 }
+// Gold, Silber, Bronze: Band, Scheibe und die Platzzahl darauf
+const medal=place=>{
+  const [face,rim]=[['#e9bc55','#a77b1f'],['#d5d9dd','#868e96'],['#d99a6c','#9a5b30']][place-1];
+  return `<svg viewBox="0 0 20 24" aria-hidden="true"><path d="M3 1h5l3 8H7zM17 1h-5L9 9h4z" fill="#b4483a"/><circle cx="10" cy="15" r="7.6" fill="${face}" stroke="${rim}" stroke-width="1.6"/><text x="10" y="18.4" text-anchor="middle" font-size="9.5" font-weight="800" fill="#1f1d1b">${place}</text></svg>`;
+};
 // manage: auf der Startseite lässt sich auch eine neue Runde beginnen und die Liga leeren
 function board(manage,tab='round'){
   const box=el('div','board'),tabs=el('div','tabs'),rows=el('ol');
@@ -2477,7 +2483,12 @@ function board(manage,tab='round'){
   rows.className=tab;
   rows.append(...table.map(x=>{
     const row=el('li',top&&x.wins==top?'first':''),name=el('b','',x.name);
-    if(tab=='league')name.prepend(el('i','',`${table.findIndex(o=>same(o,x))+1}.`));
+    if(tab=='league'){
+      const place=table.findIndex(o=>same(o,x))+1,mark=el('i','',`${place}.`);
+      // die ersten drei bekommen eine Medaille, aber nicht ohne Sieg
+      if(place<4&&x.wins){mark.innerHTML=medal(place);mark.setAttribute('role','img');mark.setAttribute('aria-label',`Platz ${place}`)}
+      name.prepend(mark);
+    }
     row.append(name,el('span','',x.wins==1?'1 Sieg':`${x.wins} Siege`),el('small','',x.games==1?'aus 1 Spiel':`aus ${x.games} Spielen`));
     return row;
   }));
