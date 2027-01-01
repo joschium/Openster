@@ -511,7 +511,7 @@ html body .board th button[aria-pressed=true]{color:inherit;text-decoration:unde
 @media(max-width:500px){.board table.league th:nth-child(3){width:90px}.board th:first-child{width:38px}.board table.league th:last-child{width:62px}}
 .board th:first-child,.board td:first-child{padding-left:14px}
 .board td{padding:8px 6px;font-weight:700;font-variant-numeric:tabular-nums;vertical-align:middle}
-.board td:last-child{font-weight:400;color:#8a8378}
+.board table.league td:last-child,.board td.games{font-weight:400;color:#8a8378}
 .board td.name{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left}
 .board td.place{text-align:left;white-space:nowrap}
 .board td svg{display:block;width:20px;height:24px;margin:-4px 0}
@@ -2504,8 +2504,10 @@ function board(manage,tab='round'){
   // Die Balken messen sich an der besten Quote (ab drei Spielen), sonst wären bei vielen Mitspielenden alle kurz
   const best=league?Math.max(0,...table.filter(x=>x.games>=RATED).map(share))||1:1;
   const head=rows.createTHead().insertRow(),body=rows.createTBody(),cell=(row,tag,...kids)=>{const c=el(tag);c.append(...kids);row.append(c);return c};
+  // in der Runde steht die Zahl der Spiele nur da, wenn nicht alle gleich oft dabei waren
+  const uneven=new Set(table.map(x=>x.games)).size>1;
   cell(head,'th').setAttribute('aria-label','Platz');
-  for(const text of league?['Name','Quote','Siege']:['Name','Siege','Spiele']){
+  for(const text of league?['Name','Quote','Siege']:['Name','Siege',...uneven?['Spiele']:[]]){
     const th=cell(head,'th',text);if(!league||text=='Name')continue;
     const wins=text=='Siege',on=wins==byWins,b=el('button','',text);b.type='button';
     b.setAttribute('aria-pressed',on);b.onclick=()=>{localStorage.ligaSort=wins?'wins':'';box.replaceWith(board(manage,tab))};
@@ -2521,7 +2523,7 @@ function board(manage,tab='round'){
     const row=body.insertRow();
     if(!league){
       placed(row,table.findIndex(o=>o.wins==x.wins)+1,x.wins);
-      cell(row,'td',x.name).className='name';cell(row,'td',String(x.wins));cell(row,'td',String(x.games));
+      cell(row,'td',x.name).className='name';cell(row,'td',String(x.wins));if(uneven)cell(row,'td',String(x.games)).className='games';
       continue;
     }
     // gleicher Anteil, gleicher Platz

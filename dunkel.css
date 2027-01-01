@@ -70,7 +70,7 @@ html body.p-spiel #setup[data-step="1"] #next{background:#f4efe6;color:#1f1d1b;b
 .p-spiel #win{background:var(--d-bg)}
 .p-spiel #board{background:rgba(0,0,0,.6)}
 .p-spiel #board .inner{background:var(--d-box);box-shadow:0 0 0 1px var(--d-line),0 24px 70px #000}
-.p-spiel .board td.soon,.p-spiel .board th,.p-spiel .board td:last-child,.p-spiel .board p{color:var(--d-mut)}
+.p-spiel .board td.soon,.p-spiel .board th,.p-spiel .board table.league td:last-child,.p-spiel .board td.games,.p-spiel .board p{color:var(--d-mut)}
 .p-spiel #winSpan,.p-spiel #ranking{color:var(--d-mut)}
 .p-spiel #ranking b{color:var(--d-fg)}
 .p-spiel .row.picking{background:var(--d-on);color:var(--d-fg)}
