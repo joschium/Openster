@@ -120,17 +120,14 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 /* Münzen werden beim Anfassen nicht durchsichtig wie andere Knöpfe */
 #seatBets button:active:not(:disabled),#line.coins>.slot.bet:active:not(:disabled){opacity:1;transform:none}
 #seatBets button.away:active:not(:disabled){opacity:0}
-#seatBets button.away.home:active{opacity:1}
 #seatBets button.on{filter:drop-shadow(0 0 3px #ffc95c) drop-shadow(0 0 10px #f2b340) drop-shadow(0 0 18px rgba(242,179,64,.7))}
 #seatBets button svg,.seatCoin svg{width:100%;height:100%;flex:none;fill:#1f1d1b;pointer-events:none}
 /* nach dem Drücken leuchten die freien Stellen dezent gold */
 #line.betting>.slot:not(.bet){border:2px solid #d9a54c;background:rgba(217,165,76,.24);color:#8a6014;box-shadow:0 0 6px rgba(217,165,76,.4);animation:slotBlink .9s ease-in-out}
 @keyframes slotBlink{50%{background:rgba(232,183,95,.6);box-shadow:0 0 13px 3px rgba(232,183,95,.65)}}
 /* der Token liegt gerade in einer Lücke: an seinem Platz bleibt nur der Umriss */
-/* leer ist leer: der Platz bleibt unsichtbar, nur beim Zurücklegen zeigt ein Ring, wohin */
+/* leer ist leer: der Platz bleibt unsichtbar */
 #seatBets button.away{opacity:0}
-#seatBets button.away.home{opacity:1;background:transparent;border:2.5px dashed #d9a54c}
-#seatBets button.away.home svg{visibility:hidden}
 /* die einzelne Münze: unterwegs am Finger und in der Lücke */
 .seatCoin,#line.coins .slot .coin{box-sizing:border-box;flex:none;display:flex;align-items:center;justify-content:center;width:46px;height:46px;border:3px solid #fffdf8;border-radius:50%;background:#d9a54c;color:#1f1d1b;box-shadow:0 5px 12px rgba(31,29,27,.4);font:700 16px/1 system-ui,sans-serif;text-decoration:none}
 .seatCoin{position:fixed;z-index:45;pointer-events:none;translate:-50% -50%;transition:width .22s ease-in-out,height .22s ease-in-out;border-width:2px;border-color:#8a6014}
@@ -1942,7 +1939,6 @@ function betDrag(b,k){
         stack=seatBets.querySelector(`[data-k="${k}"]`);
         coin=seatCoin(k);
         b.firstElementChild.style.visibility='hidden';$('line').classList.add('betting');
-        stack?.classList.add('home');
       }
       moveCoin(coin,m);
     };
@@ -1951,7 +1947,7 @@ function betDrag(b,k){
       if(!coin)return;
       coinDragged=Date.now();
       const up=event.type=='pointerup',to=up&&under(event),bet=G.bets.find(x=>x.p==k),flying=coin;
-      const done=()=>{b.firstElementChild&&(b.firstElementChild.style.visibility='');stack?.classList.remove('home');$('line').classList.remove('betting')};
+      const done=()=>{b.firstElementChild&&(b.firstElementChild.style.visibility='');$('line').classList.remove('betting')};
       // losgelassen ohne Ziel zum Wechseln: zurück, woher sie kam
       if(!up||!bet||to==b||to?.matches('.bet')){
         const r=rect(b.firstElementChild);
@@ -2628,8 +2624,8 @@ function render(keepMsg){
     // Token nicht direkt neben dem Kartenstand, sonst liest man beides als eine Zahl
     name.append(el('span','',x.name),info,chips);
     const bet=G.bets.some(b=>b.p==k);
-    if(!byButton()&&G.phase=='guess'&&G.slot!=null&&k!=G.turn&&(bet||x.tokens>=1&&openSlots()>0)){
-      row.classList.add(bet?'bet':G.picking==k?'picking':'can');
+    if(G.phase=='guess'&&G.slot!=null&&k!=G.turn&&(bet||x.tokens>=1&&openSlots()>0)){
+      if(!byButton())row.classList.add(bet?'bet':G.picking==k?'picking':'can');
       pressable(row,bet?`Einspruch von ${x.name} zurücknehmen`:`${x.name} erhebt Einspruch`,()=>challenge(k));
     }
     // nach dem Umdrehen: wer Titel und Interpret gewusst hat, wird hier angetippt
