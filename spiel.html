@@ -762,7 +762,7 @@ html.quer body.playing{position:fixed;left:50%;top:50%;width:100vh;width:100dvh;
 <header><div id="winDisc"></div><div><h1 id="winName"></h1><p id="winSpan"></p></div></header>
 <div id="winCards"></div>
 <p id="ranking"></p>
-<div class="acts"><button id="again" class="main">Neues Spiel</button><button id="look" class="link">Zeitleiste ansehen</button></div>
+<div class="acts"><button id="rematch" class="main">Nochmal spielen</button><button id="again" class="link">Andere Playlist oder Mitspielende</button><button id="look" class="link">Zeitleiste ansehen</button></div>
 <div id="winBoard"></div>
 </div>
 </div>
@@ -1484,14 +1484,30 @@ $('start').onclick=async()=>{
   const paused=stored('game','null');
   if(paused?.v==2&&paused.phase!='won'&&!await ask('Neues Spiel starten?','Das pausierte Spiel wird dabei verworfen.','Neues Spiel'))return;
   $('start').disabled=true;say('Startkarten werden geprüft …');
-  // neues Spiel: die Tokens liegen wieder an den Plätzen
-  G={v:2,players:names.map((name,i)=>({name,cards:[],tokens:2,side:sideOf(seats[i])})),bets:[],picking:null,turn:0,phase:'ready',used:[],deck,strict:$('strict').checked,song:null,slot:null};
-  ahead=null;
-  // jede Person bekommt eine offene Startkarte
-  const first=await Promise.all(G.players.map(()=>draw(G)));
-  G.players.forEach((p,i)=>p.cards.push(first[i]));
+  await begin(names.map((name,i)=>({name,side:sideOf(seats[i])})),deck,$('strict').checked);
   $('start').disabled=false;
   say('');save();prepare();render();
+};
+// neues Spiel: die Tokens liegen wieder an den Plätzen, jede Person bekommt eine offene Startkarte
+async function begin(people,deck,strict,used=[]){
+  // erst fertig machen, dann einsetzen: zwischendurch darf nichts ein halbes Spiel zeichnen
+  const game={v:2,players:people.map(p=>({...p,cards:[],tokens:2})),bets:[],picking:null,turn:0,phase:'ready',used:[...used],deck,strict,song:null,slot:null};
+  const first=await Promise.all(game.players.map(()=>draw(game)));
+  game.players.forEach((p,i)=>p.cards.push(first[i]));
+  ahead=null;G=game;
+}
+// gleiche Leute, gleiche Songauswahl, ohne Umweg über die Startseite. Schon Gespieltes bleibt draußen,
+// solange noch genug übrig ist
+$('rematch').onclick=async()=>{
+  const old=G,b=$('rematch');if(!old||old.phase!='won'||b.disabled)return;
+  b.disabled=true;b.textContent='Startkarten werden geprüft …';
+  pause();clearTimeout(winTimer);
+  const used=new Set(old.used),left=old.deck.filter(x=>!used.has(key(x))).length;
+  try{
+    await begin(old.players.map(({name,side})=>({name,side})),old.deck,old.strict,left<old.players.length*15?[]:old.used);
+    facing=null;$('win').hidden=true;say('');save();prepare();render();
+  }catch(e){say(e.message)}
+  b.disabled=false;b.textContent='Nochmal spielen';
 };
 // beim Fortsetzen gilt die Runde so, wie die Namensschilder jetzt liegen: Plätze, Namen, wer dabei ist
 async function applySeats(game){
@@ -2578,6 +2594,7 @@ function celebrate(){
       const item=el('span');item.append(el('b','',x.name),x.cards.length==1?'1 Karte':`${x.cards.length} Karten`);return item;
     }));
     $('winBoard').replaceChildren(...games().length?[board(false)]:[]);
+    $('rematch').hidden=!!window.TOUR;
     $('win').hidden=false;
     fitText();
   // gewinnt die einsprechende Person, erst die Karte ankommen lassen
