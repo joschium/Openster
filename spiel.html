@@ -634,6 +634,9 @@ html.dragging:not(.quer) body.playing,html.dragging:not(.quer) #top{overflow-x:v
 html body #menu>#autoBtn[aria-pressed]{background:transparent;color:inherit}
 html body #menu>*{position:static!important;transform:none!important;margin:0!important;opacity:1!important;box-sizing:border-box;width:100%;height:auto;min-height:46px;padding:8px 14px!important;border:0!important;border-radius:12px;background:transparent;box-shadow:none;color:inherit;font-size:15px;font-weight:600;text-align:left;text-decoration:none}
 #menu #speaker{display:flex;align-items:center;gap:10px}
+#menu>#late:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;min-height:0;padding:0 14px 10px!important;font-weight:400;border-radius:0}
+#late p{width:100%;margin:0 0 2px;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+html body #late button{width:auto;min-height:40px;margin:0;padding:6px 14px;border:1px solid rgba(140,122,92,.5);border-radius:99px;background:transparent;box-shadow:none;color:inherit;font-size:15px;font-weight:600}
 #menu #dev2{flex:1;min-width:0;max-width:none;font-size:15px}
 #menu #theme{display:flex;align-items:center;gap:10px}
 /* angeboten wird, was gerade nicht gilt */
@@ -1477,6 +1480,7 @@ async function applySeats(game){
   game.bets=(game.bets||[]).filter(b=>to(b.p)!=null).map(b=>({...b,p:to(b.p)}));
   if(game.guesses)game.guesses=game.guesses.filter(g=>to(g.k)!=null).map(g=>({...g,k:to(g.k)}));
   for(const key of ['picking','thief','winner','bonus'])if(typeof game[key]=='number')game[key]=to(game[key]);
+  if(game.last)game.last.exact=game.last.exact.map(to).filter(k=>k!=null);
   game.players=players;
   keepSeating();
   return true;
@@ -2894,6 +2898,8 @@ function render(keepMsg){
     if(!more){outOfSongs();save();return render()}
     pause();
     G.players[G.turn].played=true;
+    // zu schnell weitergetippt: der Token für Titel und Interpret lässt sich im Menü noch nachtragen
+    G.last=G.bonus==null?{artist:G.song.artist,title:G.song.title,exact:G.exact||[]}:null;
     G.turn=(G.turn+1)%G.players.length;G.phase='ready';G.peek=false;G.song=null;G.slot=null;G.bets=[];G.picking=null;G.thief=null;G.winner=null;G.bonus=null;G.exact=null;save();render();
   });
   line.append(onward);
@@ -3172,7 +3178,27 @@ addEventListener('DOMContentLoaded',()=>{
     facing=null;if(G){faceTurn();refit()}
     show(false);
   };
-  btn.onclick=()=>{label();show(menu.hidden);if(!menu.hidden&&localStorage.refresh)loadDevices(true)};
+  // Token nachtragen: nur wenn für den letzten Song niemand einen bekam, bis der nächste aufgedeckt wird
+  const lateBtn=document.createElement('button'),late=document.createElement('div');
+  lateBtn.id='lateBtn';lateBtn.type='button';lateBtn.textContent='Token nachtragen';late.id='late';
+  menu.prepend(lateBtn,late);
+  const missed=()=>G&&(G.phase=='ready'||G.phase=='guess')?G.last:null;
+  const offer=()=>{lateBtn.hidden=!missed();late.hidden=true;lateBtn.setAttribute('aria-expanded',false)};
+  offer();
+  lateBtn.onclick=()=>{
+    const last=missed();if(!last)return offer();
+    late.hidden=!late.hidden;lateBtn.setAttribute('aria-expanded',!late.hidden);
+    late.replaceChildren(el('p','',`Wer kannte „${short(last.title)}“ von ${last.artist}?`),...G.players.map((p,k)=>{
+      const b=el('button','',p.name);b.type='button';
+      b.onclick=()=>{
+        if(missed()!=last)return show(false);
+        const value=1+(last.exact.includes(k)?.5:0);
+        p.tokens+=value;G.last=null;save();show(false);render();say(`+${amount(value)} Token für ${p.name}`);
+      };
+      return b;
+    }));
+  };
+  btn.onclick=()=>{offer();label();show(menu.hidden);if(!menu.hidden&&localStorage.refresh)loadDevices(true)};
   document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target)&&e.target!=btn)show(false)},true);
   menu.addEventListener('click',e=>{if(e.target.closest('#quit,#roomBtn'))show(false)});
 });
