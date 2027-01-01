@@ -1966,7 +1966,8 @@ function seatRoom(){
   const game=$('game');
   for(const x of ['width','max-width','height','margin-top','margin-bottom','margin-left','margin-right'])game.style.removeProperty(x);
   if(!G||game.hidden||!byButton())return;
-  const sides=new Set(G.players.map(p=>sideNow(p.side))),margin=seatMargin();
+  // wer dran ist, hat keinen Stapel liegen: dessen Platz bekommt die Zeitleiste
+  const sides=new Set(G.players.filter((p,k)=>k!=G.turn).map(p=>sideNow(p.side))),margin=seatMargin();
   const need=side=>sides.has(side)?margin[side]+DEPTH+STACK:0;
   const at=rect(game),left=Math.max(0,need('l')-at.left),right=Math.max(0,need('r')-(vw()-at.right));
   const wide=game.offsetWidth-left-right;
@@ -2948,7 +2949,7 @@ function glideBox(){
   const size=()=>{const r=rect(box);return {w:r.width,h:r.height,m:parseFloat(box.style.marginBottom)||0,rows:[...box.querySelectorAll('.row')].map(x=>rect(x).height),typed:[...box.querySelectorAll('.row')].map(x=>x.querySelector('.typed')?.offsetWidth||0),name:box.querySelector('.row strong')?.offsetWidth||0,
     tall:[...box.querySelectorAll('.typed')].map(x=>x.offsetHeight),
     cells:[...box.querySelectorAll('.cells')].map(x=>({w:x.offsetWidth,ml:parseFloat(getComputedStyle(x).marginLeft)||0,fan:getComputedStyle(x).getPropertyValue('--fan')||0}))}};
-  const was=box.classList.contains('compact'),from=size(),old=rect(box);
+  const was=box.classList.contains('compact'),from=size(),old=rect(box),gameWas=rect($('game'));
   // der Hinweis unter dem Kasten („+1 Token für …“) gleitet mit, statt sofort an den neuen Platz zu springen
   const chip=()=>$('askRow').firstElementChild||$('who').querySelector('.ask');
   const tag=chip(),tagWas=tag&&tag.offsetWidth?rect(tag):null;
@@ -2960,7 +2961,15 @@ function glideBox(){
   const nameRel=nameWas&&inRow(title);
   requestAnimationFrame(()=>{
     const shut=box.classList.contains('compact');
-    if($('game').hidden||shut==was)return;
+    if($('game').hidden)return;
+    if(shut==was){
+      // gleich groß, aber das Spiel ist anders eingerückt: hinübergleiten statt springen
+      const g=rect($('game'));
+      if(Math.abs(g.left-gameWas.left)+Math.abs(g.top-gameWas.top)+Math.abs(g.width-gameWas.width)>1){
+        const n=rect(box);box.animate([{translate:`${old.left+old.width/2-n.left-n.width/2}px ${old.top-n.top}px`},{translate:'0px 0px'}],MOVE);
+      }
+      return;
+    }
     const run=++glideRun;
     box.gliding=false;
     for(const a of box.getAnimations({subtree:true}))a.cancel();
@@ -2975,7 +2984,11 @@ function glideBox(){
     // selbst wächst oder schrumpft darin und wandert von seinem alten Ort herüber
     // Quer dasselbe wie hochkant: der Platz, den der Kasten belegt, bleibt vom ersten Bild an gleich, sonst
     // müsste die Seite in jedem Bild neu angeordnet werden. Er steht rechts, also gleicht der linke Rand aus
-    if(!upright()){steps[0].marginLeft=left+to.w-from.w+'px';steps[1].marginLeft=left+'px'}
+    if(!upright()){
+      steps[0].marginLeft=left+to.w-from.w+'px';steps[1].marginLeft=left+'px';
+      // ändern sich die Ränder des Spiels, wandert auch die rechte Kante mit
+      steps[0].translate=`${old.right-end.right}px ${old.top-end.top}px`;steps[1].translate='0px 0px';
+    }
     else{
       const side=(to.w-from.w)/2;
       // den oberen Abstand aus dem Stil nicht überschreiben, sonst rutscht der Kasten für die Dauer nach oben
@@ -3018,7 +3031,6 @@ function glideBox(){
 }
 let freshTimer;
 function render(keepMsg){
-  seatRoom();
   keepAwake();
   faceTurn();
   if(G.phase!='ready'||!$('game').hidden)glideBox();
@@ -3058,6 +3070,8 @@ function render(keepMsg){
   if($('fix')?.classList.contains('at'))old.set('fix',rect($('fix').querySelector('summary')));
   const before=$('others').offsetWidth,parts=['stage','who','controls'].map(id=>[$(id),rect($(id))]),grew=shownCols&&cols>shownCols;
   shownCols=cols;
+  // erst jetzt die Größe anpassen: so gleitet alles von den eben gemerkten Plätzen an die neuen
+  seatRoom();
   $('others').style.setProperty('--cols',cols);
   unzoom();
   $('others').replaceChildren(...G.players.map((x,k)=>{
