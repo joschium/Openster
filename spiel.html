@@ -2816,8 +2816,6 @@ new ResizeObserver(refit).observe($('line'));
 let introTurn=null;
 function intro(){
   const who=$('who');
-  // läuft der Song sofort los, darf die Ansage trotzdem zu Ende laufen
-  if(G.phase=='guess'&&introTurn==G.turn)return;
   if(G.phase!='ready'){introTurn=null;who.classList.remove('arrive');return}
   if(introTurn==G.turn)return;introTurn=G.turn;
   who.classList.remove('arrive');void who.offsetWidth;who.classList.add('arrive');
@@ -3182,7 +3180,10 @@ function render(keepMsg){
     // in der Erklärtour bleibt es beim Play-Knopf
     if(window.TOUR||G.players[G.turn].tokens>=JOKER)return;
     // erst zu Ende drehen: baut sich das Bild mitten in der Drehung um, sieht sie unruhig aus
-    const turn=G.turn;await spinDone;await wait(1200); // und ein kurzes Päuschen zum Hinschauen
+    const turn=G.turn;await spinDone;
+    // die Ansage „… ist dran“ erst zu Ende zeigen, sonst setzt sie beim Umbauen neu an; danach ein kurzes Päuschen
+    const shown=$('who').getAnimations({subtree:true}).map(a=>a.finished.catch(()=>{}));
+    await Promise.race([Promise.all(shown),wait(4000)]);await wait(shown.length?300:1200);
     if(!$('game').hidden&&G==game&&G.turn==turn&&G.phase=='ready'&&!G.song)next();
   });
   line.append(onward);
