@@ -116,7 +116,11 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 #zoom{position:fixed;z-index:25;box-sizing:border-box;width:230px;padding:12px 16px;border:1px solid #ddd4c4;border-radius:14px;background:#fff;box-shadow:0 12px 34px rgba(31,29,27,.3);text-align:center;line-height:1.3;overflow-wrap:anywhere;pointer-events:none}
 #zoom>*{display:block}#zoom b{font-size:34px;line-height:1.15}#zoom i{font-size:16px}#zoom em{font-size:16px;opacity:.75}
 /* ohne Handys: für jede Person ein runder Einspruch-Knopf an ihrer Tischseite */
-#seatBets button{position:fixed;z-index:24;box-sizing:border-box;width:var(--size);height:var(--size);margin:0;padding:0;border:2px solid #8a6014;border-radius:50%;background:#d9a54c;color:#1f1d1b;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;animation:seatIn .32s cubic-bezier(.2,.8,.3,1) backwards;transition:scale .15s}
+#seatBets button{position:fixed;z-index:24;box-sizing:border-box;width:var(--size);height:var(--size);margin:0;padding:0;border:2px solid #8a6014;border-radius:50%;background:#d9a54c;color:#1f1d1b;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;animation:seatIn .45s cubic-bezier(.3,.6,.25,1) backwards;transition:scale .15s}
+/* Münzen werden beim Anfassen nicht durchsichtig wie andere Knöpfe */
+#seatBets button:active:not(:disabled),#line.coins>.slot.bet:active:not(:disabled){opacity:1;transform:none}
+#seatBets button.away:active:not(:disabled){opacity:0}
+#seatBets button.away.home:active{opacity:1}
 #seatBets button svg,.seatCoin svg{width:100%;height:100%;flex:none;fill:#1f1d1b;pointer-events:none}
 /* nach dem Drücken leuchten die freien Stellen dezent gold */
 #line.betting>.slot:not(.bet){border:2px solid #d9a54c;background:rgba(217,165,76,.24);color:#8a6014;box-shadow:0 0 6px rgba(217,165,76,.4);animation:slotBlink .9s ease-in-out}
@@ -128,7 +132,7 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 #seatBets button.away.home svg{visibility:hidden}
 /* die einzelne Münze: unterwegs am Finger und in der Lücke */
 .seatCoin,#line.coins .slot .coin{box-sizing:border-box;flex:none;display:flex;align-items:center;justify-content:center;width:46px;height:46px;border:3px solid #fffdf8;border-radius:50%;background:#d9a54c;color:#1f1d1b;box-shadow:0 5px 12px rgba(31,29,27,.4);font:700 16px/1 system-ui,sans-serif;text-decoration:none}
-.seatCoin{position:fixed;z-index:45;pointer-events:none;translate:-50% -50%;transition:width .14s,height .14s;border-width:2px;border-color:#8a6014}
+.seatCoin{position:fixed;z-index:45;pointer-events:none;translate:-50% -50%;transition:width .22s ease-in-out,height .22s ease-in-out;border-width:2px;border-color:#8a6014}
 #line.coins .slot .coin{border:2px solid #8a6014}
 #line.coins>.slot.bet{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overflow:visible!important;position:relative;z-index:3;touch-action:none}
 #seatBets button.on{scale:1.12}
@@ -268,7 +272,7 @@ label:has(#strict,#autoturn){display:flex;align-items:center;justify-content:cen
 #game .halo{position:absolute;z-index:1;pointer-events:none;box-shadow:0 0 0 3px rgba(226,176,85,.95),0 0 26px 7px rgba(226,176,85,.65);will-change:opacity}
 #game .dealt{position:absolute;z-index:31;margin:0;pointer-events:none;will-change:transform,opacity}
 .chips-t u.half,#game .token.half{background:linear-gradient(90deg,#e2b055 50%,rgba(226,176,85,.12) 50%)}
-#game .token.bit{width:6px;height:6px;margin:-3px;border:0;box-shadow:none}
+#game .token.chip{width:9px;min-width:0;height:9px;margin:-4.5px;padding:0;border-width:1px;box-shadow:none}
 #game .ask{padding:7px 18px;border-radius:99px;background:#d9a54c;color:#1f1d1b;font-size:17px;font-weight:700;line-height:1.4;box-shadow:0 3px 10px rgba(31,29,27,.16)}
 #game .ask.new{animation:ask .35s ease-out}
 /* steht der Hinweis neben der Überschrift, braucht er sichtbar Abstand zu ihr */
@@ -1817,13 +1821,15 @@ let inHand=null;
 function leave(b){
   delete b.dataset.k;b.style.pointerEvents='none';
   const to=`${b.style.getPropertyValue('--ox')} ${b.style.getPropertyValue('--oy')}`;
-  b.animate([{translate:'0px 0px'},{translate:to}],{duration:260,easing:'ease-in',fill:'forwards'}).finished.then(()=>b.remove());
+  b.animate([{translate:'0px 0px'},{translate:to}],{duration:420,easing:'cubic-bezier(.5,0,.6,1)',fill:'forwards'}).finished.then(()=>b.remove());
 }
 // eine Münze rutscht: immer ganz da, sie ändert nur Platz, Größe und Drehung
-const coinBox=(c,at)=>({left:at.x+'px',top:at.y+'px',width:at.w+'px',height:at.w+'px',rotate:at.turn||'0deg'});
 const whereIs=c=>({x:parseFloat(c.style.left),y:parseFloat(c.style.top),w:c.offsetWidth,turn:c.style.rotate||'0deg'});
 function slideCoin(c,from,to,ms,done){
-  c.animate([coinBox(c,from),coinBox(c,to)],{duration:ms,easing:'cubic-bezier(.3,.7,.3,1)',fill:'forwards'}).finished.then(()=>{c.remove();done?.()});
+  const base=Math.max(from.w,to.w);
+  const at=p=>({transform:`translate(${p.x}px,${p.y}px) translate(-50%,-50%) rotate(${p.turn||'0deg'}) scale(${p.w/base})`});
+  Object.assign(c.style,{left:0,top:0,width:base+'px',height:base+'px',rotate:'none',translate:'none',transition:'none',willChange:'transform'});
+  c.animate([at(from),at(to)],{duration:ms,easing:'cubic-bezier(.45,.05,.25,1)',fill:'both'}).finished.then(()=>{c.remove();done?.()});
 }
 // wo ein Stapel seine oberste Münze hat
 function stackSpot(k){
@@ -1885,7 +1891,7 @@ function seatDrag(b,k){
         return;
       }
       // neben allen Lücken losgelassen: die Münze rutscht zurück auf den Stapel
-      slideCoin(flying,whereIs(flying),stackSpot(k),240,()=>{inHand=null;betButtons()});
+      slideCoin(flying,whereIs(flying),stackSpot(k),360,()=>{inHand=null;betButtons()});
       if(G.picking!=k)$('line').classList.remove('betting');
     };
   };
@@ -1927,16 +1933,16 @@ function betDrag(b,k){
       // losgelassen ohne Ziel zum Wechseln: zurück, woher sie kam
       if(!up||!bet||to==b||to?.matches('.bet')){
         const r=rect(b.firstElementChild);
-        return slideCoin(flying,whereIs(flying),{x:r.left+r.width/2,y:r.top+r.height/2,w:r.width},200,done);
+        return slideCoin(flying,whereIs(flying),{x:r.left+r.width/2,y:r.top+r.height/2,w:r.width},320,done);
       }
       if(to){
         const r=rect(to);
-        return slideCoin(flying,whereIs(flying),{x:r.left+r.width/2,y:r.top+r.height/2,w:46},160,()=>{done();bet.slot=+to.dataset.i;save();render()});
+        return slideCoin(flying,whereIs(flying),{x:r.left+r.width/2,y:r.top+r.height/2,w:46},240,()=>{done();bet.slot=+to.dataset.i;save();render()});
       }
       // sie rutscht auf ihren Stapel und liegt wieder oben
       const home=stackSpot(k),back=()=>{returned=k;done();challenge(k)};
       if(!home){flying.remove();return back()}
-      slideCoin(flying,whereIs(flying),home,240,back);
+      slideCoin(flying,whereIs(flying),home,360,back);
     };
   };
 }
@@ -2804,14 +2810,10 @@ function coin(at,cls){
   const base=rect($('game')),u=el('u','token '+(cls||''));u.setAttribute('aria-hidden','true');
   u.style.left=at.x-base.left+'px';u.style.top=at.y-base.top+'px';$('game').append(u);return u;
 }
-// verbraucht: der Token bläht sich auf und zerfällt in Funken
+// verbraucht: der Token hebt sich kurz und zieht sich zusammen, ohne zu verblassen
 function poof(at,delay=0){
   const u=coin(at);
-  u.animate([{transform:'scale(1)',opacity:1},{transform:'scale(2.2)',opacity:.9,offset:.35},{transform:'scale(3)',opacity:0}],{duration:600,delay,easing:'ease-out',fill:'both'}).finished.then(()=>u.remove());
-  for(let n=0;n<7;n++){
-    const bit=coin(at,'bit'),w=n/7*Math.PI*2;
-    bit.animate([{transform:'none',opacity:0},{opacity:1,offset:.1},{transform:`translate(${Math.cos(w)*30}px,${Math.sin(w)*30}px) scale(.3)`,opacity:0}],{duration:600,delay:delay+150,easing:'cubic-bezier(.2,.7,.4,1)',fill:'both'}).finished.then(()=>bit.remove());
-  }
+  u.animate([{scale:1},{scale:1.2,offset:.3},{scale:0}],{duration:520,delay,easing:'ease-in-out',fill:'both'}).finished.then(()=>u.remove());
 }
 // unterwegs: im Bogen vom alten zum neuen Platz; das Ziel erscheint erst bei der Ankunft. Weg und Größe sind
 // Bild für Bild auf einer weichen Kurve vorberechnet (kein Knick oben am Bogen), gezeichnet wird der Token doppelt
@@ -2827,7 +2829,7 @@ function toss(from,to,target,delay=0,done,flat,fade,part){
     steps.push({offset:t,transform:`translate(${dx*e}px,${dy*e-lift*arc}px) scale(${(1+(peak-1)*arc)/2})`});
   }
   // ein neuer Token taucht vor dem Abflug langsam aus der Karte auf, statt plötzlich dazuliegen
-  if(fade)u.animate([{opacity:0,scale:'.4'},{opacity:1,scale:'1'}],{duration:APPEAR,delay:delay-APPEAR,easing:'ease-in-out',fill:'both'});
+  if(fade)u.animate([{scale:'0'},{scale:'1'}],{duration:APPEAR,delay:delay-APPEAR,easing:'ease-in-out',fill:'both'});
   u.animate(steps,{duration:850,delay,fill:'both'}).finished.then(()=>{u.remove();if(target)target.style.visibility='';done?.()});
 }
 // Beim Setzen wächst der Token im Flug zur Marke, dann blenden die Buchstaben ein; beim Zurücknehmen umgekehrt.
@@ -2878,13 +2880,24 @@ function coinMoves(was){
     if(G!=game)return;
     const spots=coinSpots(),// ab fünf steht nur noch ein Token mit Zahl da: der bleibt liegen, und der neue fliegt obendrauf
     rowCoin=k=>{const u=$('others').children[k]?.querySelector('.chips-t u:last-of-type');return u&&!u.parentNode.textContent?u:null};
+    // der kleine Token im Gegnerkasten zieht sich zusammen bzw. wächst wieder heran
+    const chipBox=k=>$('others').children[k]?.querySelector('.chips-t');
+    if(byButton()){
+      for(const k of placed){
+        if(!was.rows[k]||chipBox(k)?.textContent)continue;
+        const u=coin(was.rows[k],'chip');
+        u.animate([{scale:1},{scale:1.5,offset:.3},{scale:0}],{duration:480,easing:'ease-in-out',fill:'both'}).finished.then(()=>u.remove());
+      }
+      if(G.phase=='guess')for(const k of gone)if(!chipBox(k)?.textContent)
+        rowCoin(k)?.animate([{scale:0},{scale:1.5,offset:.7},{scale:1}],{duration:420,delay:returned===k?0:300,easing:'ease-in-out',fill:'backwards'});
+    }
     for(const k of placed){
       const u=$('line').querySelector(`.slot .coin[data-p="${k}"]`),to=spots.slots.get(k);
       const source=tokenAt(k)||was.rows[k];
       if(!source||!to)continue;
       if(byButton()){
         u.style.visibility='hidden';
-        slideCoin(seatCoin(k),{w:46,...source},{x:to.x,y:to.y,w:to.w},source.w==46?120:320,()=>u.style.visibility='');
+        slideCoin(seatCoin(k),{w:46,...source},{x:to.x,y:to.y,w:to.w},source.w==46?220:480,()=>u.style.visibility='');
         continue;
       }
       // das Feld füllt sich im selben Takt, statt schlagartig golden zu sein
@@ -2898,7 +2911,7 @@ function coinMoves(was){
       const home=G.phase=='guess'&&(tokenAt(k)||spots.rows[k]);
       if(home&&byButton()&&home.w){
         inHand=k;betButtons();
-        slideCoin(seatCoin(k),{x:from.x,y:from.y,w:from.w},home,320,()=>{inHand=null;betButtons()});
+        slideCoin(seatCoin(k),{x:from.x,y:from.y,w:from.w},home,480,()=>{inHand=null;betButtons()});
       }else if(home)morph(home,from,rowCoin(k),true);
       else poof(from);
     }
