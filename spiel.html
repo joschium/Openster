@@ -115,6 +115,7 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 /* kleine Karte aus dem Gegnerkasten, angetippt und groß */
 .zoomCard{position:fixed;z-index:25;box-shadow:0 12px 34px rgba(31,29,27,.35);pointer-events:none}
 .zoomCard .face{padding:10px}
+.zoomGhost{position:absolute;display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-decoration:none;transform-origin:50% 50%}
 #others .cells{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 /* ohne Handys: für jede Person ein runder Einspruch-Knopf an ihrer Tischseite */
 #seatBets button{position:fixed;z-index:24;box-sizing:border-box;width:var(--size);height:var(--size);margin:0;padding:0;border:0;border-radius:50%;background:#d9a54c;color:#1f1d1b;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;animation:seatIn .45s cubic-bezier(.3,.6,.25,1) backwards;}
@@ -1698,29 +1699,35 @@ const onSmall=(big,cell)=>{
   return {transform:`translate(${r.left+r.width/2-x-size/2}px,${r.top+r.height/2-y-size/2}px) scale(${cell.offsetWidth/size},${cell.offsetHeight/size})`};
 };
 const ZOOM={duration:320,easing:'cubic-bezier(.4,0,.2,1)'};
-// Auf der kleinen Karte steht das Jahr oben, auf der großen der Interpret: jede Zeile wandert von ihrem
-// alten an ihren neuen Platz. Gerechnet in den Maßen der großen Karte, die dabei selbst gestaucht ist
-function zoomParts(big,cell){
+// Das Jahr wandert von seinem Platz auf der kleinen Karte an den auf der großen. Interpret und Titel sind klein
+// oft mit … gekürzt und stehen woanders: sie werden deshalb nicht verzogen, sondern überblendet. Die kleine
+// Fassung wächst blass werdend mit der Karte, die volle erscheint an ihrem Platz
+function zoomText(big,cell,closing){
   const sx=cell.offsetWidth/big.offsetWidth,sy=cell.offsetHeight/big.offsetHeight,from=rect(cell);
-  return [['span','i'],['b','b'],['i','em']].map(([there,here])=>{
-    const a=big.querySelector('.face>'+there),z=cell.querySelector(here);if(!a||!z)return null;
-    const r=rect(z),grow=parseFloat(getComputedStyle(z).fontSize)/parseFloat(getComputedStyle(a).fontSize);
-    const dx=(r.left+r.width/2-from.left-from.width/2)/sx-(a.offsetLeft+a.offsetWidth/2-big.offsetWidth/2);
-    const dy=(r.top+r.height/2-from.top-from.height/2)/sy-(a.offsetTop+a.offsetHeight/2-big.offsetHeight/2);
-    return [a,{transform:`translate(${dx}px,${dy}px) scale(${grow/sx},${grow/sy})`}];
-  }).filter(Boolean);
+  const at=z=>{const r=rect(z);return [(r.left+r.width/2-from.left-from.width/2)/sx,(r.top+r.height/2-from.top-from.height/2)/sy]};
+  const a=big.querySelector('.face>b'),z=cell.querySelector('b');
+  if(a&&z){
+    const [x,y]=at(z),grow=parseFloat(getComputedStyle(z).fontSize)/parseFloat(getComputedStyle(a).fontSize);
+    const small={transform:`translate(${x-(a.offsetLeft+a.offsetWidth/2-big.offsetWidth/2)}px,${y-(a.offsetTop+a.offsetHeight/2-big.offsetHeight/2)}px) scale(${grow/sx},${grow/sy})`};
+    a.animate(closing?[{transform:getComputedStyle(a).transform},small]:[small,{transform:'none'}],{...ZOOM,fill:'forwards'});
+  }
+  for(const e of big.querySelectorAll('.face>span,.face>i'))
+    e.animate(closing?[{opacity:1},{opacity:0,offset:.4},{opacity:0}]:[{opacity:0},{opacity:0,offset:.3},{opacity:1}],{...ZOOM,fill:'forwards'});
+  for(const e of cell.querySelectorAll('i,em')){
+    const css=getComputedStyle(e),[x,y]=at(e),ghost=big.appendChild(el('u','zoomGhost',e.textContent));
+    Object.assign(ghost.style,{font:css.font,color:css.color,letterSpacing:css.letterSpacing,width:e.offsetWidth+'px',
+      textAlign:css.textAlign,transform:`translate(-50%,-50%) scale(${1/sx},${1/sy})`,left:`calc(50% + ${x}px)`,top:`calc(50% + ${y}px)`});
+    ghost.animate(closing?[{opacity:0},{opacity:0,offset:.5},{opacity:1}]:[{opacity:1},{opacity:0,offset:.35},{opacity:0}],{...ZOOM,fill:'forwards'});
+  }
 }
-// ohne slow ist sie sofort weg, etwa wenn der Kasten neu gezeichnet wird
-// der Interpret tritt beim Platztausch kurz zurück, sonst laufen die beiden Schriften mitten durcheinander
-const dodge=big=>big.querySelector('.face>span')?.animate([{opacity:1},{opacity:0,offset:.18},{opacity:0,offset:.72},{opacity:1}],ZOOM);
 function unzoom(slow){
   const big=$('zoom'),cell=zoomed;zoomed=null;
   if(!big)return;
   const done=()=>{big.remove();if(cell)cell.style.visibility=''};
   big.removeAttribute('id'); // der Stil hängt an der Klasse, sie bleibt also liegen, wo sie ist
   if(slow!==true||!cell?.isConnected)return done();
-  for(const [e,small] of zoomParts(big,cell))e.animate([{transform:getComputedStyle(e).transform},small],{...ZOOM,fill:'forwards'});
-  dodge(big);
+  for(const e of big.querySelectorAll('.zoomGhost'))e.remove();
+  zoomText(big,cell,true);
   big.animate([{transform:getComputedStyle(big).transform},onSmall(big,cell)],{...ZOOM,fill:'forwards'}).finished.then(done);
 }
 // Antippen zählt weiter für die ganze Zeile (Einspruch, Titel und Interpret); groß wird die Karte bei längerem Drücken.
@@ -1749,8 +1756,7 @@ function zoom(cell){
   big.classList.add('zoomCard');
   document.body.append(big);
   zoomed=cell;
-  for(const [e,small] of zoomParts(big,cell))e.animate([small,{transform:'none'}],ZOOM);
-  dodge(big);
+  zoomText(big,cell);
   big.animate([onSmall(big,cell),{transform:'none'}],ZOOM);
   cell.style.visibility='hidden';
 }
