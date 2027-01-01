@@ -263,6 +263,8 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 #line .card.sounding{outline:3px solid #d9a54c;outline-offset:-3px}
 #back{position:fixed;left:14px;top:calc(8px + env(safe-area-inset-top));z-index:7;width:auto;margin:0;padding:6px 12px;border:1px solid #c6bba7;border-radius:99px;background:transparent;font-size:13px;font-weight:600;opacity:.7}
 /* der Haken in den Farben der App statt im Blau des Systems */
+#dghint{display:block;padding:4px 0;font-size:12.5px;color:inherit;opacity:.75}
+#dghint[hidden]{display:none}
 label:has(#strict,#autoturn,#finish){display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px;cursor:pointer}
 #strict,#autoturn,#finish{appearance:none;-webkit-appearance:none;flex:none;box-sizing:border-box;width:24px;height:24px;margin:0;padding:0;border:1.5px solid #1f1d1b;border-radius:8px;background:transparent;display:grid;place-content:center;cursor:pointer}
 #strict::after,#autoturn::after,#finish::after{content:'';width:6px;height:12px;margin-top:-3px;border:solid #1f1d1b;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) scale(0);transition:transform .15s ease-out}
@@ -759,7 +761,7 @@ html.quer body.playing{position:fixed;left:50%;top:50%;width:100vh;width:100dvh;
 <div id="savedBox" hidden><h2>Gespeicherte Karten</h2><div class="chips" id="saved"></div></div>
 </div>
 <div id="opts">
-<label><input type="checkbox" id="strict" checked> <span>Nur bestätigte Jahre<small>Songs mit unsicherem Jahr werden übersprungen</small></span></label>
+<label><input type="checkbox" id="strict" checked> <span>Nur bestätigte Jahre<small>Songs mit unsicherem Jahr werden übersprungen</small><a id="dghint" href="karten.html#dg" hidden>Zuverlässiger mit Discogs (einmal einrichten)</a></span></label>
 <label><input type="checkbox" id="finish"> <span>Runde zu Ende spielen<small>Wenn jemand 10 Karten hat, sind die anderen noch dran</small></span></label>
 </div>
 </div>
@@ -1540,6 +1542,9 @@ $('next').onclick=()=>step(2);
 document.querySelector('.back').addEventListener('click',e=>{if($('setup').dataset.step=='2'){e.preventDefault();step(1)}});
 // nach einem Abstecher zum Mix geht es bei den Playlists weiter
 $('mixlink').addEventListener('click',()=>sessionStorage.step='2');
+// Hinweis auf Discogs nur, solange noch kein Token gespeichert ist; zurück geht es zu den Playlists
+$('dghint').addEventListener('click',()=>sessionStorage.step='2');
+addEventListener('pageshow',()=>$('dghint').hidden=!!localStorage.discogs);
 if(sessionStorage.step){delete sessionStorage.step;$('setup').dataset.step=2}
 
 $('start').onclick=async()=>{
