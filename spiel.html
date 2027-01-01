@@ -669,6 +669,11 @@ html body .board th button[aria-pressed=true]{color:inherit;text-decoration:unde
   #others:is(.compact,.gliding) .cells span{z-index:calc(20 - var(--i));transform-origin:50% 100%;translate:calc(var(--fan) * var(--i) * (var(--step) - var(--cw) - 3px)) 0;rotate:calc(var(--fan) * (var(--i) - var(--mid)) * var(--deg))}
   /* im Fächer mit Rand, sonst verschwimmt Weiß auf Weiß; nichts wird abgeschnitten */
   #others.compact .cells span.has{border-color:rgba(140,122,92,.55)}
+  /* hochkant stoßen die Jahreszahlen im Fächer sonst an den Rand: die Karten etwas breiter, die Zahl etwas kleiner */
+  @media (orientation:portrait){
+    #game #others.compact .cells{--cw:70px}
+    #game[data-size=few] #others:is(.compact,.gliding) .cells b{font-size:calc(16px - var(--fan) * 1px)}
+  }
   #others.compact:not(.gliding) .cells{overflow:visible}
   #others:is(.compact,.gliding) .cells span.has{box-shadow:-3px 0 6px -1px rgba(31,29,27,calc(.08 + var(--fan) * .18))}
   #others:is(.compact,.gliding) .cells span:not(.has){opacity:calc(1 - var(--fan))}
