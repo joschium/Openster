@@ -318,10 +318,14 @@ label:has(#strict,#autoturn,#finish){display:flex;align-items:center;justify-con
 @media(orientation:portrait) and (min-width:700px){#line:not(.tall) #fix.at{transform:translate(-100%,-50%)}}
 /* hochkant bekommt „Jahr falsch?“ auf der Karte seinen eigenen Platz, sonst liegt es auf dem Titel */
 @media(orientation:portrait) and (min-width:700px){
-  #line:not(.tall):has(>#fix) .card:is(.good,.bad) .face{padding:2px 150px 2px 16px}
-  #line.tall:has(>#fix) .card:is(.good,.bad) .face{padding:6px 9px 30px;gap:0}
+  /* auf den flachen Streifen reicht „Jahr?“, so bleibt Platz für Interpret und Titel */
+  #line:not(.tall):has(>#fix) .card:is(.good,.bad) .face{padding:2px 70px 2px 12px;column-gap:10px}
+  #line:not(.tall) #fix.at summary{font-size:0}
+  #line:not(.tall) #fix.at summary::after{content:'Jahr?';font-size:11.5px}
+  #line.tall:has(>#fix) .card:is(.good,.bad) .face{padding:4px 9px 32px;gap:0}
   #line:has(>#fix) .card:is(.good,.bad) .face :is(span,i){-webkit-line-clamp:1!important;line-height:1.2}
-  #line.tall:has(>#fix) .card:is(.good,.bad) .face b{font-size:calc(var(--cardh)*.27)}
+  #line.roomy:not(.tall):has(>#fix) .card:is(.good,.bad) .face i{-webkit-line-clamp:2!important}
+  #line.tall:has(>#fix) .card:is(.good,.bad) .face b{font-size:calc(var(--cardh)*.24);line-height:1.15}
 }
 /* quer/hochkant: Name, Kartenstand, darunter die Token. Bei vielen in einer Zeile: Token beim Namen, Stand ganz rechts */
 .row strong .chips-t{opacity:1;line-height:1}
@@ -2759,6 +2763,7 @@ function placeFix(){
   const box=$('fix');if(!box||G?.thief!=null)return;
   const c=$('line').querySelector('.card.good,.card.bad');if(!c)return;
   $('line').append(box);box.classList.add('at');
+  $('line').classList.toggle('roomy',c.offsetHeight>=64); // hoch genug für einen zweizeiligen Titel
   const side=vertical()&&!$('line').classList.contains('tall');
   box.style.left=(side?c.offsetLeft+c.offsetWidth-8:c.offsetLeft+c.offsetWidth/2)+'px';
   // unten auf der Kachel selbst, nicht über ihrem Rand
