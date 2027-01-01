@@ -321,7 +321,7 @@ $('create').onclick=async()=>{
     try{
       localStorage.recent=JSON.stringify([list.id,...JSON.parse(localStorage.recent||'[]')].slice(0,30));
       const kept=JSON.parse(localStorage.playlists||'null');
-      if(kept){kept.list.unshift({id:list.id,name:$('name').value.trim()||title(),mine:true});localStorage.playlists=JSON.stringify(kept)}
+      if(kept){kept.list.unshift({id:list.id,name:$('name').value.trim()||title(),mine:true});kept.total++;localStorage.playlists=JSON.stringify(kept)}
     }catch(e){}
     spotifyPlaylistsChanged();
     // Filmtitel für die Kartenrückseite merken

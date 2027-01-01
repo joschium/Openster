@@ -21,19 +21,29 @@ async function spotifyBremse(r){
   return Object.assign(Error(text),{status:429,quota,wait});
 }
 
-// Die eigene Playlist-Liste brauchen Spiel, Karten- und Mix-Seite: einmal holen, zehn Minuten gemeinsam nutzen.
+// Die eigene Playlist-Liste brauchen Spiel, Karten- und Mix-Seite. Damit neue Playlists sofort da sind, wird beim Öffnen
+// nachgesehen, aber sparsam: eine Anfrage für die ersten 50 (neue stehen bei Spotify vorn). Die ganze Liste gibt es nur,
+// wenn die sich nicht erklären lässt (gelöscht, viele neue) oder einmal am Tag.
 // get ist die jeweilige Abfrage der Seite. Klappt das Holen nicht, gilt die Liste vom letzten Mal
 async function spotifyPlaylists(get){
   let kept=null;try{kept=JSON.parse(localStorage.playlists||'null')}catch(e){}
-  if(kept?.v==2&&Date.now()-kept.at<10*60e3)return kept.list;
+  const old=kept?.v==3?kept:null;
+  // direkt nacheinander geöffnete Seiten fragen nicht doppelt
+  if(old&&Date.now()-old.at<30e3)return old.list;
   try{
-    const me=(await get('me')).id,list=[];
-    for(let offset=0;;offset+=50){
-      const d=await get(`me/playlists?limit=50&offset=${offset}`);
-      for(const l of d.items.filter(Boolean))list.push({id:l.id,name:l.name,mine:l.owner.id==me||!!l.collaborative});
-      if(!d.next)break;
+    const page=offset=>get(`me/playlists?limit=50&offset=${offset}`);
+    const first=await page(0);
+    let me=old?.me,full=old?.full,list;
+    const entry=l=>({id:l.id,name:l.name,mine:l.owner.id==me||!!l.collaborative});
+    const top=first.items.filter(Boolean);
+    const fresh=old?top.filter(l=>!old.list.some(k=>k.id==l.id)).length:0;
+    if(old&&Date.now()-full<24*3600e3&&first.total==old.total+fresh){
+      list=[...top.map(entry),...old.list.filter(k=>!top.some(l=>l.id==k.id))];
+    }else{
+      me=(await get('me')).id;full=Date.now();list=top.map(entry);
+      for(let d=first,offset=50;d.next;offset+=50){d=await page(offset);list.push(...d.items.filter(Boolean).map(entry))}
     }
-    try{localStorage.playlists=JSON.stringify({v:2,at:Date.now(),list})}catch(e){}
+    try{localStorage.playlists=JSON.stringify({v:3,at:Date.now(),full,total:first.total,me,list})}catch(e){}
     return list;
   }catch(e){if(kept)return kept.list;throw e}
 }

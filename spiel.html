@@ -1364,7 +1364,8 @@ async function loadPlaylists(){
   try{
     const list=(await spotifyPlaylists(api)).filter(l=>l.mine!==false);
     for(const b of $('pl').querySelectorAll('button'))if(!picked.has(b.dataset.id)&&!list.some(l=>l.id==b.dataset.id))b.remove();
-    for(const l of list){const b=$('pl').querySelector(`[data-id="${l.id}"]`);if(b)b.textContent=l.name;else add(l)}
+    // in der Reihenfolge von Spotify, damit eine neue Playlist nicht hinten landet
+    for(const l of list){const b=$('pl').querySelector(`[data-id="${l.id}"]`)||add(l);b.textContent=l.name;$('pl').insertBefore(b,$('mixlink'))}
     // direkt von „Mix erstellen“: die neue Playlist ist schon ausgewählt
     const wanted=new URLSearchParams(location.search).get('playlist');
     if(/^[A-Za-z0-9]+$/.test(wanted||'')){
