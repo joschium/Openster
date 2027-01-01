@@ -494,16 +494,15 @@ html body .board .tabs button{width:auto;margin:0;padding:7px 16px;border:2px so
 html body .board .tabs button[aria-pressed=true]{border-color:#d9a54c;background:rgba(255,253,248,.9);color:#1f1d1b}
 .board table{width:100%;margin:12px 0 0;border-collapse:separate;border-spacing:0;table-layout:fixed;text-align:center}
 .board th{padding:4px 6px;font-size:12px;font-weight:600;color:#8a8378;width:62px}
-.board th:nth-last-child(3){width:auto;text-align:left}
-.board table.league th:first-child{width:46px}
-.board table.league th:nth-child(2){width:auto;text-align:left}
+.board th:first-child{width:46px}
+.board th:nth-child(2){width:auto;text-align:left}
 .board table.league th:nth-child(3){width:104px;text-align:left}
 .board table.league th:last-child{width:58px}
 .board .bar{display:block;height:8px;border-radius:99px;background:rgba(140,122,92,.22);overflow:hidden}
 .board .bar span{display:block;height:100%;border-radius:99px;background:#d9a54c}
 .board td.soon{font-size:12px;font-weight:400;color:#8a8378;text-align:left;white-space:nowrap}
 .board p.note{margin:10px 0 0;font-size:12px}
-@media(max-width:500px){.board table.league th:nth-child(3){width:90px}.board table.league th:first-child{width:38px}.board table.league th:last-child{width:50px}}
+@media(max-width:500px){.board table.league th:nth-child(3){width:90px}.board th:first-child{width:38px}.board table.league th:last-child{width:50px}}
 .board th:first-child,.board td:first-child{padding-left:14px}
 .board td{padding:8px 6px;font-weight:700;font-variant-numeric:tabular-nums;vertical-align:middle}
 .board td:last-child{font-weight:400;color:#8a8378}
@@ -2494,26 +2493,26 @@ function board(manage,tab='round'){
   // vorn). Die Runde zählt schlicht die Siege
   const league=tab=='league',share=x=>x.wins/x.games,rated=x=>x.games>=RATED;
   if(league)table.sort((a,b)=>rated(b)-rated(a)||share(b)-share(a)||b.wins-a.wins||a.name.localeCompare(b.name));
-  const top=table[0]?.wins;
   rows.className=tab;
   const head=rows.createTHead().insertRow(),body=rows.createTBody(),cell=(row,tag,...kids)=>{const c=el(tag);c.append(...kids);row.append(c);return c};
-  if(league){
-    cell(head,'th').setAttribute('aria-label','Platz');
-    for(const text of ['Name','Gewonnen','Siege'])cell(head,'th',text);
-  }else for(const text of ['Name','Siege','Spiele'])cell(head,'th',text);
+  cell(head,'th').setAttribute('aria-label','Platz');
+  for(const text of league?['Name','Gewonnen','Siege']:['Name','Siege','Spiele'])cell(head,'th',text);
+  // die ersten drei bekommen eine Medaille, aber nicht ohne Sieg
+  const placed=(row,place,wins)=>{
+    const mark=cell(row,'td',place?`${place}.`:'–');mark.className='place';
+    if(place==1&&wins)row.className='first';
+    if(place&&place<4&&wins){mark.innerHTML=medal(place);mark.firstChild.setAttribute('role','img');mark.firstChild.setAttribute('aria-label',`Platz ${place}`);mark.firstChild.removeAttribute('aria-hidden')}
+  };
   for(const x of table){
     const row=body.insertRow();
     if(!league){
-      if(top&&x.wins==top)row.className='first';
+      placed(row,table.findIndex(o=>o.wins==x.wins)+1,x.wins);
       cell(row,'td',x.name).className='name';cell(row,'td',String(x.wins));cell(row,'td',String(x.games));
       continue;
     }
     // gleicher Anteil, gleicher Platz
-    const place=rated(x)?table.findIndex(o=>rated(o)&&share(o)==share(x))+1:0,mark=cell(row,'td',place?`${place}.`:'–');
-    mark.className='place';
-    if(place==1&&x.wins)row.className='first';
-    // die ersten drei bekommen eine Medaille, aber nicht ohne Sieg
-    if(place&&place<4&&x.wins){mark.innerHTML=medal(place);mark.firstChild.setAttribute('role','img');mark.firstChild.setAttribute('aria-label',`Platz ${place}`);mark.firstChild.removeAttribute('aria-hidden')}
+    const place=rated(x)?table.findIndex(o=>rated(o)&&share(o)==share(x))+1:0;
+    placed(row,place,x.wins);
     cell(row,'td',x.name).className='name';
     if(place){
       const bar=el('span','bar'),fill=el('span');fill.style.width=share(x)*100+'%';bar.append(fill);
