@@ -1662,6 +1662,7 @@ function nameParts(on){
   const parts={stage:'#stage',who:'#who',others:'#others',back:'#back',menu:'#menuBtn',msg:'#msg',open:'#open',hint:'#rotate',ask:'#askRow',line:'#line>*',button:'#controls button, #controls .hint'};
   for(const [name,q] of Object.entries(parts))document.querySelectorAll(q).forEach((e,i)=>e.style.viewTransitionName=on?`v-${name}-${i}`:'');
 }
+let spinDone=null; // läuft gerade eine Drehung, ist das ihr Ende
 function turnTo(a){
   const root=document.documentElement;
   const apply=()=>{setAngle(a);document.querySelectorAll('.dir').forEach(x=>x.remove())};
@@ -1670,7 +1671,7 @@ function turnTo(a){
   // erst nach dem laufenden Neuzeichnen benennen, sonst gehören die Namen den alten Knöpfen
   queueMicrotask(()=>nameParts(true));
   const t=document.startViewTransition(()=>{apply();fit();nameParts(true)});
-  t.finished.finally(()=>{root.classList.remove('spin');nameParts(false)});
+  spinDone=t.finished.catch(()=>{}).then(()=>{root.classList.remove('spin');nameParts(false);spinDone=null});
   return true;
 }
 // gedreht wird nur noch automatisch: ein früher von Hand gedrehtes Bild steht sonst fest
@@ -3177,8 +3178,12 @@ function render(keepMsg){
     // zu schnell weitergetippt: der Token für Titel und Interpret lässt sich im Menü noch nachtragen
     G.last=G.bonus==null?{artist:G.song.artist,title:G.song.title,exact:G.exact||[]}:null;
     G.turn=(G.turn+1)%G.players.length;G.phase='ready';G.peek=false;G.song=null;G.slot=null;G.bets=[];G.picking=null;G.thief=null;G.winner=null;G.bonus=null;G.exact=null;save();render();
-    // der nächste Song läuft gleich los. Nur wer sich eine Joker-Karte leisten kann, wählt vorher
-    if(!window.TOUR&&G.players[G.turn].tokens<JOKER)next(); // die Erklärtour zeigt den Play-Knopf
+    // der nächste Song läuft gleich los. Nur wer sich eine Joker-Karte leisten kann, wählt vorher;
+    // in der Erklärtour bleibt es beim Play-Knopf
+    if(window.TOUR||G.players[G.turn].tokens>=JOKER)return;
+    // erst zu Ende drehen: baut sich das Bild mitten in der Drehung um, sieht sie unruhig aus
+    const turn=G.turn;await spinDone;await wait(1200); // und ein kurzes Päuschen zum Hinschauen
+    if(!$('game').hidden&&G==game&&G.turn==turn&&G.phase=='ready'&&!G.song)next();
   });
   line.append(onward);
   if($('fix')?.parentNode==$('controls'))$('controls').append($('fix'));
