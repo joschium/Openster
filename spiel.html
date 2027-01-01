@@ -320,11 +320,11 @@ label:has(#strict,#autoturn,#finish){display:flex;align-items:center;justify-con
 @media(orientation:portrait) and (min-width:700px){.playing #who{height:64px;min-height:0;line-height:1.3}}
 /* hochkant bekommt „Jahr falsch?“ auf der Karte seinen eigenen Platz, sonst liegt es auf dem Titel */
 @media(orientation:portrait) and (min-width:700px){
-  /* im flachen Streifen rückt die Jahreszahl hoch und der Knopf (dort reicht „Jahr?“) kommt darunter: so bleibt rechts alles für den Titel */
+  /* im flachen Streifen rückt die Jahreszahl hoch und der Knopf (dort reicht „Prüfen“) kommt darunter: so bleibt rechts alles für den Titel */
   #line:not(.tall):has(>#fix) .card:is(.good,.bad) .face b{translate:0 -10px}
   #line:not(.tall):not(.roomy):has(>#fix) .card:is(.good,.bad) .face b{font-size:22px;translate:0 -9px}
   #line:not(.tall) #fix.at summary{font-size:0}
-  #line:not(.tall) #fix.at summary::after{content:'Jahr?';font-size:11.5px}
+  #line:not(.tall) #fix.at summary::after{content:'Prüfen';font-size:11.5px}
   #line.tall:has(>#fix) .card:is(.good,.bad) .face{padding:4px 9px 32px;gap:0}
   :is(#line.tall,#line:not(.roomy)):has(>#fix) .card:is(.good,.bad) .face :is(span,i){-webkit-line-clamp:1!important;line-height:1.2}
   #line.tall:has(>#fix) .card:is(.good,.bad) .face b{font-size:calc(var(--cardh)*.24);line-height:1.15}
