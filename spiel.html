@@ -248,11 +248,11 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 #line .card.sounding{outline:3px solid #d9a54c;outline-offset:-3px}
 #back{position:fixed;left:14px;top:calc(8px + env(safe-area-inset-top));z-index:7;width:auto;margin:0;padding:6px 12px;border:1px solid #c6bba7;border-radius:99px;background:transparent;font-size:13px;font-weight:600;opacity:.7}
 /* der Haken in den Farben der App statt im Blau des Systems */
-label:has(#strict,#autoturn){display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px;cursor:pointer}
-#strict,#autoturn{appearance:none;-webkit-appearance:none;flex:none;box-sizing:border-box;width:24px;height:24px;margin:0;padding:0;border:1.5px solid #1f1d1b;border-radius:8px;background:transparent;display:grid;place-content:center;cursor:pointer}
-#strict::after,#autoturn::after{content:'';width:6px;height:12px;margin-top:-3px;border:solid #1f1d1b;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) scale(0);transition:transform .15s ease-out}
-#strict:checked,#autoturn:checked{background:#d9a54c;border-color:#d9a54c}
-#strict:checked::after,#autoturn:checked::after{transform:rotate(45deg) scale(1)}
+label:has(#strict,#autoturn,#finish){display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px;cursor:pointer}
+#strict,#autoturn,#finish{appearance:none;-webkit-appearance:none;flex:none;box-sizing:border-box;width:24px;height:24px;margin:0;padding:0;border:1.5px solid #1f1d1b;border-radius:8px;background:transparent;display:grid;place-content:center;cursor:pointer}
+#strict::after,#autoturn::after,#finish::after{content:'';width:6px;height:12px;margin-top:-3px;border:solid #1f1d1b;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) scale(0);transition:transform .15s ease-out}
+#strict:checked,#autoturn:checked,#finish:checked{background:#d9a54c;border-color:#d9a54c}
+#strict:checked::after,#autoturn:checked::after,#finish:checked::after{transform:rotate(45deg) scale(1)}
 /* „Abspielen auf“ sitzt auf dem iPad unten links in der Ecke, wie im Spiel */
 #setupSpeaker{display:block}#setupSpeaker svg{display:none}
 @media(min-width:700px){
@@ -731,6 +731,7 @@ html.quer body.playing{position:fixed;left:50%;top:50%;width:100vh;width:100dvh;
 </div>
 <div id="opts">
 <label><input type="checkbox" id="strict" checked> <span>Nur bestätigte Jahre<small>Songs mit unsicherem Jahr werden übersprungen</small></span></label>
+<label><input type="checkbox" id="finish"> <span>Runde zu Ende spielen<small>Wenn jemand 10 Karten hat, sind die anderen noch dran</small></span></label>
 </div>
 </div>
 <div id="go">
@@ -1046,6 +1047,8 @@ new ResizeObserver(()=>{
 // von Haus aus an; wer den Haken wegnimmt, bekommt ihn nicht wieder gesetzt
 if(localStorage.autoturn==null)localStorage.autoturn='1';
 $('autoturn').checked=!!localStorage.autoturn;
+$('finish').checked=localStorage.finish!='';
+$('finish').onchange=()=>localStorage.finish=$('finish').checked?'1':'';
 $('autoturn').onchange=()=>{
   localStorage.autoturn=$('autoturn').checked?'1':'';
   if(!$('autoturn').checked)setAngle(0);
@@ -1455,7 +1458,16 @@ async function songsLeft(game){
   // vielleicht ist der letzte Song schon vorgezogen; klappt das Prüfen gerade nicht, läuft das Spiel weiter
   return !!await prepare().catch(()=>true);
 }
+// „Runde zu Ende spielen“: hat jemand zehn Karten, sind die anderen noch dran, bis alle gleich oft gezogen haben.
+// Erreichen mehrere die zehn, gewinnt, wer mehr Token übrig hat, sonst teilen sie sich den Sieg
+const full=()=>G.players.flatMap((x,k)=>x.cards.length>=GOAL?[k]:[]);
+const lastTurn=()=>(G.turn+1)%G.players.length==(G.start||0);
+function decide(){
+  const done=full(),most=Math.max(...done.map(k=>G.players[k].tokens)),lead=done.filter(k=>G.players[k].tokens==most);
+  Object.assign(G,{phase:'won',winner:lead[0],out:lead.length>1?lead:null,seen:false});
+}
 function outOfSongs(){
+  if(G.finish&&full().length)return decide();
   const most=Math.max(...G.players.map(x=>x.cards.length)),lead=G.players.flatMap((x,k)=>x.cards.length==most?[k]:[]);
   Object.assign(G,{phase:'won',out:lead,winner:lead[0],seen:false});
 }
@@ -1484,14 +1496,14 @@ $('start').onclick=async()=>{
   const paused=stored('game','null');
   if(paused?.v==2&&paused.phase!='won'&&!await ask('Neues Spiel starten?','Das pausierte Spiel wird dabei verworfen.','Neues Spiel'))return;
   $('start').disabled=true;say('Startkarten werden geprüft …');
-  await begin(names.map((name,i)=>({name,side:sideOf(seats[i])})),deck,$('strict').checked);
+  await begin(names.map((name,i)=>({name,side:sideOf(seats[i])})),deck,$('strict').checked,[],$('finish').checked);
   $('start').disabled=false;
   say('');save();prepare();render();
 };
 // neues Spiel: die Tokens liegen wieder an den Plätzen, jede Person bekommt eine offene Startkarte
-async function begin(people,deck,strict,used=[]){
+async function begin(people,deck,strict,used=[],finish=false,start=0){
   // erst fertig machen, dann einsetzen: zwischendurch darf nichts ein halbes Spiel zeichnen
-  const game={v:2,players:people.map(p=>({...p,cards:[],tokens:2})),bets:[],picking:null,turn:0,phase:'ready',used:[...used],deck,strict,song:null,slot:null};
+  const game={v:2,players:people.map(p=>({...p,cards:[],tokens:2})),bets:[],picking:null,turn:start,start,finish,phase:'ready',used:[...used],deck,strict,song:null,slot:null};
   const first=await Promise.all(game.players.map(()=>draw(game)));
   game.players.forEach((p,i)=>p.cards.push(first[i]));
   ahead=null;G=game;
@@ -1504,7 +1516,9 @@ $('rematch').onclick=async()=>{
   pause();clearTimeout(winTimer);
   const used=new Set(old.used),left=old.deck.filter(x=>!used.has(key(x))).length;
   try{
-    await begin(old.players.map(({name,side})=>({name,side})),old.deck,old.strict,left<old.players.length*15?[]:old.used);
+    await begin(old.players.map(({name,side})=>({name,side})),old.deck,old.strict,left<old.players.length*15?[]:old.used,
+      // damit nicht immer dieselbe Person anfängt, ist die nächste dran
+      old.finish,((old.start||0)+1)%old.players.length);
     facing=null;$('win').hidden=true;say('');save();prepare();render();
   }catch(e){say(e.message)}
   b.disabled=false;b.textContent='Nochmal spielen';
@@ -1540,6 +1554,7 @@ async function applySeats(game){
   if(game.guesses)game.guesses=game.guesses.filter(g=>to(g.k)!=null).map(g=>({...g,k:to(g.k)}));
   for(const key of ['picking','thief','winner','bonus'])if(typeof game[key]=='number')game[key]=to(game[key]);
   if(game.last)game.last.exact=game.last.exact.map(to).filter(k=>k!=null);
+  game.start=to(game.start||0)??0;
   game.players=players;
   keepSeating();
   return true;
@@ -1712,7 +1727,7 @@ async function joker(){
   if(!s){Object.assign(G,{right:false,thief:null});outOfSongs();save();return render()}
   const p=G.players[G.turn],after=p.cards.findIndex(c=>c.year>s.year),at=after<0?p.cards.length:after;
   p.tokens-=JOKER;p.cards.splice(at,0,s);G.peek=true;
-  if(p.cards.length>=GOAL)Object.assign(G,{phase:'won',winner:G.turn,song:s,slot:at,right:true,thief:null});
+  if(p.cards.length>=GOAL&&(!G.finish||lastTurn()&&full().length==1))Object.assign(G,{phase:'won',winner:G.turn,song:s,slot:at,right:true,thief:null});
   else prepare();
   save();render();
   const drawn=[...$('line').querySelectorAll('.card[data-key]')].find(c=>c.dataset.key==(s.uri||`${s.year} ${s.artist} ${s.title}`));
@@ -2304,8 +2319,11 @@ function settle(){
     }
   }
   const got=G.right?G.turn:G.thief;
-  G.winner=got!=null&&G.players[got].cards.length>=GOAL?got:null;
-  G.phase=G.winner!=null?'won':'shown';
+  // ist die Runde noch nicht voll oder haben mehrere zehn (dann zählen die Token, die es noch zu holen gibt),
+  // geht es erst mit dem Knopf weiter
+  const done=full();
+  G.winner=!G.finish?got!=null&&done.includes(got)?got:null:done.length==1&&lastTurn()?done[0]:null;
+  G.phase=G.winner!=null?'won':'shown';G.out=null;
 }
 // so wenige Anfangsbuchstaben, wie zur Unterscheidung nötig sind. Trennt erst ein spätes Zeichen
 // (Person 1, Person 2), stehen nur der erste Buchstabe und dieses Zeichen auf der Marke
@@ -2587,7 +2605,8 @@ function celebrate(){
     const tie=G.out?.length>1,p=G.players[G.winner??G.turn],shown=tie?[]:p.cards,years=p.cards.map(c=>c.year);
     $('winDisc').innerHTML=DISC;
     $('winName').textContent=`${winners()} ${tie?'gewinnen':'gewinnt'}`;
-    $('winSpan').textContent=G.out?`Alle Songs sind gespielt. ${tie?'Gleichstand mit':'Die meisten Karten:'} ${years.length==1?'1 Karte':years.length+' Karten'}`:`${years.length} Songs von ${Math.min(...years)} bis ${Math.max(...years)} richtig eingeordnet`;
+    const done=full().length;
+    $('winSpan').textContent=G.out&&!done?`Alle Songs sind gespielt. ${tie?'Gleichstand mit':'Die meisten Karten:'} ${years.length==1?'1 Karte':years.length+' Karten'}`:tie?`Gleich viele Token und mindestens ${GOAL} Karten`:`${years.length} Songs von ${Math.min(...years)} bis ${Math.max(...years)} richtig eingeordnet${done>1?' und mehr Token übrig':''}`;
     // die Karten werden nacheinander ausgelegt
     $('winCards').replaceChildren(...shown.map((c,i)=>{const k=card(c);k.style.animationDelay=.15+i*.07+'s';return k}));
     $('ranking').replaceChildren(...G.players.filter(x=>tie||x!=p).sort((a,b)=>b.cards.length-a.cards.length).map(x=>{
@@ -2617,8 +2636,9 @@ function status(){
     openSlots()>0&&G.players.some((x,k)=>k!=G.turn&&x.tokens>=1&&!G.bets.some(b=>b.p==k))?byButton()?'Einspruch? Eigenen Token legen':'Einspruch? Jetzt Namen antippen':'';
   const text=G.phase=='shown'?G.right?`Richtig, ${p.name}!`:thief?`Falsch. ${thief} bekommt die Karte!`:`Leider falsch, ${p.name}.`:
     G.phase=='won'?G.out?.length>1?'Gleichstand!':`${winners()} gewinnt!`:`${p.name} ist dran`;
+  const closing=G.finish&&G.phase!='won'&&full().length;
   const parts=[];
-  if(text){const line=el('span','',text);line.dataset.text=text;parts.push(line)}
+  if(text){const line=el('span','',closing?`${text}${/[!.]$/.test(text)?'':' ·'} Letzte Runde`:text);line.dataset.text=text;parts.push(line)}
   const chip=ask&&el('span','ask',ask);
   // nur einmal aufploppen, auch wenn der Hinweis später den Platz wechselt
   if(chip&&ask!=asked){chip.classList.add('new');chip.onanimationend=()=>chip.classList.remove('new')}
@@ -2865,7 +2885,7 @@ function render(keepMsg){
   // eine Zeile pro Person mit zehn Plätzen, so sieht man den Stand auf einen Blick
   // die Liste zeigt nur so viele Plätze, wie die längste Zeitleiste Karten hat: ein freier dahinter
   // sähe aus, als fehlte nur noch eine. Sie wächst von rechts herein
-  const cols=Math.min(GOAL,Math.max(1,...G.players.map(x=>x.cards.length)));
+  const cols=Math.max(1,...G.players.map(x=>x.cards.length));
   const coins=coinSpots();
   // wo die Karten jetzt liegen, bevor sich der Gegnerkasten ändert
   const old=new Map([...$('line').querySelectorAll('.card[data-key]')].map(c=>[c.dataset.key,rect(c)]));
@@ -3063,8 +3083,10 @@ function render(keepMsg){
   }
   if(G.phase=='shown'){
   const line=el('div');line.id='after';$('controls').append(line);
-  const onward=button(`${G.players[(G.turn+1)%G.players.length].name} ist dran`,'main',async()=>{
+  const ending=G.finish&&full().length&&lastTurn();
+  const onward=button(ending?'Ergebnis ansehen':`${G.players[(G.turn+1)%G.players.length].name} ist dran`,'main',async()=>{
     const game=G;onward.disabled=true;
+    if(ending&&full().length){decide();save();return render()}
     const more=await songsLeft(game);
     if(G!=game||G.phase!='shown')return;
     // nichts mehr zu ziehen: Ergebnis zeigen, der letzte Song darf weiterlaufen
