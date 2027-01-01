@@ -496,6 +496,14 @@ html body .board .tabs button[aria-pressed=true]{border-color:#d9a54c;background
 .board th{padding:4px 6px;font-size:12px;font-weight:600;color:#8a8378;width:62px}
 .board th:nth-last-child(3){width:auto;text-align:left}
 .board table.league th:first-child{width:46px}
+.board table.league th:nth-child(2){width:auto;text-align:left}
+.board table.league th:nth-child(3){width:104px;text-align:left}
+.board table.league th:last-child{width:58px}
+.board .bar{display:block;height:8px;border-radius:99px;background:rgba(140,122,92,.22);overflow:hidden}
+.board .bar span{display:block;height:100%;border-radius:99px;background:#d9a54c}
+.board td.soon{font-size:12px;font-weight:400;color:#8a8378;text-align:left;white-space:nowrap}
+.board p.note{margin:10px 0 0;font-size:12px}
+@media(max-width:500px){.board table.league th:nth-child(3){width:90px}.board table.league th:first-child{width:38px}.board table.league th:last-child{width:50px}}
 .board th:first-child,.board td:first-child{padding-left:14px}
 .board td{padding:8px 6px;font-weight:700;font-variant-numeric:tabular-nums;vertical-align:middle}
 .board td:last-child{font-weight:400;color:#8a8378}
@@ -2437,7 +2445,7 @@ async function keepAwake(){
 
 // Rangliste: jedes zu Ende gespielte Spiel wird einmal gemerkt. Die Runde sind die Spiele am Stück (nach sechs
 // Stunden Pause oder mit „Neue Runde“ beginnt eine neue), die Liga zählt alle
-const PAUSE=6*3600e3,games=()=>stored('wins','[]');
+const RATED=3,PAUSE=6*3600e3,games=()=>stored('wins','[]');
 const roundGames=()=>{
   const all=games(),last=all.at(-1);
   return last&&Date.now()-last.at<PAUSE?all.filter(x=>x.at>=+(localStorage.roundStart||0)):[];
@@ -2482,24 +2490,40 @@ function board(manage,tab='round'){
     const b=el('button','',text);b.type='button';b.setAttribute('aria-pressed',id==tab);
     b.onclick=()=>box.replaceWith(board(manage,id));tabs.append(b);
   }
+  // Liga: nach dem Anteil gewonnener Spiele, gewertet ab drei Spielen (sonst stünde ein Gast mit einem Sieg ganz
+  // vorn). Die Runde zählt schlicht die Siege
+  const league=tab=='league',share=x=>x.wins/x.games,rated=x=>x.games>=RATED;
+  if(league)table.sort((a,b)=>rated(b)-rated(a)||share(b)-share(a)||b.wins-a.wins||a.name.localeCompare(b.name));
   const top=table[0]?.wins;
-  // in der Liga mit Platz davor; wer gleich oft gewonnen und gespielt hat, teilt ihn sich
-  const same=(a,b)=>a.wins==b.wins&&a.games==b.games;
   rows.className=tab;
   const head=rows.createTHead().insertRow(),body=rows.createTBody(),cell=(row,tag,...kids)=>{const c=el(tag);c.append(...kids);row.append(c);return c};
-  if(tab=='league')cell(head,'th').setAttribute('aria-label','Platz');
-  for(const text of ['Name','Siege','Spiele'])cell(head,'th',text);
+  if(league){
+    cell(head,'th').setAttribute('aria-label','Platz');
+    for(const text of ['Name','Gewonnen','Siege'])cell(head,'th',text);
+  }else for(const text of ['Name','Siege','Spiele'])cell(head,'th',text);
   for(const x of table){
-    const row=body.insertRow();if(top&&x.wins==top)row.className='first';
-    if(tab=='league'){
-      const place=table.findIndex(o=>same(o,x))+1,mark=cell(row,'td',`${place}.`);
-      mark.className='place';
-      // die ersten drei bekommen eine Medaille, aber nicht ohne Sieg
-      if(place<4&&x.wins){mark.innerHTML=medal(place);mark.firstChild.setAttribute('role','img');mark.firstChild.setAttribute('aria-label',`Platz ${place}`);mark.firstChild.removeAttribute('aria-hidden')}
+    const row=body.insertRow();
+    if(!league){
+      if(top&&x.wins==top)row.className='first';
+      cell(row,'td',x.name).className='name';cell(row,'td',String(x.wins));cell(row,'td',String(x.games));
+      continue;
     }
-    cell(row,'td',x.name).className='name';cell(row,'td',String(x.wins));cell(row,'td',String(x.games));
+    // gleicher Anteil, gleicher Platz
+    const place=rated(x)?table.findIndex(o=>rated(o)&&share(o)==share(x))+1:0,mark=cell(row,'td',place?`${place}.`:'–');
+    mark.className='place';
+    if(place==1&&x.wins)row.className='first';
+    // die ersten drei bekommen eine Medaille, aber nicht ohne Sieg
+    if(place&&place<4&&x.wins){mark.innerHTML=medal(place);mark.firstChild.setAttribute('role','img');mark.firstChild.setAttribute('aria-label',`Platz ${place}`);mark.firstChild.removeAttribute('aria-hidden')}
+    cell(row,'td',x.name).className='name';
+    if(place){
+      const bar=el('span','bar'),fill=el('span');fill.style.width=share(x)*100+'%';bar.append(fill);
+      bar.setAttribute('role','img');bar.setAttribute('aria-label',`${x.wins} von ${x.games} Spielen gewonnen`);
+      cell(row,'td',bar);
+    }else cell(row,'td',RATED-x.games==1?'noch 1 Spiel':`noch ${RATED-x.games} Spiele`).className='soon';
+    cell(row,'td',`${x.wins}/${x.games}`);
   }
   box.append(tabs,table.length?rows:el('p','',tab=='round'?'In dieser Runde ist noch kein Spiel zu Ende.':'Noch kein Spiel zu Ende.'));
+  if(league&&table.length)box.append(el('p','note',`Platz nach Anteil gewonnener Spiele, ab ${RATED} Spielen.`));
   if(manage&&table.length){
     const b=el('button','link',tab=='round'?'Neue Runde beginnen':'Liga zurücksetzen');b.type='button';
     b.onclick=async()=>{

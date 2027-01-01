@@ -68,7 +68,7 @@ html body.p-spiel #setup[data-step="1"] #next{background:#f4efe6;color:#1f1d1b;b
 .p-spiel .slot{border-color:var(--d-edge);color:var(--d-mut)}
 
 .p-spiel #win,.p-spiel #board{background:var(--d-bg)}
-.p-spiel .board th,.p-spiel .board td:last-child,.p-spiel .board p{color:var(--d-mut)}
+.p-spiel .board td.soon,.p-spiel .board th,.p-spiel .board td:last-child,.p-spiel .board p{color:var(--d-mut)}
 .p-spiel #winSpan,.p-spiel #ranking{color:var(--d-mut)}
 .p-spiel #ranking b{color:var(--d-fg)}
 .p-spiel .row.picking{background:var(--d-on);color:var(--d-fg)}
