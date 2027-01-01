@@ -1904,7 +1904,7 @@ const byButton=()=>window.TOUR||localStorage.handys!='1';
 const seatBets=document.body.appendChild(Object.assign(document.createElement('div'),{id:'seatBets'}));
 // so hoch ist die Statusleiste
 const notch=document.body.appendChild(Object.assign(document.createElement('div'),{style:'position:fixed;visibility:hidden;width:0;height:env(safe-area-inset-top)'}));
-const STACK=76,DEPTH=20,STEP=5; // Münze, und Platz zum Rand hin für die Münzen darunter
+const STACK=76,DEPTH=20,STEP=5,REACH=70; // Münze, und Platz zum Rand hin für die Münzen darunter
 // Seite der Person, gesehen vom gedrehten Bild aus
 const sideNow=side=>({0:'b',270:'r',180:'t',90:'l'})[(((ANGLE[side||'b']-turned())%360)+360)%360];
 // Abstand zum Rand. Als Web-App liegt das obere Ende des Geräts unter Statusleiste und Weichzeichner
@@ -2093,7 +2093,9 @@ function seatDrag(b,k){
   const free=()=>[...$('line').querySelectorAll('.slot:not(.bet)')];
   const under=event=>{
     const u=point(event);
-    return free().find(x=>{const r=rect(x);return u.clientX>r.left-18&&u.clientX<r.right+18&&u.clientY>r.top-18&&u.clientY<r.bottom+18});
+    // die nächstgelegene Lücke zählt, auch wenn der Finger noch ein Stück davor ist
+    const away=x=>{const r=rect(x);return Math.hypot(Math.max(r.left-u.clientX,0,u.clientX-r.right),Math.max(r.top-u.clientY,0,u.clientY-r.bottom))};
+    return free().map(x=>[away(x),x]).filter(([d])=>d<REACH).sort((a,b)=>a[0]-b[0])[0]?.[1];
   };
   const aim=spot=>free().forEach(x=>x.classList.toggle('aim',x==spot));
   const may=()=>!G.bets.some(x=>x.p==k)&&(G.picking==null||G.picking==k)&&G.players[k].tokens>=1;
