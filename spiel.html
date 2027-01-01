@@ -492,14 +492,19 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 .board .tabs{display:inline-flex;gap:4px;padding:4px;border-radius:99px;background:rgba(140,122,92,.16)}
 html body .board .tabs button{width:auto;margin:0;padding:7px 16px;border:2px solid transparent;border-radius:99px;background:transparent;box-shadow:none;color:inherit;font-size:14px;font-weight:600}
 html body .board .tabs button[aria-pressed=true]{border-color:#d9a54c;background:rgba(255,253,248,.9);color:#1f1d1b}
-.board ol{list-style:none;margin:12px 0 0;padding:0;text-align:left}
-.board li{display:grid;grid-template-columns:1fr auto 96px;gap:12px;align-items:baseline;padding:8px 14px;border-radius:12px}
-.board li b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.board li i{display:inline-block;min-width:2.1em;font-style:normal;font-variant-numeric:tabular-nums}
-.board li i svg{display:inline-block;width:20px;height:24px;margin:-6px 0;vertical-align:middle}
-.board li span{font-weight:700}
-.board li small{color:#8a8378;font-size:13px}
-.board li.first{background:rgba(217,165,76,.22)}
+.board table{width:100%;margin:12px 0 0;border-collapse:separate;border-spacing:0;table-layout:fixed;text-align:center}
+.board th{padding:4px 6px;font-size:12px;font-weight:600;color:#8a8378;width:62px}
+.board th:nth-last-child(3){width:auto;text-align:left}
+.board table.league th:first-child{width:46px}
+.board th:first-child,.board td:first-child{padding-left:14px}
+.board td{padding:8px 6px;font-weight:700;font-variant-numeric:tabular-nums;vertical-align:middle}
+.board td:last-child{font-weight:400;color:#8a8378}
+.board td.name{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left}
+.board td.place{text-align:left;white-space:nowrap}
+.board td svg{display:block;width:20px;height:24px;margin:-4px 0}
+.board tr.first td{background:rgba(217,165,76,.22)}
+.board tr.first td:first-child{border-radius:12px 0 0 12px}
+.board tr.first td:last-child{border-radius:0 12px 12px 0}
 .board p{color:#8a8378}
 .board>.link{display:block;margin:10px auto 0}
 @media(orientation:landscape) and (min-width:900px){
@@ -2471,7 +2476,7 @@ const medal=place=>{
 };
 // manage: auf der Startseite lässt sich auch eine neue Runde beginnen und die Liga leeren
 function board(manage,tab='round'){
-  const box=el('div','board'),tabs=el('div','tabs'),rows=el('ol');
+  const box=el('div','board'),tabs=el('div','tabs'),rows=el('table');
   const list=tab=='round'?roundGames():games(),table=standings(list);
   for(const [id,text] of [['round','Diese Runde'],['league','Liga']]){
     const b=el('button','',text);b.type='button';b.setAttribute('aria-pressed',id==tab);
@@ -2481,17 +2486,19 @@ function board(manage,tab='round'){
   // in der Liga mit Platz davor; wer gleich oft gewonnen und gespielt hat, teilt ihn sich
   const same=(a,b)=>a.wins==b.wins&&a.games==b.games;
   rows.className=tab;
-  rows.append(...table.map(x=>{
-    const row=el('li',top&&x.wins==top?'first':''),name=el('b','',x.name);
+  const head=rows.createTHead().insertRow(),body=rows.createTBody(),cell=(row,tag,...kids)=>{const c=el(tag);c.append(...kids);row.append(c);return c};
+  if(tab=='league')cell(head,'th').setAttribute('aria-label','Platz');
+  for(const text of ['Name','Siege','Spiele'])cell(head,'th',text);
+  for(const x of table){
+    const row=body.insertRow();if(top&&x.wins==top)row.className='first';
     if(tab=='league'){
-      const place=table.findIndex(o=>same(o,x))+1,mark=el('i','',`${place}.`);
+      const place=table.findIndex(o=>same(o,x))+1,mark=cell(row,'td',`${place}.`);
+      mark.className='place';
       // die ersten drei bekommen eine Medaille, aber nicht ohne Sieg
-      if(place<4&&x.wins){mark.innerHTML=medal(place);mark.setAttribute('role','img');mark.setAttribute('aria-label',`Platz ${place}`)}
-      name.prepend(mark);
+      if(place<4&&x.wins){mark.innerHTML=medal(place);mark.firstChild.setAttribute('role','img');mark.firstChild.setAttribute('aria-label',`Platz ${place}`);mark.firstChild.removeAttribute('aria-hidden')}
     }
-    row.append(name,el('span','',x.wins==1?'1 Sieg':`${x.wins} Siege`),el('small','',x.games==1?'aus 1 Spiel':`aus ${x.games} Spielen`));
-    return row;
-  }));
+    cell(row,'td',x.name).className='name';cell(row,'td',String(x.wins));cell(row,'td',String(x.games));
+  }
   box.append(tabs,table.length?rows:el('p','',tab=='round'?'In dieser Runde ist noch kein Spiel zu Ende.':'Noch kein Spiel zu Ende.'));
   if(manage&&table.length){
     const b=el('button','link',tab=='round'?'Neue Runde beginnen':'Liga zurücksetzen');b.type='button';
