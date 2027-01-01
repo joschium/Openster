@@ -100,7 +100,10 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 .face span{grid-row:1;align-self:end}.face b{grid-row:2;font-variant-numeric:tabular-nums}.face i{grid-row:3;align-self:start}
 .card.hidden .face{display:flex}
 /* schmale Karten zeigen nur noch das Jahr */
-@container (max-width:72px){.face span,.face i{display:none}.face b{font-size:35cqw}}
+/* schmale Karten: kleinere Schrift; wird es ganz eng, fällt erst der Titel weg und zuletzt der Interpret */
+@container (max-width:72px){.face span,.face i{font-size:10px}.face b{font-size:33cqw}}
+@container (max-width:56px){.face i{display:none}}
+@container (max-width:44px){.face span{display:none}.face b{font-size:35cqw}}
 .card.hidden{display:flex;align-items:center;justify-content:center;background:#26231f}
 .card.hidden .face{font-size:45cqw}
 .card.hidden .face{padding:0}
@@ -1940,7 +1943,7 @@ function seatMargin(){
   if(web){for(const k in margin)margin[k]=16;margin[sideNow('t')]=56+notch.offsetHeight}
   return margin;
 }
-// Platz freihalten, wo sonst keiner wäre: an den Seiten links und rechts wird das Spiel schmaler,
+// Platz freihalten, wo sonst keiner wäre: an den Seiten, an denen jemand sitzt, wird das Spiel schmaler,
 // hochkant auch oben und unten niedriger. Quer liegen die Stapel oben und unten neben Karte und Knöpfen
 function fitOthers(){
   // die kleinen Karten behalten ihre Größe; nur wenn die Zeitleisten sonst rechts abgeschnitten wären, werden sie schmaler
@@ -1954,8 +1957,9 @@ function seatRoom(){
   if(!G||game.hidden||!byButton())return;
   const sides=new Set(G.players.map(p=>sideNow(p.side))),margin=seatMargin();
   const need=side=>sides.has(side)?margin[side]+DEPTH+STACK:0;
-  const wide=vw()-2*Math.max(need('l'),need('r'));
-  if(game.offsetWidth>wide){game.style.width=game.style.maxWidth=wide+'px';game.style.marginLeft=game.style.marginRight='auto'}
+  const at=rect(game),left=Math.max(0,need('l')-at.left),right=Math.max(0,need('r')-(vw()-at.right));
+  const wide=game.offsetWidth-left-right;
+  if(game.offsetWidth>wide){game.style.width=game.style.maxWidth=wide+'px';game.style.marginLeft=left+'px';game.style.marginRight=right+'px'}
   if(!$('others').classList.contains('compact')&&!$('others').gliding)fitOthers();
   if(!upright()||!(sides.has('t')||sides.has('b')))return;
   const height=game.offsetHeight,from=rect(game),top=Math.max(0,need('t')-from.top-(parseFloat(getComputedStyle($('others')).marginTop)||0)),bottom=Math.max(0,need('b')-(vh()-from.bottom));
