@@ -1921,35 +1921,56 @@ function seatRoom(){
   game.style.setProperty('height',height-top-bottom+'px','important');
   game.style.marginTop=top+'px';game.style.marginBottom=bottom+'px';
 }
-let coinRoom={};
-// Wo die Stapel liegen: an der eigenen Kante gleichmäßig verteilt, neben allem, was dort schon ist.
-// Auch wer dran ist, behält seinen Platz, so rückt von Zug zu Zug nichts
+let coinRoom={},coinHome={};
+// Wo die Stapel liegen: möglichst mittig an der eigenen Kante (bei mehreren gleichmäßig verteilt).
+// Ein Stapel bleibt das ganze Spiel an seinem Platz und weicht nur, wenn sonst etwas auf ihm läge.
+// Gemerkt wird der Platz als Abstand vom linken Ende der Kante, aus Sicht der Person: der gilt auch bei gedrehtem Bild.
+// Wo an der Kante schon mal etwas war, wird beim Ausweichen gemieden, damit nichts hin und her wandert
 function seatSpots(obstacles,most){
   const W=vw(),H=vh(),margin=seatMargin(),names=plates().map((e,i)=>e.value.trim()||'Person '+(e.dataset.nr||i+1));
   let result;
+  const home=[innerWidth,innerHeight,...G.players.map(p=>p.side)].join();
+  if(coinHome.game!=G||coinHome.key!=home)coinHome={game:G,key:home,at:[],past:G.players.map(()=>new Map())};
+  const overlap=(list,at,size)=>list.reduce((sum,[u,v])=>sum+Math.max(0,Math.min(at+size/2,v)-Math.max(at-size/2,u)),0);
   for(const size of [STACK,64,54].filter(x=>x<=most)){
     const spots=[],placed=[];let clean=true;
-    G.players.forEach((p,k)=>{
-      const side=sideNow(p.side),flat=side=='t'||side=='b',depth=margin[side]+DEPTH+size;
+    const seats=G.players.map((p,k)=>{
+      const side=sideNow(p.side),flat=side=='t'||side=='b',depth=margin[side]+DEPTH+size,length=flat?W:H;
       // von der Person aus gesehen von links nach rechts, wie die Namensschilder
       const mates=G.players.map((q,j)=>j).filter(j=>sideNow(G.players[j].side)==side).sort((a,b)=>names.indexOf(G.players[a].name)-names.indexOf(G.players[b].name));
-      const share=(mates.indexOf(k)+1)/(mates.length+1),part=side=='b'||side=='l'?share:1-share;
-      const low=(flat?margin.l:margin.t)+size/2,high=(flat?W-margin.r:H-margin.b)-size/2,want=low+part*(high-low);
+      const share=(mates.indexOf(k)+1)/(mates.length+1),forward=side=='b'||side=='l';
+      const low=(flat?margin.l:margin.t)+size/2,high=length-(flat?margin.r:margin.b)-size/2;
+      // Platz im Bild und vom linken Ende der Person aus: dieselbe Rechnung in beide Richtungen
+      const flip=at=>forward?at:length-at,want=flip(low+(forward?share:1-share)*(high-low));
       const off=margin[side]+2+size/2,across=side=='b'?H-off:side=='r'?W-off:off;
       const inBand=r=>({b:r.bottom>H-depth,t:r.top<depth,l:r.left<depth,r:r.right>W-depth})[side];
-      const blocked=obstacles.filter(inBand).map(r=>flat?[r.left-6,r.right+6]:[r.top-6,r.bottom+6]);
+      const blocked=obstacles.filter(inBand).map(r=>flat?[r.left,r.right]:[r.top,r.bottom]);
+      for(const [u,v] of blocked){const span=[flip(u),flip(v)].sort((a,b)=>a-b).map(Math.round);coinHome.past[k].set(span.join(),span)}
+      return {k,side,flat,low,high,flip,want,across,blocked,past:[...coinHome.past[k].values()]};
+    });
+    const put=(seat,at)=>{
+      const x=seat.flat?at:seat.across,y=seat.flat?seat.across:at;
+      placed.push([x,y]);coinHome.at[seat.k]=seat.flip(at);
+      spots[seat.k]={left:x-size/2,top:y-size/2,size,side:seat.side};
+    };
+    const crowd=(seat,at)=>placed.reduce((sum,[u,v])=>sum+Math.max(0,size+6-Math.hypot(u-(seat.flat?at:seat.across),v-(seat.flat?seat.across:at))),0);
+    // zuerst bleibt liegen, wer frei liegt, erst danach suchen sich die anderen einen Platz
+    const moving=seats.filter(seat=>{
+      if(coinHome.at[seat.k]==null)return true;
+      const at=Math.min(seat.high,Math.max(seat.low,seat.flip(coinHome.at[seat.k])));
+      if(overlap(seat.blocked,at,size)||crowd(seat,at))return true;
+      put(seat,at);return false;
+    });
+    for(const seat of moving){
       let best;
-      for(let at=low;at<=high;at+=4){
-        const x=flat?at:across,y=flat?across:at;
-        let hit=blocked.reduce((sum,[u,v])=>sum+Math.max(0,Math.min(at+size/2,v)-Math.max(at-size/2,u)),0);
-        hit+=placed.reduce((sum,[u,v])=>sum+Math.max(0,size+6-Math.hypot(u-x,v-y)),0);
-        const cost=hit*1000+Math.abs(at-want);
-        if(!best||cost<best.cost)best={x,y,hit,cost};
+      for(let at=seat.low;at<=seat.high;at+=4){
+        const hit=overlap(seat.blocked,at,size+12)+crowd(seat,at);
+        const cost=hit*1000+overlap(seat.past,seat.flip(at),size)*4+Math.abs(at-seat.flip(seat.want));
+        if(!best||cost<best.cost)best={at,hit,cost};
       }
       clean&&=!best.hit;
-      placed.push([best.x,best.y]);
-      spots[k]={left:best.x-size/2,top:best.y-size/2,size,side};
-    });
+      put(seat,best.at);
+    }
     result=spots;
     if(clean)break;
   }
