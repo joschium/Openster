@@ -1451,7 +1451,12 @@ async function draw(game){
   return unsure;
 }
 // der nächste Song wird schon im Hintergrund geprüft
-const prepare=()=>ahead||=draw(G);
+const prepare=()=>ahead||=(()=>{
+  // has: ob dabei wirklich noch eine Karte herauskommt; ist der Stapel leer, zählt sie unten nicht mit
+  const game=G,n=game.used.length,p=draw(game);p.has=game.used.length>n;
+  p.then(c=>{p.has=!!c;if(G==game)$('stage').dataset.stack=stackLevel()},()=>{});
+  return p;
+})();
 async function take(){
   const p=prepare();ahead=null;
   return p;
@@ -1472,12 +1477,12 @@ function decide(){
   const done=full(),most=Math.max(...done.map(k=>G.players[k].tokens)),lead=done.filter(k=>G.players[k].tokens==most);
   Object.assign(G,{phase:'won',winner:lead[0],out:lead.length>1?lead:null,seen:false});
 }
-// wie dick der Stapel unter der Fragekarte noch ist (6 = voll): auf den letzten rund zwanzig Songs wird er
-// dünner, beim letzten ist er weg. Gezählt wird, was nach der Karte obenauf noch kommt
+// Stapel unter der Fragekarte: drei Karten, erst bei den letzten Songs verschwinden sie einzeln. Je Karte zwei
+// Schattenschichten (Kante und Rücken); gezählt wird, was nach der Karte obenauf noch kommt
 function stackLevel(){
   if(window.TOUR)return 6;
-  const used=new Set(G.used),left=G.deck.filter(x=>!used.has(key(x))).length+(ahead?1:0)-(G.song?0:1);
-  return Math.max(0,Math.min(6,Math.ceil(left/4)));
+  const used=new Set(G.used),left=G.deck.filter(x=>!used.has(key(x))).length+(ahead?.has?1:0)-(G.song?0:1);
+  return 2*Math.max(0,Math.min(3,left));
 }
 function outOfSongs(){
   if(G.finish&&full().length)return decide();
