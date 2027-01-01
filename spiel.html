@@ -2347,7 +2347,7 @@ function status(){
   const p=G.players[G.turn],thief=G.thief!=null&&G.players[G.thief].name,got=typeof G.bonus=='number'&&G.players[G.bonus].name;
   const ask=G.phase=='shown'?got?`✓ +${amount(G.value??1)} Token für ${got}`:'Wer kannte Titel & Interpret? Namen antippen':
     G.phase!='guess'||G.slot==null?'':G.picking!=null?`${G.players[G.picking].name}: freie Stelle wählen`:
-    openSlots()>0&&G.players.some((x,k)=>k!=G.turn&&x.tokens>=1&&!G.bets.some(b=>b.p==k))?byButton()?'Einspruch? Eigene Münze legen':'Einspruch? Jetzt Namen antippen':'';
+    openSlots()>0&&G.players.some((x,k)=>k!=G.turn&&x.tokens>=1&&!G.bets.some(b=>b.p==k))?byButton()?'Einspruch? Eigenen Token legen':'Einspruch? Jetzt Namen antippen':'';
   const text=G.phase=='shown'?G.right?`Richtig, ${p.name}!`:thief?`Falsch. ${thief} bekommt die Karte!`:`Leider falsch, ${p.name}.`:
     G.phase=='won'?G.out?.length>1?'Gleichstand!':`${winners()} gewinnt!`:`${p.name} ist dran`;
   const parts=[];
