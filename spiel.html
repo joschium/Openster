@@ -113,8 +113,8 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 .info{margin:6px 0 0;font-size:19px;font-weight:600}
 #fix{margin-top:10px;font-size:13px;color:#8a847a}#fix summary{cursor:pointer;list-style:none;text-decoration:underline;padding:4px}#fix summary::-webkit-details-marker{display:none}#fix input{width:6em;padding:6px 8px;margin:0}
 /* kleine Karte aus dem Gegnerkasten, angetippt und groß */
-#zoom{position:fixed;z-index:25;box-sizing:border-box;width:230px;padding:12px 16px;border:1px solid #ddd4c4;border-radius:14px;background:#fff;box-shadow:0 12px 34px rgba(31,29,27,.3);text-align:center;line-height:1.3;overflow-wrap:anywhere;pointer-events:none}
-#zoom>*{display:block}#zoom b{font-size:34px;line-height:1.15}#zoom i{font-size:16px}#zoom em{font-size:16px;opacity:.75}
+#zoom{position:fixed;z-index:25;box-shadow:0 12px 34px rgba(31,29,27,.35);pointer-events:none}
+#zoom .face{padding:10px}
 /* ohne Handys: für jede Person ein runder Einspruch-Knopf an ihrer Tischseite */
 #seatBets button{position:fixed;z-index:24;box-sizing:border-box;width:var(--size);height:var(--size);margin:0;padding:0;border:0;border-radius:50%;background:#d9a54c;color:#1f1d1b;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;animation:seatIn .45s cubic-bezier(.3,.6,.25,1) backwards;}
 /* Münzen werden beim Anfassen nicht durchsichtig wie andere Knöpfe */
@@ -1690,21 +1690,36 @@ const fits=(cards,i,y)=>(i==0||cards[i-1].year<=y)&&(i==cards.length||y<=cards[i
 // auch per Tastatur bedienbar
 // Im aufgeklappten Kasten sind Titel oft abgeschnitten: Karte antippen zeigt sie groß, irgendwo tippen schließt
 let zoomed;
-const unzoom=()=>{$('zoom')?.remove();zoomed=null};
-addEventListener('pointerdown',e=>{if(!zoomed?.contains(e.target))unzoom()},true);
+// wo die kleine Karte liegt, als Maße für die große
+const smallAt=cell=>{const r=rect(cell),w=cell.offsetWidth,h=cell.offsetHeight;
+  return {left:r.left+r.width/2-w/2+'px',top:r.top+r.height/2-h/2+'px',width:w+'px',height:h+'px'}};
+const ZOOM={duration:280,easing:'cubic-bezier(.4,0,.2,1)'};
+// ohne slow ist sie sofort weg, etwa wenn der Kasten neu gezeichnet wird
+function unzoom(slow){
+  const big=$('zoom'),cell=zoomed;zoomed=null;
+  if(!big)return;
+  const done=()=>{big.remove();if(cell)cell.style.visibility=''};
+  big.removeAttribute('id');
+  if(slow!==true||!cell?.isConnected)return done();
+  const r=big.getBoundingClientRect();
+  if(r.width)big.animate([smallAt(cell)],{...ZOOM,fill:'forwards'}).finished.then(done);else done();
+}
+addEventListener('pointerdown',e=>{if(!zoomed?.contains(e.target))unzoom(true)},true);
 $('others').addEventListener('click',e=>{
   const cell=e.target.closest('.cells span.has');
   if(!cell||$('others').matches('.compact,.gliding'))return;
   e.stopPropagation();
-  if(cell==zoomed)return unzoom();
-  unzoom();zoomed=cell;
-  const big=el('div');big.id='zoom';
-  for(const x of cell.children)big.append(x.cloneNode(true));
+  if(cell==zoomed)return unzoom(true);
+  unzoom();
+  const [year,artist,title]=[...cell.children].map(x=>x.textContent);
+  // die Karte selbst wächst zu einer großen quadratischen Karte und legt sich wieder zurück
+  const big=card({year,artist,title});big.id='zoom';
+  const from=smallAt(cell),size=Math.min(230,vw()-16,vh()-16),r=rect(cell);
+  const to={left:Math.max(8,Math.min(vw()-8-size,r.left+r.width/2-size/2))+'px',top:Math.max(8,Math.min(vh()-8-size,r.top+r.height/2-size/2))+'px',width:size+'px',height:size+'px'};
+  Object.assign(big.style,to);
   document.body.append(big);
-  // unter der Karte, unten am Rand darüber
-  const r=rect(cell),w=big.offsetWidth,h=big.offsetHeight;
-  big.style.left=Math.max(8,Math.min(vw()-8-w,r.left+r.width/2-w/2))+'px';
-  big.style.top=(r.bottom+8+h>vh()-8?r.top-h-8:r.bottom+8)+'px';
+  zoomed=cell;cell.style.visibility='hidden';
+  big.animate([from,to],ZOOM);
 },true);
 // Wer ohne Handy spielt, hat an seiner Tischseite einen kleinen Münzstapel. Die oberste Münze zieht man in eine Lücke
 // (oder tippt den Stapel an und dann die Lücke). Die Stapel liegen fest und halten sich von Karten und Knöpfen fern
