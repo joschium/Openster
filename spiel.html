@@ -2136,16 +2136,20 @@ function stackLook(b,left){
 let thrown;
 const freeSlots=()=>[...$('line').querySelectorAll('.slot:not(.bet)')];
 // die nächstgelegene Lücke zählt, auch wenn der Finger noch ein Stück davor ist
-function nearSlot(event){
+function nearSlot(event,reach=REACH){
   const u=point(event);
   const away=x=>{const r=rect(x);return Math.hypot(Math.max(r.left-u.clientX,0,u.clientX-r.right),Math.max(r.top-u.clientY,0,u.clientY-r.bottom))};
-  return freeSlots().map(x=>[away(x),x]).filter(([d])=>d<REACH).sort((a,b)=>a[0]-b[0])[0]?.[1];
+  return freeSlots().map(x=>[away(x),x]).filter(([d])=>d<reach).sort((a,b)=>a[0]-b[0])[0]?.[1];
 }
 // beim Antippen genauso: ist ein Token gewählt, reicht ein Tipp knapp neben die Lücke.
 // Knöpfe und die gelegte Fragekarte behalten ihre eigene Wirkung
 document.addEventListener('click',e=>{
-  if(!G||G.picking==null||!e.detail||e.target.closest('button,summary,a,input,.slot,.card.hidden,#others'))return;
-  const spot=nearSlot(e);if(!spot)return;
+  if(!G||!e.detail||e.target.closest('button,summary,a,input,.slot,.card.hidden,#others'))return;
+  // ohne gewählten Token geht es um die Fragekarte: dann zählt nur die Zeitleiste samt freier Fläche darum, und
+  // etwas knapper, damit ein beiläufiger Tipp sie nicht verlegt
+  const card=G.picking==null;
+  if(card&&!(G.phase=='guess'&&!G.bets.length&&(e.target.closest('#line')||e.target.matches('html,body,#game,#top,#me,#controls,#playrow'))))return;
+  const spot=nearSlot(e,card?45:REACH);if(!spot)return;
   e.stopPropagation();e.preventDefault();spot.click();
 },true);
 function seatDrag(b,k){
