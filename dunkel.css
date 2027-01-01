@@ -83,7 +83,7 @@ html body.p-spiel #setup[data-step="1"] #next{background:#f4efe6;color:#1f1d1b;b
 .p-spiel #stage[data-n="1"]::before{box-shadow:0px 4px 20px rgba(0,0,0,.5)}
 .p-spiel #stage[data-n="2"]::before{box-shadow:2px 2px 0 #7d7366,4px 4px 0 #2b2721,4px 8px 20px rgba(0,0,0,.5)}
 .p-spiel #stage[data-n="3"]::before{box-shadow:2px 2px 0 #7d7366,4px 4px 0 #2b2721,6px 6px 0 #665e53,8px 8px 0 #26231e,8px 12px 20px rgba(0,0,0,.5)}
-.p-spiel #stage:is([data-n="1"],[data-n="2"],[data-n="3"])>.card{--edge:2px 2px 0 #7d7366,4px 4px 0 #2b2721}
+.p-spiel #stage:is([data-n="1"],[data-n="2"],[data-n="3"])>.card{--edge:2px 2px 0 #7d7366}
 .p-spiel #stage>.card.hidden{box-shadow:0 0 0 2px #7d7366,var(--edge,0 0 transparent),0 4px 14px rgba(0,0,0,.5)}
 .p-spiel #fix .pop,.p-spiel .zoomCard{background:var(--d-card);border-color:var(--d-edge)}
 .p-spiel #strict,.p-spiel #autoturn,.p-spiel #finish{border-color:var(--d-edge)}
