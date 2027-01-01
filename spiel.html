@@ -318,16 +318,15 @@ label:has(#strict,#autoturn,#finish){display:flex;align-items:center;justify-con
 .playing #controls{display:flow-root}
 @media(orientation:landscape) and (min-width:900px){.playing #who{height:40px;flex-wrap:nowrap;white-space:nowrap}}
 @media(orientation:portrait) and (min-width:700px){.playing #who{height:64px;min-height:0;line-height:1.3}}
-@media(orientation:portrait) and (min-width:700px){#line:not(.tall) #fix.at{transform:translate(-100%,-50%)}}
 /* hochkant bekommt „Jahr falsch?“ auf der Karte seinen eigenen Platz, sonst liegt es auf dem Titel */
 @media(orientation:portrait) and (min-width:700px){
-  /* auf den flachen Streifen reicht „Jahr?“, so bleibt Platz für Interpret und Titel */
-  #line:not(.tall):has(>#fix) .card:is(.good,.bad) .face{padding:2px 70px 2px 12px;column-gap:10px}
+  /* im flachen Streifen rückt die Jahreszahl hoch und der Knopf (dort reicht „Jahr?“) kommt darunter: so bleibt rechts alles für den Titel */
+  #line:not(.tall):has(>#fix) .card:is(.good,.bad) .face b{translate:0 -10px}
+  #line:not(.tall):not(.roomy):has(>#fix) .card:is(.good,.bad) .face b{font-size:22px;translate:0 -9px}
   #line:not(.tall) #fix.at summary{font-size:0}
   #line:not(.tall) #fix.at summary::after{content:'Jahr?';font-size:11.5px}
   #line.tall:has(>#fix) .card:is(.good,.bad) .face{padding:4px 9px 32px;gap:0}
-  #line:has(>#fix) .card:is(.good,.bad) .face :is(span,i){-webkit-line-clamp:1!important;line-height:1.2}
-  #line.roomy:not(.tall):has(>#fix) .card:is(.good,.bad) .face i{-webkit-line-clamp:2!important}
+  :is(#line.tall,#line:not(.roomy)):has(>#fix) .card:is(.good,.bad) .face :is(span,i){-webkit-line-clamp:1!important;line-height:1.2}
   #line.tall:has(>#fix) .card:is(.good,.bad) .face b{font-size:calc(var(--cardh)*.24);line-height:1.15}
 }
 /* quer/hochkant: Name, Kartenstand, darunter die Token. Bei vielen in einer Zeile: Token beim Namen, Stand ganz rechts */
@@ -2851,9 +2850,11 @@ function placeFix(){
   $('line').append(box);box.classList.add('at');
   $('line').classList.toggle('roomy',c.offsetHeight>=64); // hoch genug für einen zweizeiligen Titel
   const side=vertical()&&!$('line').classList.contains('tall');
-  box.style.left=(side?c.offsetLeft+c.offsetWidth-8:c.offsetLeft+c.offsetWidth/2)+'px';
+  // unter der Jahreszahl (flacher Streifen), sonst mittig
+  const year=c.querySelector('.face b'),under=side&&year;
+  box.style.left=(under?c.offsetLeft+year.offsetLeft-(year.offsetParent==c.offsetParent?c.offsetLeft:0)+year.offsetWidth/2:c.offsetLeft+c.offsetWidth/2)+'px';
   // unten auf der Kachel selbst, nicht über ihrem Rand
-  box.style.top=(side?c.offsetTop+c.offsetHeight/2:c.offsetTop+c.offsetHeight-box.querySelector('summary').offsetHeight-7)+'px';
+  box.style.top=c.offsetTop+c.offsetHeight-box.querySelector('summary').offsetHeight-(under?4:7)+'px';
 }
 function centerStage(){
   const stage=$('stage');
