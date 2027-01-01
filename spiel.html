@@ -1697,14 +1697,30 @@ const onSmall=(big,cell)=>{
   const r=rect(cell),x=parseFloat(big.style.left),y=parseFloat(big.style.top),size=parseFloat(big.style.width);
   return {transform:`translate(${r.left+r.width/2-x-size/2}px,${r.top+r.height/2-y-size/2}px) scale(${cell.offsetWidth/size},${cell.offsetHeight/size})`};
 };
-const ZOOM={duration:280,easing:'cubic-bezier(.4,0,.2,1)'};
+const ZOOM={duration:320,easing:'cubic-bezier(.4,0,.2,1)'};
+// Auf der kleinen Karte steht das Jahr oben, auf der großen der Interpret: jede Zeile wandert von ihrem
+// alten an ihren neuen Platz. Gerechnet in den Maßen der großen Karte, die dabei selbst gestaucht ist
+function zoomParts(big,cell){
+  const sx=cell.offsetWidth/big.offsetWidth,sy=cell.offsetHeight/big.offsetHeight,from=rect(cell);
+  return [['span','i'],['b','b'],['i','em']].map(([there,here])=>{
+    const a=big.querySelector('.face>'+there),z=cell.querySelector(here);if(!a||!z)return null;
+    const r=rect(z),grow=parseFloat(getComputedStyle(z).fontSize)/parseFloat(getComputedStyle(a).fontSize);
+    const dx=(r.left+r.width/2-from.left-from.width/2)/sx-(a.offsetLeft+a.offsetWidth/2-big.offsetWidth/2);
+    const dy=(r.top+r.height/2-from.top-from.height/2)/sy-(a.offsetTop+a.offsetHeight/2-big.offsetHeight/2);
+    return [a,{transform:`translate(${dx}px,${dy}px) scale(${grow/sx},${grow/sy})`}];
+  }).filter(Boolean);
+}
 // ohne slow ist sie sofort weg, etwa wenn der Kasten neu gezeichnet wird
+// der Interpret tritt beim Platztausch kurz zurück, sonst laufen die beiden Schriften mitten durcheinander
+const dodge=big=>big.querySelector('.face>span')?.animate([{opacity:1},{opacity:0,offset:.18},{opacity:0,offset:.72},{opacity:1}],ZOOM);
 function unzoom(slow){
   const big=$('zoom'),cell=zoomed;zoomed=null;
   if(!big)return;
   const done=()=>{big.remove();if(cell)cell.style.visibility=''};
   big.removeAttribute('id'); // der Stil hängt an der Klasse, sie bleibt also liegen, wo sie ist
   if(slow!==true||!cell?.isConnected)return done();
+  for(const [e,small] of zoomParts(big,cell))e.animate([{transform:getComputedStyle(e).transform},small],{...ZOOM,fill:'forwards'});
+  dodge(big);
   big.animate([{transform:getComputedStyle(big).transform},onSmall(big,cell)],{...ZOOM,fill:'forwards'}).finished.then(done);
 }
 // Antippen zählt weiter für die ganze Zeile (Einspruch, Titel und Interpret); groß wird die Karte bei längerem Drücken.
@@ -1733,6 +1749,8 @@ function zoom(cell){
   big.classList.add('zoomCard');
   document.body.append(big);
   zoomed=cell;
+  for(const [e,small] of zoomParts(big,cell))e.animate([small,{transform:'none'}],ZOOM);
+  dodge(big);
   big.animate([onSmall(big,cell),{transform:'none'}],ZOOM);
   cell.style.visibility='hidden';
 }
@@ -2643,6 +2661,7 @@ function render(keepMsg){
   // wo die Karten jetzt liegen, bevor sich der Gegnerkasten ändert
   const old=new Map([...$('line').querySelectorAll('.card[data-key]')].map(c=>[c.dataset.key,rect(c)]));
   for(const x of $('line').querySelectorAll('.slot'))old.set('slot:'+x.dataset.i,rect(x));
+  const laid=$('line').querySelector('.card.hidden');if(laid)old.set('laid',rect(laid));
   // auch die bisherige Schriftgröße je Karte merken, damit die Schrift beim Größenwechsel nicht springt (slide)
   for(const b of $('line').querySelectorAll('.card[data-key] .face b'))old.set('font:'+b.closest('.card').dataset.key,parseFloat(getComputedStyle(b).fontSize));
   // die verdeckte Karte hat noch keinen Schlüssel: merken, wo sie liegt, damit sie nach dem Umdrehen mitgleitet
@@ -3041,8 +3060,14 @@ function slide(old){
       const w=(to.width-from.width)/2,h=(to.height-from.height)/2;
       if(Math.abs(dx)+Math.abs(dy)+Math.abs(w)+Math.abs(h)<1)continue;
       // belegt: nur der gezeichnete Kasten wächst, die Lücke selbst bleibt messbar, wo die Münze landet
-      if(x.matches('.bet'))x.animate([{left:`${dx+w-2}px`,right:`${w-dx-2}px`,top:`${dy+h-2}px`,bottom:`${h-dy-2}px`},{left:'-2px',right:'-2px',top:'-2px',bottom:'-2px'}],{...MOVE,pseudoElement:'::before'});
+      if(x.matches('.bet')&&Math.abs(w)+Math.abs(h)>=1)x.animate([{left:`${dx+w-2}px`,right:`${w-dx-2}px`,top:`${dy+h-2}px`,bottom:`${h-dy-2}px`},{left:'-2px',right:'-2px',top:'-2px',bottom:'-2px'}],{...MOVE,pseudoElement:'::before'});
       else x.animate([{translate:`${dx}px ${dy}px`},{translate:'0px 0px'}],MOVE);
+    }
+    // rückt die Zeile für einen Token zusammen, gleitet auch die gelegte, verdeckte Karte, statt zu springen
+    const down=!shifted&&$('line').classList.contains('coins')&&$('line').querySelector('.card.hidden:not(.flip)'),was2=down&&old.get('laid');
+    if(was2?.width){
+      const to=rect(down),dx=was2.left-to.left,dy=was2.top-to.top;
+      if(Math.abs(dx)+Math.abs(dy)>=1)moving.push(down.animate([{translate:`${dx}px ${dy}px`},{translate:'0px 0px'}],MOVE).finished);
     }
     // beim Klappen wandert auch die schon gelegte, verdeckte Karte mit
     for(const c of $('line').querySelectorAll(shifted?'.card':'.card[data-key]')){
