@@ -136,3 +136,4 @@ html body:is(.p-index,.p-karten,.p-mix,.p-spiel) :is(#cid,#link,#dg,#name,#title
   .p-spiel .gone{border-color:#161412;background-color:#f4efe6;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M6 6l8 8M14 6l-8 8' stroke='%231f1d1b' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E")}
   html body.p-spiel:has(#setup[data-step="1"]:not([hidden])) .rider.empty{color:rgba(31,29,27,.65)}
 }
+.p-spiel #setup #resume.round{border-color:#f4efe6;color:#f4efe6}

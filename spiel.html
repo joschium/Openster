@@ -440,6 +440,9 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 #go button.main{border:0;border-radius:99px;font-size:18px;padding:17px}
 #setup #resume{display:block;margin:6px auto 0}
 #setup #resume[hidden]{display:none}
+/* nach einem Sieg ein eigener Knopf, damit man ihn nicht mit dem pausierten Spiel verwechselt */
+#setup #resume.round{width:min(100%,340px);margin:10px auto 0;padding:9px 20px;border:1.5px solid #1f1d1b;border-radius:99px;background:transparent;box-shadow:none;color:#1f1d1b;opacity:1;text-decoration:none;font-size:16px;font-weight:700;line-height:1.3}
+#resume.round small{display:block;font-size:12px;font-weight:500;opacity:.65}
 .back{margin-bottom:16px}
 @media(orientation:landscape) and (min-width:900px){
   /* alles füllt genau den Bildschirm: Zurück und die Auswahl teilen sich die erste Zeile */
@@ -593,6 +596,7 @@ html body .board th button[aria-pressed=true]{color:inherit;text-decoration:unde
   /* Platte und QR-Code sind gleich groß: die eine dreht sich auf die andere */
   #setup[data-step="1"]{--platte:max(150px,min(360px,calc(100dvh - 425px - var(--weiter,0px) - env(safe-area-inset-top) - env(safe-area-inset-bottom)),80vw))}
   #setup[data-step="1"]:has(#resume:not([hidden])){--weiter:40px}
+  #setup[data-step="1"]:has(#resume.round:not([hidden])){--weiter:66px}
   .webapp #setup[data-step="1"]{--platte:max(150px,min(360px,calc(100dvh - 470px - var(--weiter,0px) - env(safe-area-inset-top) - env(safe-area-inset-bottom)),80vw))}
   #setup[data-step="1"] #lobby .qr{width:var(--platte);aspect-ratio:1}
   /* bis der Code da ist, bleibt die Stelle leer */
@@ -1618,7 +1622,9 @@ async function resume(apply){
 }
 function resumeLink(game){
   $('resume').hidden=game?.v!=2;
-  $('resume').textContent=game?.phase=='won'?'Runde weiterspielen':'Pausiertes Spiel fortsetzen';
+  const won=game?.phase=='won',b=$('resume');
+  b.classList.toggle('round',won);b.textContent=won?'Runde weiterspielen':'Pausiertes Spiel fortsetzen';
+  if(won)b.append(el('small','','gleiche Songs, neues Spiel'));
 }
 // neues Spiel mit derselben Songauswahl und denen, die jetzt am Tisch sitzen
 async function carryOn(old){
