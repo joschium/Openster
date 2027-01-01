@@ -77,11 +77,11 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
   box-shadow:2px 2px 0 #d8cfbd,4px 4px 0 #34302a,6px 6px 0 #d8cfbd,8px 8px 0 #34302a,10px 10px 0 #d8cfbd,12px 12px 0 #2b2823,12px 16px 20px rgba(31,29,27,.22);pointer-events:none}
 /* data-n: wie viele Songs nach der Karte obenauf noch kommen (ab 4 zählt nicht mehr) */
 #stage[data-n="0"]::before{display:none}
-#stage:has(>.card:not(.drag))[data-n="1"]::before{box-shadow:2px 2px 0 #d8cfbd,4px 4px 0 #34302a,4px 8px 20px rgba(31,29,27,.22)}
-#stage:has(>.card:not(.drag))[data-n="2"]::before{box-shadow:2px 2px 0 #d8cfbd,4px 4px 0 #34302a,6px 6px 0 #d8cfbd,8px 8px 0 #34302a,8px 12px 20px rgba(31,29,27,.22)}
-#stage:not(:has(>.card:not(.drag)))[data-n="1"]::before{box-shadow:0px 4px 20px rgba(31,29,27,.22)}
-#stage:not(:has(>.card:not(.drag)))[data-n="2"]::before{box-shadow:2px 2px 0 #d8cfbd,4px 4px 0 #34302a,4px 8px 20px rgba(31,29,27,.22)}
-#stage:not(:has(>.card:not(.drag)))[data-n="3"]::before{box-shadow:2px 2px 0 #d8cfbd,4px 4px 0 #34302a,6px 6px 0 #d8cfbd,8px 8px 0 #34302a,8px 12px 20px rgba(31,29,27,.22)}
+#stage:has(>.card:not(.off))[data-n="1"]::before{box-shadow:2px 2px 0 #d8cfbd,4px 4px 0 #34302a,4px 8px 20px rgba(31,29,27,.22)}
+#stage:has(>.card:not(.off))[data-n="2"]::before{box-shadow:2px 2px 0 #d8cfbd,4px 4px 0 #34302a,6px 6px 0 #d8cfbd,8px 8px 0 #34302a,8px 12px 20px rgba(31,29,27,.22)}
+#stage:not(:has(>.card:not(.off)))[data-n="1"]::before{box-shadow:0px 4px 20px rgba(31,29,27,.22)}
+#stage:not(:has(>.card:not(.off)))[data-n="2"]::before{box-shadow:2px 2px 0 #d8cfbd,4px 4px 0 #34302a,4px 8px 20px rgba(31,29,27,.22)}
+#stage:not(:has(>.card:not(.off)))[data-n="3"]::before{box-shadow:2px 2px 0 #d8cfbd,4px 4px 0 #34302a,6px 6px 0 #d8cfbd,8px 8px 0 #34302a,8px 12px 20px rgba(31,29,27,.22)}
 #who{font-size:22px;margin:0}
 #line{display:flex;flex-wrap:nowrap;gap:3px;justify-content:center;align-items:stretch;height:clamp(150px,20vh,230px);margin:16px 0 4px}
 .card{box-sizing:border-box;container-type:inline-size;border-radius:14px;background:#fff;box-shadow:0 4px 14px rgba(31,29,27,.14);overflow:hidden}
@@ -2469,6 +2469,7 @@ function draggable(c){
       // nach einem Einspruch liegt die Karte fest
       if(!moved||G.picking!=null||G.bets.length)return;
       clearTimeout(dragDone);document.documentElement.classList.add('dragging');
+      c.classList.add('off'); // abgehoben: der Stapel darunter zeigt eine Karte weniger
       c.style.transform=`translate(${m.clientX-x}px,${m.clientY-y}px) scale(var(--small,1))`;
       const u=point(event),line=rect($('line')),pile=rect($('stage'));
       const near=vertical()?u.clientX>line.left-90&&u.clientX<line.right+90:u.clientY>line.top-90&&u.clientY<line.bottom+90;
@@ -2477,6 +2478,7 @@ function draggable(c){
     };
     c.onpointerup=c.onpointercancel=event=>{
       c.onpointermove=c.onpointerup=c.onpointercancel=null;
+      c.classList.remove('off');
       // erst wenn die Karte auch zurückgeglitten ist
       dragDone=setTimeout(()=>document.documentElement.classList.remove('dragging'),600);
       const u=point(event),line=rect($('line')),from=rect(c);
