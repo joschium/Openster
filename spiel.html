@@ -2809,6 +2809,8 @@ new ResizeObserver(refit).observe($('line'));
 let introTurn=null;
 function intro(){
   const who=$('who');
+  // läuft der Song sofort los, darf die Ansage trotzdem zu Ende laufen
+  if(G.phase=='guess'&&introTurn==G.turn)return;
   if(G.phase!='ready'){introTurn=null;who.classList.remove('arrive');return}
   if(introTurn==G.turn)return;introTurn=G.turn;
   who.classList.remove('arrive');void who.offsetWidth;who.classList.add('arrive');
@@ -3168,6 +3170,8 @@ function render(keepMsg){
     // zu schnell weitergetippt: der Token für Titel und Interpret lässt sich im Menü noch nachtragen
     G.last=G.bonus==null?{artist:G.song.artist,title:G.song.title,exact:G.exact||[]}:null;
     G.turn=(G.turn+1)%G.players.length;G.phase='ready';G.peek=false;G.song=null;G.slot=null;G.bets=[];G.picking=null;G.thief=null;G.winner=null;G.bonus=null;G.exact=null;save();render();
+    // der nächste Song läuft gleich los. Nur wer sich eine Joker-Karte leisten kann, wählt vorher
+    if(!window.TOUR&&G.players[G.turn].tokens<JOKER)next(); // die Erklärtour zeigt den Play-Knopf
   });
   line.append(onward);
   if($('fix')?.parentNode==$('controls'))$('controls').append($('fix'));
