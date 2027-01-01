@@ -2423,7 +2423,11 @@ function fly(to,from){
   if(!to||!from||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
   const r=rect(to);
   to.style.zIndex=5;to.style.position='relative';
-  to.animate([{transformOrigin:'0 0',transform:`translate(${from.left-r.left}px,${from.top-r.top}px) scale(${from.width/r.width},${from.height/r.height})`},{transformOrigin:'0 0',transform:'none'}],{duration:450,easing:'cubic-bezier(.3,.8,.3,1)'});
+  const back=to.animate([{transformOrigin:'0 0',transform:`translate(${from.left-r.left}px,${from.top-r.top}px) scale(${from.width/r.width},${from.height/r.height})`},{transformOrigin:'0 0',transform:'none'}],{duration:450,easing:'cubic-bezier(.3,.8,.3,1)'});
+  // zurück auf den Stapel: er wächst erst, wenn die Karte wirklich wieder draufliegt
+  if(to.parentNode!=$('stage'))return;
+  to.classList.add('off');
+  const landed=()=>to.classList.remove('off');back.finished.then(landed,landed);
 }
 function place(i,from){
   if(G.picking!=null)return placeBet(i);
