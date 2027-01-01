@@ -1811,8 +1811,7 @@ async function joker(){
   else prepare();
   save();render();
   const drawn=[...$('line').querySelectorAll('.card[data-key]')].find(c=>c.dataset.key==(s.uri||`${s.year} ${s.artist} ${s.title}`));
-  // die Meldung erst, wenn die Karte liegt, sonst verrät sie das Jahr, bevor man sie fliegen sieht
-  deal(drawn,$('others').children[G.turn]?.querySelectorAll('.cells span')[at],()=>say(`Joker: ${s.year}, ${s.artist} – ${short(s.title)}`));
+  deal(drawn,$('others').children[G.turn]?.querySelectorAll('.cells span')[at],()=>{});
 }
 // Joker: erst wandern die Token in den Stapel, dann hebt dort die Karte ab, dreht sich im Flug um und legt sich
 // an ihren Platz in der Zeitleiste; bis dahin bleibt dort (und im Kasten) die Lücke für sie frei
