@@ -1616,12 +1616,33 @@ async function resume(apply){
   }
   G=game;ahead=null;if(apply)save();render();if(G.phase!='won')prepare();
 }
-$('resume').onclick=()=>resume(true);
+function resumeLink(game){
+  $('resume').hidden=game?.v!=2;
+  $('resume').textContent=game?.phase=='won'?'Runde weiterspielen':'Pausiertes Spiel fortsetzen';
+}
+// neues Spiel mit derselben Songauswahl und denen, die jetzt am Tisch sitzen
+async function carryOn(old){
+  if(!localStorage.refresh)return say('Verbinde dich zuerst auf der Openster-Startseite mit Spotify.');
+  const b=$('resume'),seats=inTurn(),names=seats.map((i,n)=>i.value.trim()||'Person '+(i.dataset.nr||n+1));
+  localStorage.players=JSON.stringify([...$('names').children].map(i=>i.value.trim()));
+  const used=new Set(old.used),left=old.deck.filter(x=>!used.has(key(x))).length;
+  // es beginnt, wer nach der letzten Startperson sitzt
+  const next=names.indexOf(old.players[((old.start||0)+1)%old.players.length].name);
+  b.disabled=$('start').disabled=true;say('Startkarten werden geprüft …');
+  try{
+    await begin(names.map((name,i)=>({name,side:sideOf(seats[i])})),old.deck,old.strict,left<names.length*15?[]:old.used,old.finish,Math.max(0,next));
+    facing=null;$('win').hidden=true;say('');save();prepare();render();
+  }catch(e){say(e.message)}
+  b.disabled=$('start').disabled=false;
+}
+$('resume').onclick=()=>{const game=stored('game','null');return game?.phase=='won'?carryOn(game):resume(true)};
 $('quit').onclick=async()=>{
   if(G.phase!='won'&&!await ask('Spiel beenden?','Der Spielstand wird gelöscht.','Beenden','Weiterspielen'))return;
-  pause();clearTimeout(winTimer);$('win').hidden=true;delete localStorage.game;delete sessionStorage.ingame;facing=null;G=null;ahead=null;waiting=false;
+  pause();clearTimeout(winTimer);$('win').hidden=true;delete sessionStorage.ingame;
+  // ein gewonnenes Spiel bleibt gemerkt: von der Startseite aus geht die Runde damit weiter
+  const done=G.phase=='won'?G:null;if(done)save();else delete localStorage.game;facing=null;G=null;ahead=null;waiting=false;
   document.body.classList.remove('playing');
-  $('game').hidden=true;$('setup').hidden=false;$('setup').dataset.step=1;$('resume').hidden=true;$('open').hidden=true;say('');window.netSync?.();
+  $('game').hidden=true;$('setup').hidden=false;$('setup').dataset.step=1;resumeLink(done);$('open').hidden=true;say('');window.netSync?.();
 };
 
 // Drehung des Spiels in Grad. Zur kurzen Seite hin gelten die Regeln fürs Hochformat:
@@ -1725,7 +1746,7 @@ $('back').onclick=()=>{
   inTurn().forEach((e,i)=>{if(G.players[i]&&(e.value.trim()||G.players[i].name)==G.players[i].name)e.dataset.player=i;else delete e.dataset.player});
   document.querySelectorAll('.dir').forEach(x=>x.remove());
   document.body.classList.remove('playing');
-  $('win').hidden=true;$('game').hidden=true;$('setup').hidden=false;$('setup').dataset.step=1;$('open').hidden=true;$('resume').hidden=G.phase=='won';$('start').disabled=false;say('');
+  $('win').hidden=true;$('game').hidden=true;$('setup').hidden=false;$('setup').dataset.step=1;$('open').hidden=true;resumeLink(G);$('start').disabled=false;say('');
   scrollTo(0,0);window.netSync?.();
 };
 
@@ -3424,9 +3445,9 @@ function slide(old){
   });
 }
 
-// ein gewonnenes Spiel ist zu Ende: es gibt nichts fortzusetzen, nur nach dem Neuladen zeigt es sich noch einmal
+// nach einem gewonnenen Spiel kann die Runde weitergehen, nach dem Neuladen mittendrin zeigt es sich noch einmal
 const saved=stored('game','null');
-$('resume').hidden=saved?.v!=2||saved.phase=='won';
+resumeLink(saved);
 boardLink();
 // nach dem Neuladen mitten im Spiel direkt dort weitermachen (nicht nach „Zurück“)
 if(sessionStorage.ingame&&saved?.v==2&&!location.search)resume(false);
