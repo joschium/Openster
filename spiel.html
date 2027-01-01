@@ -811,11 +811,13 @@ function layoutTable(){
     const here=onSide(side).filter(e=>e!=lifted?.plate),plus=side==next?1:0;
     if(lifted?.side==side)here.splice(lifted.index,0,lifted.plate);
     const n=here.length;
-    const width=Math.min(240,(length(t,side)-14*(n+plus-1)-56*plus)/(n||1));
-    const sizes=[...here.map(()=>width),...plus?[56]:[]];
-    let along=-(sizes.reduce((a,b)=>a+b,0)+14*(sizes.length-1))/2;
+    // vor dem Plus mehr Luft als zwischen den Schildern, sonst trifft man statt seiner das Kreuz daneben
+    const plusSize=more.offsetWidth||56,clear=n?44:0;
+    const width=Math.min(240,(length(t,side)-14*(n-1)-(clear+plusSize)*plus)/(n||1));
+    const sizes=[...here.map(()=>width),...plus?[plusSize]:[]],gap=i=>plus&&i==n-1?clear:14;
+    let along=-sizes.reduce((a,b,i)=>a+b+(i?gap(i-1):0),0)/2;
     sizes.forEach((size,i)=>{
-      const off=along+size/2;along+=size+14;
+      const off=along+size/2;along+=size+gap(i);
       if(here[i]&&here[i]==lifted?.plate)return;
       const e=here[i]||more,[x,y]=side=='b'?[t.cx+off,t.H-edge]:side=='t'?[t.cx-off,edge]:side=='r'?[t.W-edge,t.cy-off]:[edge,t.cy+off];
       e.style.left=x+'px';e.style.top=y+'px';e.style.rotate=ANGLE[side]+'deg';
