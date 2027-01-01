@@ -444,7 +444,7 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 #setup #resume{display:block;margin:6px auto 0}
 #setup #resume[hidden]{display:none}
 /* nach einem Sieg ein eigener Knopf, damit man ihn nicht mit dem pausierten Spiel verwechselt */
-#setup #resume.round{width:min(100%,340px);margin:10px auto 0;padding:9px 20px;border:1.5px solid #1f1d1b;border-radius:99px;background:transparent;box-shadow:none;color:#1f1d1b;opacity:1;text-decoration:none;font-size:16px;font-weight:700;line-height:1.3}
+#setup #resume.round{width:min(100%,340px);margin:10px auto 0;padding:9px 20px;border:1.5px solid currentColor;border-radius:99px;background:transparent;box-shadow:none;color:inherit;opacity:1;text-decoration:none;font-size:16px;font-weight:700;line-height:1.3}
 #resume.round small{display:block;font-size:12px;font-weight:500;opacity:.65}
 .back{margin-bottom:16px}
 @media(orientation:landscape) and (min-width:900px){
@@ -1650,7 +1650,7 @@ $('quit').onclick=async()=>{
   pause();clearTimeout(winTimer);$('win').hidden=true;delete sessionStorage.ingame;
   // ein gewonnenes Spiel bleibt gemerkt: von der Startseite aus geht die Runde damit weiter
   const done=G.phase=='won'?G:null;if(done)save();else delete localStorage.game;facing=null;G=null;ahead=null;waiting=false;
-  document.body.classList.remove('playing');
+  document.body.classList.remove('playing');applyTurn();
   $('game').hidden=true;$('setup').hidden=false;$('setup').dataset.step=1;resumeLink(done);$('open').hidden=true;say('');window.netSync?.();
 };
 
@@ -1754,7 +1754,7 @@ $('back').onclick=()=>{
   delete sessionStorage.ingame;pause();clearTimeout(winTimer);save();
   inTurn().forEach((e,i)=>{if(G.players[i]&&(e.value.trim()||G.players[i].name)==G.players[i].name)e.dataset.player=i;else delete e.dataset.player});
   document.querySelectorAll('.dir').forEach(x=>x.remove());
-  document.body.classList.remove('playing');
+  document.body.classList.remove('playing');applyTurn(); // die Startseite steht wieder, wie das Gerät gehalten wird
   $('win').hidden=true;$('game').hidden=true;$('setup').hidden=false;$('setup').dataset.step=1;$('open').hidden=true;resumeLink(G);$('start').disabled=false;say('');
   scrollTo(0,0);window.netSync?.();
 };
@@ -2996,6 +2996,7 @@ function render(keepMsg){
   celebrate();
   if(!keepMsg)say('');
   document.body.classList.add('playing');
+  if(sideways()!=document.documentElement.classList.contains('quer')){applyTurn();refit()} // zurück im gedrehten Spiel
   if(!window.TOUR)sessionStorage.ingame=1;
   // beim Betreten des Spiels steht alles gleich an seinem Platz: der Stapel rutscht nicht erst herein
   if($('game').hidden){
