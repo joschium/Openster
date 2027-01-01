@@ -121,6 +121,7 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 #seatBets button:active:not(:disabled),#line.coins>.slot.bet:active:not(:disabled){opacity:1;transform:none}
 #seatBets button.away:active:not(:disabled){opacity:0}
 #seatBets button.away.home:active{opacity:1}
+#seatBets button.on{filter:drop-shadow(0 0 3px #ffc95c) drop-shadow(0 0 10px #f2b340) drop-shadow(0 0 18px rgba(242,179,64,.7))}
 #seatBets button svg,.seatCoin svg{width:100%;height:100%;flex:none;fill:#1f1d1b;pointer-events:none}
 /* nach dem Drücken leuchten die freien Stellen dezent gold */
 #line.betting>.slot:not(.bet){border:2px solid #d9a54c;background:rgba(217,165,76,.24);color:#8a6014;box-shadow:0 0 6px rgba(217,165,76,.4);animation:slotBlink .9s ease-in-out}
@@ -135,6 +136,8 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 .seatCoin{position:fixed;z-index:45;pointer-events:none;translate:-50% -50%;transition:width .22s ease-in-out,height .22s ease-in-out;border-width:2px;border-color:#8a6014}
 #line.coins .slot .coin,.seatCoin{border:0;box-shadow:0 3px 8px rgba(31,29,27,.35)}
 #line.coins .slot .coin{width:var(--coin,76px);height:var(--coin,76px);min-width:0;max-width:none;padding:0}
+#line.coins>.slot.bet,.p-spiel #line.coins>.slot.bet{background:none;border-color:transparent}
+#line.coins>.slot.bet::before{content:'';position:absolute;inset:-2px;z-index:-1;box-sizing:border-box;border:2px solid #d9a54c;border-radius:inherit;background:rgba(217,165,76,.14)}
 #line.coins>.slot.bet{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overflow:visible!important;position:relative;z-index:3;touch-action:none}
 @keyframes seatIn{from{translate:var(--ox) var(--oy)}}
 #fix{position:relative}
@@ -1777,8 +1780,14 @@ function betButtons(){
   const have=new Map([...seatBets.children].filter(b=>b.dataset.k).map(b=>[+b.dataset.k,b]));
   for(const [k,b] of have)if(!who.some(x=>x.k==k))leave(b),have.delete(k);
   if(!who.length)return;
-  const obstacles=['#stage .card','#others','#line','#who>*','#askRow>*','#controls button','#controls summary','#back','#menuBtn','#fix summary','#rotate','#speaker','#quit']
+  const obstacles=['#others','#line','#who>*','#askRow>*','#controls button','#controls summary','#back','#menuBtn','#fix summary','#rotate','#speaker','#quit']
     .flatMap(q=>[...document.querySelectorAll(q)]).map(rect).filter(r=>r.width&&r.height);
+  // der Fragekartenstapel wird mit ::before gezeichnet, mittig in #stage, die unteren Karten schauen heraus
+  const stage=rect($('stage')),deck=parseFloat(getComputedStyle($('stage'),'::before').width)||0;
+  if(deck){
+    const x=stage.left+stage.width/2,y=stage.top+stage.height/2,half=deck/2+24;
+    obstacles.push({left:x-half,right:x+half,top:y-half,bottom:y+half,width:2*half,height:2*half});
+  }
   const at=[turned(),vw(),vh(),...G.players.map(p=>p.side)].join();
   // die Stapel bleiben liegen; neu gerechnet wird nur, wenn sich das Bild ändert oder etwas in sie hineinwächst
   const covered=b=>{const r=rect(b);return obstacles.some(o=>r.right>o.left&&r.left<o.right&&r.bottom>o.top&&r.top<o.bottom)};
@@ -1804,6 +1813,7 @@ function betButtons(){
     const face=initials(x.k);
     if(b.dataset.face!=face)b.replaceChildren(coinFace(x.k)),b.dataset.face=face;
     stackLook(b,coinsOf(x.k)-(inHand===x.k?1:0));
+    b.classList.toggle('on',x.k===G.picking);
     b.setAttribute('aria-label',x.bet?`Einspruch von ${x.p.name} zurücknehmen`:`${x.p.name} erhebt Einspruch`);
   }
 }
@@ -1825,6 +1835,7 @@ function leave(b){
 // eine Münze rutscht: immer ganz da, sie ändert nur Platz, Größe und Drehung
 const whereIs=c=>({x:parseFloat(c.style.left),y:parseFloat(c.style.top),w:c.offsetWidth,turn:c.style.rotate||'0deg'});
 function slideCoin(c,from,to,ms,done){
+  if((from.turn||'0deg')!=(to.turn||'0deg'))ms=Math.max(ms,800);
   const base=Math.max(from.w,to.w);
   const at=p=>({transform:`translate(${p.x}px,${p.y}px) translate(-50%,-50%) rotate(${p.turn||'0deg'}) scale(${p.w/base})`,
     boxShadow:`0 ${3*base/p.w}px ${8*base/p.w}px rgba(31,29,27,.35)`});
@@ -2595,6 +2606,7 @@ function render(keepMsg){
   const coins=coinSpots();
   // wo die Karten jetzt liegen, bevor sich der Gegnerkasten ändert
   const old=new Map([...$('line').querySelectorAll('.card[data-key]')].map(c=>[c.dataset.key,rect(c)]));
+  for(const x of $('line').querySelectorAll('.slot'))old.set('slot:'+x.dataset.i,rect(x));
   // auch die bisherige Schriftgröße je Karte merken, damit die Schrift beim Größenwechsel nicht springt (slide)
   for(const b of $('line').querySelectorAll('.card[data-key] .face b'))old.set('font:'+b.closest('.card').dataset.key,parseFloat(getComputedStyle(b).fontSize));
   // die verdeckte Karte hat noch keinen Schlüssel: merken, wo sie liegt, damit sie nach dem Umdrehen mitgleitet
@@ -2987,6 +2999,15 @@ function slide(old){
       if(Math.abs(dx)+Math.abs(dy)>1)fix.animate([{translate:`${dx}px ${dy}px`},{translate:'0px 0px'}],MOVE);
     }
     const moving=[],shifted=reflow;reflow=false;
+    if($('line').classList.contains('coins'))for(const x of $('line').querySelectorAll('.slot')){
+      const from=old.get('slot:'+x.dataset.i);if(!from?.width)continue;
+      const to=rect(x),dx=from.left+from.width/2-to.left-to.width/2,dy=from.top+from.height/2-to.top-to.height/2;
+      const w=(to.width-from.width)/2,h=(to.height-from.height)/2;
+      if(Math.abs(dx)+Math.abs(dy)+Math.abs(w)+Math.abs(h)<1)continue;
+      // belegt: nur der gezeichnete Kasten wächst, die Lücke selbst bleibt messbar, wo die Münze landet
+      if(x.matches('.bet'))x.animate([{left:`${dx+w-2}px`,right:`${w-dx-2}px`,top:`${dy+h-2}px`,bottom:`${h-dy-2}px`},{left:'-2px',right:'-2px',top:'-2px',bottom:'-2px'}],{...MOVE,pseudoElement:'::before'});
+      else x.animate([{translate:`${dx}px ${dy}px`},{translate:'0px 0px'}],MOVE);
+    }
     // beim Klappen wandert auch die schon gelegte, verdeckte Karte mit
     for(const c of $('line').querySelectorAll(shifted?'.card':'.card[data-key]')){
       const turning=c.classList.contains('flip'),from=c.dataset.key?old.get(c.dataset.key)||turning&&old.get(''):old.get('');if(!from||!from.width)continue;
