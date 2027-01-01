@@ -663,15 +663,17 @@ html body .board th button[aria-pressed=true]{color:inherit;text-decoration:unde
 #others.compact .row{grid-template-columns:var(--nw,92px)}
 @media (orientation:landscape) and (min-width:900px),(orientation:portrait) and (min-width:700px){
   #others.compact .row{grid-template-columns:var(--snw,92px) max-content}
-  #others.compact .cells{display:grid;max-width:calc(var(--cw) * 1.4 + 8px);overflow:hidden}
+  #others.compact .cells{display:grid;max-width:calc(var(--cw) + 34px);overflow:hidden}
   #others.compact .cells{--fan:1}
   /* der Rand für die gedrehten Karten wächst und schwindet mit dem Fächer, sonst ruckt es am Ende */
   #others:is(.compact,.gliding) .cells{box-sizing:border-box;margin-left:calc(var(--fan) * -7px);padding:calc(var(--fan) * 5px) 0 calc(var(--fan) * 5px) calc(var(--fan) * 9px)}
   #others:is(.compact,.gliding) .cells span{z-index:calc(20 - var(--i));transform-origin:50% 100%;translate:calc(var(--fan) * var(--i) * (var(--step) - var(--cw) - 3px)) 0;rotate:calc(var(--fan) * (var(--i) - var(--mid)) * var(--deg))}
   /* im Fächer mit Rand, sonst verschwimmt Weiß auf Weiß; nichts wird abgeschnitten */
   #others.compact .cells span.has{border-color:rgba(140,122,92,.55)}
+  /* unter der obersten Karte liegen die anderen nur als saubere Kanten: ohne Schrift, die sonst hervorschaut */
+  #others:is(.compact,.gliding) .cells span>*{opacity:calc(1 - var(--fan) * min(var(--i),1))}
   #others.compact:not(.gliding) .cells{overflow:visible}
-  #others:is(.compact,.gliding) .cells span.has{box-shadow:-3px 0 6px -1px rgba(31,29,27,calc(.08 + var(--fan) * .18))}
+  #others:is(.compact,.gliding) .cells span.has{box-shadow:0 1px 3px rgba(31,29,27,calc(.14 - var(--fan) * .07))}
   #others:is(.compact,.gliding) .cells span:not(.has){opacity:calc(1 - var(--fan))}
 }
 /* beim Klappen wird je Bild nur das Nötigste neu gerechnet und gezeichnet: die Plätze behalten ihre Breite
@@ -2404,7 +2406,21 @@ function steal(){
     c.style.position='relative';c.style.zIndex=30;
     const lift={transform:'translateY(-14px) scale(1.04)',offset:.18};
     let flight;
-    if(to.offsetWidth){
+    let twin;
+    if(to.offsetWidth&&c.offsetWidth>c.offsetHeight*3){
+      // flacher Streifen: zur hochkanten kleinen Karte ließe er sich nur verzerren. Stattdessen fliegen beide
+      // unverzerrt denselben Weg und blenden überlappend über, so sind Interpret und Titel immer zu lesen
+      const t=rect(to),base=rect($('game')),k=a.height/t.height;
+      const dx=t.left+t.width/2-a.left-a.width/2,dy=t.top+t.height/2-a.top-a.height/2;
+      twin=to.cloneNode(true);looks(to,twin);twin.removeAttribute('class');twin.setAttribute('aria-hidden','true');
+      twin.style.cssText+=`;position:absolute;inset:auto;margin:0;translate:none;rotate:none;z-index:31;pointer-events:none;animation:none;transition:none;left:${t.left-base.left}px;top:${t.top-base.top}px;width:${t.width}px;height:${t.height}px`;
+      $('game').append(twin);
+      const up=-14;
+      twin.animate([{transform:`translate(${-dx}px,${-dy}px) scale(${k})`,opacity:0},{transform:`translate(${-dx}px,${up-dy}px) scale(${k})`,opacity:0,offset:.18},
+        {opacity:1,offset:.45},{transform:'none',opacity:1}],timing);
+      flight=c.animate([{transform:'none',opacity:1},{...lift,opacity:1},{opacity:1,offset:.35},{opacity:0,offset:.65},
+        {transform:`translate(${dx}px,${dy}px) scale(${1/k})`,opacity:0}],timing);
+    }else if(to.offsetWidth){
       // die Karte wird unterwegs zur kleinen: Jahr an seinen Platz, Interpret und Titel überblendet, der rote
       // Rand läuft aus, Ecken und Schatten passen am Ende. So ist der Tausch bei der Ankunft nicht zu sehen
       const end=onSmall(c,to,{x:a.left,y:a.top,w:a.width,h:a.height}),turn=getComputedStyle(to).rotate;
@@ -2426,6 +2442,7 @@ function steal(){
         {transform:`translate(${b.left+b.width/2-a.left-a.width/2}px,${b.top+b.height/2-a.top-a.height/2}px) scale(.2)`,opacity:0}],timing);
     }
     await flight.finished;
+    twin?.remove();
     arrive();
     if(G!=game||G.song!=song||!c.isConnected)return;
     G.moved=true;save();
@@ -2890,9 +2907,9 @@ function fold(){
   // wie weit die Karten im Fächer auseinanderliegen, damit alle nebeneinander in die schmale Spalte passen
   for(const c of box.querySelectorAll('.cells')){
     const n=c.querySelectorAll('.has').length,w=c.firstElementChild?.offsetWidth||0,gaps=Math.max(1,n-1);
-    c.style.setProperty('--step',Math.min(.74*w,(.4*w-7)/gaps)+'px');
+    c.style.setProperty('--step',Math.min(4,24/gaps)+'px');
     c.style.setProperty('--mid',(n-1)/2);
-    c.style.setProperty('--deg',Math.min(6,12/gaps)+'deg');
+    c.style.setProperty('--deg','0deg');
   }
   // der freie Platz bleibt reserviert, damit darunter nichts springt
   if(!open){
