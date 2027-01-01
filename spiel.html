@@ -1736,12 +1736,13 @@ function seatRoom(){
   game.style.setProperty('height',height-top-bottom+'px','important');
   game.style.marginTop=top+'px';game.style.marginBottom=bottom+'px';
 }
+let coinRoom={};
 // Wo die Stapel liegen: an der eigenen Kante gleichmäßig verteilt, neben allem, was dort schon ist.
 // Auch wer dran ist, behält seinen Platz, so rückt von Zug zu Zug nichts
-function seatSpots(obstacles){
+function seatSpots(obstacles,most){
   const W=vw(),H=vh(),margin=seatMargin(),names=plates().map((e,i)=>e.value.trim()||'Person '+(e.dataset.nr||i+1));
   let result;
-  for(const size of [STACK,64,54]){
+  for(const size of [STACK,64,54].filter(x=>x<=most)){
     const spots=[],placed=[];let clean=true;
     G.players.forEach((p,k)=>{
       const side=sideNow(p.side),flat=side=='t'||side=='b',depth=margin[side]+DEPTH+size;
@@ -1769,7 +1770,7 @@ function seatSpots(obstacles){
   }
   return result;
 }
-function betButtons(){
+function betButtons(settled){
   const active=G&&!$('game').hidden&&byButton()&&G.phase=='guess'&&G.slot!=null&&!flipping;
   $('line').classList.toggle('betting',!!active&&G.picking!=null);
   $('line').classList.toggle('coins',!!G&&byButton());
@@ -1786,11 +1787,16 @@ function betButtons(){
     const x=stage.left+stage.width/2,y=stage.top+stage.height/2,half=deck/2+24;
     obstacles.push({left:x-half,right:x+half,top:y-half,bottom:y+half,width:2*half,height:2*half});
   }
-  const at=[turned(),vw(),vh(),...G.players.map(p=>p.side)].join();
+  const screen=[turned(),vw(),vh(),...G.players.map(p=>p.side)].join();
+  // der Platz hängt davon ab, ob der Kasten ausgeklappt ist: eingeklappt liegen die Stapel wieder wie vorher
+  const at=screen+$('others').classList.contains('compact');
   // die Stapel bleiben liegen; neu gerechnet wird nur, wenn sich das Bild ändert oder etwas in sie hineinwächst
   const covered=b=>{const r=rect(b);return obstacles.some(o=>r.right>o.left&&r.left<o.right&&r.bottom>o.top&&r.top<o.bottom)};
-  const stale=who.some(x=>{const b=have.get(x.k);return !b||b.dataset.at!=at||G.picking==null&&covered(b)});
-  const spots=stale&&seatSpots(obstacles);
+  const stale=settled===true&&G.picking==null||who.some(x=>{const b=have.get(x.k);return !b||b.dataset.at!=at||G.picking==null&&covered(b)});
+  // die Größe bleibt beim Klappen gleich, höchstens kleiner
+  if(coinRoom.screen!=screen)coinRoom={screen,size:STACK};
+  const spots=stale&&seatSpots(obstacles,coinRoom.size);
+  if(spots)coinRoom.size=Math.min(...spots.map(x=>x.size));
   for(const x of who){
     let b=have.get(x.k);
     const fresh=!b;
@@ -1800,6 +1806,9 @@ function betButtons(){
     }
     if(spots){
       const to=spots[x.k];
+      // ein liegender Stapel rutscht an den neuen Platz, im Takt mit dem Kasten
+      const dx=parseFloat(b.style.left)-to.left,dy=parseFloat(b.style.top)-to.top;
+      if(!fresh&&(dx||dy))b.animate([{translate:`${dx}px ${dy}px`},{translate:'0px 0px'}],MOVE);
       Object.assign(b.style,{left:to.left+'px',top:to.top+'px',rotate:{b:0,r:-90,t:180,l:90}[to.side]+'deg'});
       b.style.setProperty('--size',to.size+'px');
       $('line').style.setProperty('--coin',to.size+'px');
@@ -1980,7 +1989,7 @@ function tokenAt(k){
 }
 // nach dem Gleiten der Karten liegt alles woanders: dann noch einmal ausweichen
 let seatLater;
-const seatsSoon=()=>{betButtons();clearTimeout(seatLater);seatLater=setTimeout(betButtons,800)};
+const seatsSoon=()=>{betButtons();clearTimeout(seatLater);seatLater=setTimeout(()=>betButtons(true),800)};
 new MutationObserver(()=>fit()).observe($('game'),{attributes:true,attributeFilter:['hidden']});
 function pressable(e,label,click){
   e.tabIndex=0;e.setAttribute('role','button');e.setAttribute('aria-label',label);e.onclick=click;
