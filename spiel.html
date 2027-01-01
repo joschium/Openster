@@ -2027,7 +2027,10 @@ function betButtons(settled){
   for(const [k,b] of have)if(!who.some(x=>x.k==k))leave(b),have.delete(k);
   if(!who.length)return;
   const obstacles=['#others','#line','#who>*','#askRow>*','#controls button','#controls summary','#back','#menuBtn','#fix summary','#rotate','#speaker','#quit']
-    .flatMap(q=>[...document.querySelectorAll(q)]).map(rect).filter(r=>r.width&&r.height);
+    .flatMap(q=>[...document.querySelectorAll(q)]).map(e=>{
+      const r=rect(e),air=e.matches('#back,#menuBtn')?28:0; // um die Knöpfe in den Ecken bleibt deutlich Luft
+      return {left:r.left-air,right:r.right+air,top:r.top-air,bottom:r.bottom+air,width:r.width,height:r.height};
+    }).filter(r=>r.width&&r.height);
   // der Fragekartenstapel wird mit ::before gezeichnet, mittig in #stage, die unteren Karten schauen heraus
   const stage=rect($('stage')),deck=parseFloat(getComputedStyle($('stage'),'::before').width)||0;
   if(deck){
