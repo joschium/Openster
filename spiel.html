@@ -1696,7 +1696,14 @@ let zoomed;
 // damit sich die Schrift unterwegs nicht neu umbricht
 const onSmall=(big,cell)=>{
   const r=rect(cell),x=parseFloat(big.style.left),y=parseFloat(big.style.top),size=parseFloat(big.style.width);
-  return {transform:`translate(${r.left+r.width/2-x-size/2}px,${r.top+r.height/2-y-size/2}px) scale(${cell.offsetWidth/size},${cell.offsetHeight/size})`};
+  const sx=cell.offsetWidth/size,sy=cell.offsetHeight/size,css=getComputedStyle(cell);
+  // Ecken und Schatten werden mitgestaucht: gegengerechnet, damit am Ende beides wie auf der kleinen Karte aussieht
+  const round=parseFloat(css.borderTopLeftRadius)||0,lengths=css.boxShadow.match(/-?[\d.]+px/g);
+  return {transform:`translate(${r.left+r.width/2-x-size/2}px,${r.top+r.height/2-y-size/2}px) scale(${sx},${sy})`,
+    borderColor:css.borderTopColor,
+    borderRadius:`${round/sx}px / ${round/sy}px`,
+    boxShadow:css.boxShadow=='none'||!lengths?'0px 0px 0px 0px transparent':
+      `${css.boxShadow.match(/rgba?\([^)]*\)/)?.[0]||'transparent'} ${lengths.map((v,i)=>parseFloat(v)/(i==1?sy:sx)+'px').join(' ')}`};
 };
 const ZOOM={duration:320,easing:'cubic-bezier(.4,0,.2,1)'};
 // Das Jahr wandert von seinem Platz auf der kleinen Karte an den auf der großen. Interpret und Titel sind klein
@@ -1714,8 +1721,9 @@ function zoomText(big,cell,closing){
   for(const e of big.querySelectorAll('.face>span,.face>i'))
     e.animate(closing?[{opacity:1},{opacity:0,offset:.4},{opacity:0}]:[{opacity:0},{opacity:0,offset:.3},{opacity:1}],{...ZOOM,fill:'forwards'});
   for(const e of cell.querySelectorAll('i,em')){
+    if(!e.offsetWidth)continue; // bei vielen Personen ist der Titel klein ausgeblendet
     const css=getComputedStyle(e),[x,y]=at(e),ghost=big.appendChild(el('u','zoomGhost',e.textContent));
-    Object.assign(ghost.style,{font:css.font,color:css.color,letterSpacing:css.letterSpacing,width:e.offsetWidth+'px',
+    Object.assign(ghost.style,{font:css.font,color:css.color,letterSpacing:css.letterSpacing,width:css.width,
       textAlign:css.textAlign,transform:`translate(-50%,-50%) scale(${1/sx},${1/sy})`,left:`calc(50% + ${x}px)`,top:`calc(50% + ${y}px)`});
     ghost.animate(closing?[{opacity:0},{opacity:0,offset:.5},{opacity:1}]:[{opacity:1},{opacity:0,offset:.35},{opacity:0}],{...ZOOM,fill:'forwards'});
   }
