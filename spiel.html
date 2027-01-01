@@ -643,7 +643,7 @@ html body .board th button[aria-pressed=true]{color:inherit;text-decoration:unde
 /* Groß wird eine eigene Kopie in doppelter Schriftgröße, die nur verkleinert wird: hochskalierte Schrift
    wird am iPad unscharf. Der Platzhalter darunter bleibt so lange unsichtbar */
 #who.arrive>span:first-child{position:relative;z-index:15;pointer-events:none;white-space:nowrap;-webkit-text-fill-color:transparent}
-#who.arrive>span:first-child::after{content:attr(data-text);position:absolute;left:50%;top:50%;translate:-50% -50%;font-size:2em;line-height:1.4;padding:6px 32px;border-radius:99px;-webkit-text-fill-color:currentColor;animation:arrive 1.8s cubic-bezier(.3,.7,.2,1) var(--wait,0s) both}
+#who.arrive>span:first-child::after{content:attr(data-text);position:absolute;left:50%;top:50%;translate:-50% -50%;font-size:2em;line-height:1.4;padding:6px 32px;border-radius:99px;-webkit-text-fill-color:currentColor;animation:arrive 1.3s cubic-bezier(.3,.7,.2,1) var(--wait,0s) both}
 @keyframes arrive{0%{opacity:0;scale:.8}
   16%,62%{opacity:1;scale:1;background:#1f1d1b;color:#f4efe6;box-shadow:0 0 0 2px #d9a54c,0 24px 60px rgba(0,0,0,.3)}
   100%{opacity:1;scale:.5}}
@@ -3181,9 +3181,9 @@ function render(keepMsg){
     if(window.TOUR||G.players[G.turn].tokens>=JOKER)return;
     // erst zu Ende drehen: baut sich das Bild mitten in der Drehung um, sieht sie unruhig aus
     const turn=G.turn;await spinDone;
-    // die Ansage „… ist dran“ erst zu Ende zeigen, sonst setzt sie beim Umbauen neu an; danach ein kurzes Päuschen
+    // die Ansage „… ist dran“ erst zu Ende zeigen, sonst setzt sie beim Umbauen neu an; dann geht es los
     const shown=$('who').getAnimations({subtree:true}).map(a=>a.finished.catch(()=>{}));
-    await Promise.race([Promise.all(shown),wait(4000)]);await wait(shown.length?300:1200);
+    await Promise.race([Promise.all(shown),wait(4000)]);if(!shown.length)await wait(900);
     if(!$('game').hidden&&G==game&&G.turn==turn&&G.phase=='ready'&&!G.song)next();
   });
   line.append(onward);
