@@ -1800,7 +1800,6 @@ async function joker(){
   if(busy||!G||G.phase!='ready'||G.players[G.turn].tokens<JOKER)return;busy=true;
   const game=G;
   for(const x of $('controls').querySelectorAll('button'))x.disabled=true;
-  say('Joker wird gezogen …');
   let s;try{s=await take()}catch(e){}
   busy=false;
   if(G!=game)return;
