@@ -663,17 +663,15 @@ html body .board th button[aria-pressed=true]{color:inherit;text-decoration:unde
 #others.compact .row{grid-template-columns:var(--nw,92px)}
 @media (orientation:landscape) and (min-width:900px),(orientation:portrait) and (min-width:700px){
   #others.compact .row{grid-template-columns:var(--snw,92px) max-content}
-  #others.compact .cells{display:grid;max-width:calc(var(--cw) + 34px);overflow:hidden}
+  #others.compact .cells{display:grid;max-width:calc(var(--cw) * 1.4 + 8px);overflow:hidden}
   #others.compact .cells{--fan:1}
   /* der Rand für die gedrehten Karten wächst und schwindet mit dem Fächer, sonst ruckt es am Ende */
   #others:is(.compact,.gliding) .cells{box-sizing:border-box;margin-left:calc(var(--fan) * -7px);padding:calc(var(--fan) * 5px) 0 calc(var(--fan) * 5px) calc(var(--fan) * 9px)}
   #others:is(.compact,.gliding) .cells span{z-index:calc(20 - var(--i));transform-origin:50% 100%;translate:calc(var(--fan) * var(--i) * (var(--step) - var(--cw) - 3px)) 0;rotate:calc(var(--fan) * (var(--i) - var(--mid)) * var(--deg))}
   /* im Fächer mit Rand, sonst verschwimmt Weiß auf Weiß; nichts wird abgeschnitten */
   #others.compact .cells span.has{border-color:rgba(140,122,92,.55)}
-  /* unter der obersten Karte liegen die anderen nur als saubere Kanten: ohne Schrift, die sonst hervorschaut */
-  #others:is(.compact,.gliding) .cells span>*{opacity:calc(1 - var(--fan) * min(var(--i),1))}
   #others.compact:not(.gliding) .cells{overflow:visible}
-  #others:is(.compact,.gliding) .cells span.has{box-shadow:0 1px 3px rgba(31,29,27,calc(.14 - var(--fan) * .07))}
+  #others:is(.compact,.gliding) .cells span.has{box-shadow:-3px 0 6px -1px rgba(31,29,27,calc(.08 + var(--fan) * .18))}
   #others:is(.compact,.gliding) .cells span:not(.has){opacity:calc(1 - var(--fan))}
 }
 /* beim Klappen wird je Bild nur das Nötigste neu gerechnet und gezeichnet: die Plätze behalten ihre Breite
@@ -1955,11 +1953,14 @@ function seatMargin(){
 // hochkant auch oben und unten niedriger. Quer liegen die Stapel oben und unten neben Karte und Knöpfen
 function fitOthers(){
   // die kleinen Karten behalten ihre Größe; nur wenn die Zeitleisten sonst rechts abgeschnitten wären, werden sie schmaler
-  const box=$('others');box.style.removeProperty('--cap');
+  const box=$('others');
+  // mitten im Klappen ist der Kasten noch schmal: dann misst glideBox am Ende nach
+  if(box.gliding)return;
+  box.style.removeProperty('--cap');
   // quer stehen Fragekartenstapel und Kasten nebeneinander: der Kasten bekommt, was der Stapel übrig lässt
   const beside=mq('(orientation:landscape) and (min-width:900px)')?$('stage').offsetWidth+(parseFloat(getComputedStyle($('top')).columnGap)||0):0;
   const over=Math.max(box.offsetWidth+beside-$('game').clientWidth,...[box,...box.querySelectorAll('.row')].map(x=>x.scrollWidth-x.clientWidth)),cell=box.querySelector('.cells span');
-  if(over>0&&cell)box.style.setProperty('--cap',cell.getBoundingClientRect()[sideways()?'height':'width']-(over+1)/(+box.style.getPropertyValue('--cols')||1)+'px');
+  if(over>0&&cell)box.style.setProperty('--cap',Math.max(44,cell.getBoundingClientRect()[sideways()?'height':'width']-(over+1)/(+box.style.getPropertyValue('--cols')||1))+'px'); // schmaler als 44 passt die Jahreszahl nicht
 }
 function seatRoom(){
   const game=$('game');
@@ -2911,9 +2912,9 @@ function fold(){
   // wie weit die Karten im Fächer auseinanderliegen, damit alle nebeneinander in die schmale Spalte passen
   for(const c of box.querySelectorAll('.cells')){
     const n=c.querySelectorAll('.has').length,w=c.firstElementChild?.offsetWidth||0,gaps=Math.max(1,n-1);
-    c.style.setProperty('--step',Math.min(4,24/gaps)+'px');
+    c.style.setProperty('--step',Math.min(.74*w,(.4*w-7)/gaps)+'px');
     c.style.setProperty('--mid',(n-1)/2);
-    c.style.setProperty('--deg','0deg');
+    c.style.setProperty('--deg',Math.min(6,12/gaps)+'deg');
   }
   // der freie Platz bleibt reserviert, damit darunter nichts springt
   if(!open){
@@ -3010,6 +3011,7 @@ function glideBox(){
       if(run!=glideRun)return;
       box.classList.remove('gliding');box.gliding=false;
       for(const a of all)a.cancel();
+      if(!box.classList.contains('compact'))fitOthers();
       placeAsk();
     }).catch(()=>{});
   });
