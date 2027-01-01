@@ -75,12 +75,13 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
   /* oben liegt schon die nächste verdeckte Karte, mit demselben Fragezeichen */
   background:var(--q) center/88% 88% no-repeat #26231f;
   box-shadow:2px 2px 0 #d8cfbd,4px 4px 0 #34302a,6px 6px 0 #d8cfbd,8px 8px 0 #34302a,10px 10px 0 #d8cfbd,12px 12px 0 #2b2823,12px 16px 20px rgba(31,29,27,.22);pointer-events:none}
-#stage[data-stack="1"]::before{box-shadow:2px 2px 0 #d8cfbd,2px 6px 20px rgba(31,29,27,.22)}
-#stage[data-stack="2"]::before{box-shadow:2px 2px 0 #d8cfbd,4px 4px 0 #34302a,4px 8px 20px rgba(31,29,27,.22)}
-#stage[data-stack="3"]::before{box-shadow:2px 2px 0 #d8cfbd,4px 4px 0 #34302a,6px 6px 0 #d8cfbd,6px 10px 20px rgba(31,29,27,.22)}
-#stage[data-stack="4"]::before{box-shadow:2px 2px 0 #d8cfbd,4px 4px 0 #34302a,6px 6px 0 #d8cfbd,8px 8px 0 #34302a,8px 12px 20px rgba(31,29,27,.22)}
-#stage[data-stack="5"]::before{box-shadow:2px 2px 0 #d8cfbd,4px 4px 0 #34302a,6px 6px 0 #d8cfbd,8px 8px 0 #34302a,10px 10px 0 #d8cfbd,10px 14px 20px rgba(31,29,27,.22)}
-#stage[data-stack="0"]::before{display:none}
+/* data-n: wie viele Songs nach der Karte obenauf noch kommen (ab 4 zählt nicht mehr) */
+#stage[data-n="0"]::before{display:none}
+#stage:has(>.card:not(.drag))[data-n="1"]::before{box-shadow:2px 2px 0 #d8cfbd,4px 4px 0 #34302a,4px 8px 20px rgba(31,29,27,.22)}
+#stage:has(>.card:not(.drag))[data-n="2"]::before{box-shadow:2px 2px 0 #d8cfbd,4px 4px 0 #34302a,6px 6px 0 #d8cfbd,8px 8px 0 #34302a,8px 12px 20px rgba(31,29,27,.22)}
+#stage:not(:has(>.card:not(.drag)))[data-n="1"]::before{box-shadow:0px 4px 20px rgba(31,29,27,.22)}
+#stage:not(:has(>.card:not(.drag)))[data-n="2"]::before{box-shadow:2px 2px 0 #d8cfbd,4px 4px 0 #34302a,4px 8px 20px rgba(31,29,27,.22)}
+#stage:not(:has(>.card:not(.drag)))[data-n="3"]::before{box-shadow:2px 2px 0 #d8cfbd,4px 4px 0 #34302a,6px 6px 0 #d8cfbd,8px 8px 0 #34302a,8px 12px 20px rgba(31,29,27,.22)}
 #who{font-size:22px;margin:0}
 #line{display:flex;flex-wrap:nowrap;gap:3px;justify-content:center;align-items:stretch;height:clamp(150px,20vh,230px);margin:16px 0 4px}
 .card{box-sizing:border-box;container-type:inline-size;border-radius:14px;background:#fff;box-shadow:0 4px 14px rgba(31,29,27,.14);overflow:hidden}
@@ -1451,7 +1452,7 @@ async function vet(){
       if(!s)break;
       const r=await checkYear(s);
       if(r.sure)sureCards.set(s.uri,r);else doubtful.add(s.uri);
-      if(G==game)$('stage').dataset.stack=stackLevel();
+      if(G==game)$('stage').dataset.n=stackLevel();
     }
   }catch(e){} // beim nächsten Zeichnen noch einmal
   vetting=false;
@@ -1459,8 +1460,9 @@ async function vet(){
 async function draw(game){
   let unsure;
   for(let n=0;n<8;n++){
-    const used=new Set(game.used),s=pickOne(game.deck.filter(x=>!used.has(key(x))));
-    if(!s)break;
+    const s=pickOne(stillOpen(game));
+    // ist nur noch Unsicheres übrig, ist mit „Nur bestätigte Jahre“ Schluss; bloß die Startkarten braucht jede Person
+    if(!s){if(game.strict&&game.players.every(p=>p.cards.length))return;break}
     game.used.push(key(s));
     const own=stored('okyears','{}')[s.uri.split(':')[2]];
     const card={...s,...s.checked?{year:own||s.spotify,sure:true}:!own&&sureCards.get(s.uri)||await checkYear(s)};
@@ -1473,7 +1475,7 @@ async function draw(game){
 const prepare=()=>ahead||=(()=>{
   // has: ob dabei wirklich noch eine Karte herauskommt; ist der Stapel leer, zählt sie unten nicht mit
   const game=G,n=game.used.length,p=draw(game);p.has=game.used.length>n;
-  p.then(c=>{p.has=!!c;if(G==game)$('stage').dataset.stack=stackLevel()},()=>{});
+  p.then(c=>{p.has=!!c;if(G!=game)return;$('stage').dataset.n=stackLevel();if(!c&&G.phase=='shown')render(true)},()=>{});
   return p;
 })();
 async function take(){
@@ -1483,8 +1485,7 @@ async function take(){
 
 // Ist der Stapel leer, endet das Spiel: es gewinnt, wer die meisten Karten hat (bei Gleichstand mehrere)
 async function songsLeft(game){
-  const used=new Set(game.used);
-  if(game.deck.some(x=>!used.has(key(x))))return true;
+  if(stillOpen(game).length)return true;
   // vielleicht ist der letzte Song schon vorgezogen; klappt das Prüfen gerade nicht, läuft das Spiel weiter
   return !!await prepare().catch(()=>true);
 }
@@ -1496,12 +1497,12 @@ function decide(){
   const done=full(),most=Math.max(...done.map(k=>G.players[k].tokens)),lead=done.filter(k=>G.players[k].tokens==most);
   Object.assign(G,{phase:'won',winner:lead[0],out:lead.length>1?lead:null,seen:false});
 }
-// Stapel unter der Fragekarte: drei Karten, erst bei den letzten Songs verschwinden sie einzeln. Je Karte zwei
-// Schattenschichten (Kante und Rücken); gezählt wird, was nach der Karte obenauf noch kommt
+// Stapel unter der Fragekarte: drei Karten, erst bei den letzten Songs verschwinden sie einzeln. Gezählt wird, was
+// nach der aktuellen Karte noch kommt; abgehoben wird im Stil, sobald die Fragekarte nicht mehr daliegt
 function stackLevel(){
-  if(window.TOUR)return 6;
+  if(window.TOUR)return 4;
   const left=stillOpen(G).length+(ahead?.has?1:0)-(G.song?0:1);
-  return 2*Math.max(0,Math.min(3,left));
+  return Math.max(0,Math.min(4,left));
 }
 function outOfSongs(){
   if(G.finish&&full().length)return decide();
@@ -3019,7 +3020,7 @@ function render(keepMsg){
   shownPhase=G.phase;
   const items=p.cards.map(s=>hearable(card(s),s));
   if(G.phase=='ready'&&!stays)$('stage').append(card(null));
-  $('stage').dataset.stack=stackLevel();vet();
+  $('stage').dataset.n=stackLevel();vet();
   if(G.phase=='guess'){
     if(G.slot==null){const c=stays?top:card(null);draggable(c);if(!stays)$('stage').append(c)}
     for(let i=0;i<=p.cards.length;i++){
@@ -3121,8 +3122,8 @@ function render(keepMsg){
   }
   if(G.phase=='shown'){
   const line=el('div');line.id='after';$('controls').append(line);
-  const ending=G.finish&&full().length&&lastTurn();
-  const onward=button(ending?'Ergebnis ansehen':`${G.players[(G.turn+1)%G.players.length].name} ist dran`,'main',async()=>{
+  const ending=G.finish&&full().length&&lastTurn(),gone=!ahead?.has&&!stillOpen(G).length&&!window.TOUR;
+  const onward=button(ending||gone?'Ergebnis ansehen':`${G.players[(G.turn+1)%G.players.length].name} ist dran`,'main',async()=>{
     const game=G;onward.disabled=true;
     if(ending&&full().length){decide();save();return render()}
     const more=await songsLeft(game);
