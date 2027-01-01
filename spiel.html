@@ -2342,13 +2342,13 @@ function discs(){
     c.querySelector('.disc').style.animationPlayState=(playing&&!other?'running':'paused')+',running';
   }
 }
-// kurz zeigen, an welchem Ende „früher“ und „später“ ist: in der ersten Runde jeder Person,
-// und immer wenn die liegenden Karten das noch nicht verraten, weil alle aus demselben Jahr sind
+// kurz zeigen, an welchem Ende „früher“ und „später“ ist, solange die liegenden Karten das noch nicht
+// verraten, weil alle aus demselben Jahr sind (auch bei nur einer Karte)
 let hintSong,hintTimer;
 function direction(){
   if(G.phase!='guess'){clearTimeout(hintTimer);hintSong=null;return document.querySelectorAll('.dir').forEach(x=>x.remove())}
   const p=G.players[G.turn];
-  if(hintSong==G.song||p.played&&new Set(p.cards.map(c=>+c.year)).size>1)return;
+  if(hintSong==G.song||new Set(p.cards.map(c=>+c.year)).size>1)return;
   hintSong=G.song;clearTimeout(hintTimer);
   // erst wenn die Karten an ihrem Platz sind
   hintTimer=setTimeout(()=>{
@@ -3249,7 +3249,6 @@ function render(keepMsg){
     // nichts mehr zu ziehen: Ergebnis zeigen, der letzte Song darf weiterlaufen
     if(!more){outOfSongs();save();return render()}
     pause();
-    G.players[G.turn].played=true;
     // zu schnell weitergetippt: der Token für Titel und Interpret lässt sich im Menü noch nachtragen
     G.last=G.bonus==null?{artist:G.song.artist,title:G.song.title,exact:G.exact||[]}:null;
     G.turn=(G.turn+1)%G.players.length;G.phase='ready';G.peek=false;G.song=null;G.slot=null;G.bets=[];G.picking=null;G.thief=null;G.winner=null;G.bonus=null;G.exact=null;save();render();
