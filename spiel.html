@@ -1437,6 +1437,25 @@ const save=()=>{if(window.TOUR)return;localStorage.game=JSON.stringify(G);window
 const key=s=>nk(s.first)+'|'+nk(s.title);
 
 // geprüften Song ziehen; unsichere werden auf Wunsch übersprungen
+// Gegen Ende werden die übrigen Songs vorab geprüft, damit der Stapel nur zählt, was auch drankommt
+const sureCards=new Map(),doubtful=new Set();
+const stillOpen=game=>{const used=new Set(game.used);return game.deck.filter(x=>!used.has(key(x))&&!(game.strict&&doubtful.has(x.uri)))};
+let vetting=false;
+async function vet(){
+  const game=G;
+  if(vetting||!game?.strict||window.TOUR)return;
+  vetting=true;
+  try{
+    while(G==game&&game.phase!='won'){
+      const rest=stillOpen(game),s=rest.length<=10&&rest.find(x=>!x.checked&&!sureCards.has(x.uri));
+      if(!s)break;
+      const r=await checkYear(s);
+      if(r.sure)sureCards.set(s.uri,r);else doubtful.add(s.uri);
+      if(G==game)$('stage').dataset.stack=stackLevel();
+    }
+  }catch(e){} // beim nächsten Zeichnen noch einmal
+  vetting=false;
+}
 async function draw(game){
   let unsure;
   for(let n=0;n<8;n++){
@@ -1444,7 +1463,7 @@ async function draw(game){
     if(!s)break;
     game.used.push(key(s));
     const own=stored('okyears','{}')[s.uri.split(':')[2]];
-    const card={...s,...s.checked?{year:own||s.spotify,sure:true}:await checkYear(s)};
+    const card={...s,...s.checked?{year:own||s.spotify,sure:true}:!own&&sureCards.get(s.uri)||await checkYear(s)};
     if(card.sure||!game.strict)return card;
     unsure=card;
   }
@@ -1481,7 +1500,7 @@ function decide(){
 // Schattenschichten (Kante und Rücken); gezählt wird, was nach der Karte obenauf noch kommt
 function stackLevel(){
   if(window.TOUR)return 6;
-  const used=new Set(G.used),left=G.deck.filter(x=>!used.has(key(x))).length+(ahead?.has?1:0)-(G.song?0:1);
+  const left=stillOpen(G).length+(ahead?.has?1:0)-(G.song?0:1);
   return 2*Math.max(0,Math.min(3,left));
 }
 function outOfSongs(){
@@ -3000,7 +3019,7 @@ function render(keepMsg){
   shownPhase=G.phase;
   const items=p.cards.map(s=>hearable(card(s),s));
   if(G.phase=='ready'&&!stays)$('stage').append(card(null));
-  $('stage').dataset.stack=stackLevel();
+  $('stage').dataset.stack=stackLevel();vet();
   if(G.phase=='guess'){
     if(G.slot==null){const c=stays?top:card(null);draggable(c);if(!stays)$('stage').append(c)}
     for(let i=0;i<=p.cards.length;i++){
