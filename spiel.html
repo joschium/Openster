@@ -1948,7 +1948,9 @@ function seatMargin(){
 function fitOthers(){
   // die kleinen Karten behalten ihre Größe; nur wenn die Zeitleisten sonst rechts abgeschnitten wären, werden sie schmaler
   const box=$('others');box.style.removeProperty('--cap');
-  const over=Math.max(box.offsetWidth-$('game').clientWidth,...[box,...box.querySelectorAll('.row')].map(x=>x.scrollWidth-x.clientWidth)),cell=box.querySelector('.cells span');
+  // quer stehen Fragekartenstapel und Kasten nebeneinander: der Kasten bekommt, was der Stapel übrig lässt
+  const beside=mq('(orientation:landscape) and (min-width:900px)')?$('stage').offsetWidth+(parseFloat(getComputedStyle($('top')).columnGap)||0):0;
+  const over=Math.max(box.offsetWidth+beside-$('game').clientWidth,...[box,...box.querySelectorAll('.row')].map(x=>x.scrollWidth-x.clientWidth)),cell=box.querySelector('.cells span');
   if(over>0&&cell)box.style.setProperty('--cap',cell.getBoundingClientRect()[sideways()?'height':'width']-(over+1)/(+box.style.getPropertyValue('--cols')||1)+'px');
 }
 function seatRoom(){
@@ -1961,6 +1963,7 @@ function seatRoom(){
   const wide=game.offsetWidth-left-right;
   if(game.offsetWidth>wide){game.style.width=game.style.maxWidth=wide+'px';game.style.marginLeft=left+'px';game.style.marginRight=right+'px'}
   if(!$('others').classList.contains('compact')&&!$('others').gliding)fitOthers();
+  centerStage(); // der Abstand des Stapels richtet sich nach der neuen Breite
   if(!upright()||!(sides.has('t')||sides.has('b')))return;
   const height=game.offsetHeight,from=rect(game),top=Math.max(0,need('t')-from.top-(parseFloat(getComputedStyle($('others')).marginTop)||0)),bottom=Math.max(0,need('b')-(vh()-from.bottom));
   game.style.setProperty('height',height-top-bottom+'px','important');
