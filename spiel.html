@@ -115,6 +115,7 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 /* kleine Karte aus dem Gegnerkasten, angetippt und groß */
 .zoomCard{position:fixed;z-index:25;box-shadow:0 12px 34px rgba(31,29,27,.35);pointer-events:none}
 .zoomCard .face{padding:10px}
+#others .cells{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 /* ohne Handys: für jede Person ein runder Einspruch-Knopf an ihrer Tischseite */
 #seatBets button{position:fixed;z-index:24;box-sizing:border-box;width:var(--size);height:var(--size);margin:0;padding:0;border:0;border-radius:50%;background:#d9a54c;color:#1f1d1b;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;animation:seatIn .45s cubic-bezier(.3,.6,.25,1) backwards;}
 /* Münzen werden beim Anfassen nicht durchsichtig wie andere Knöpfe */
@@ -1706,12 +1707,23 @@ function unzoom(slow){
   if(slow!==true||!cell?.isConnected)return done();
   big.animate([{transform:getComputedStyle(big).transform},onSmall(big,cell)],{...ZOOM,fill:'forwards'}).finished.then(done);
 }
-addEventListener('pointerdown',e=>{if(!zoomed?.contains(e.target))unzoom(true)},true);
-$('others').addEventListener('click',e=>{
-  const cell=e.target.closest('.cells span.has');
+// Antippen zählt weiter für die ganze Zeile (Einspruch, Titel und Interpret); groß wird die Karte bei längerem Drücken.
+// Der Tipp, der sie wieder schließt, löst nichts anderes aus
+let swallow=false,holding=null;
+const letGo=()=>{clearTimeout(holding?.timer);holding=null};
+addEventListener('pointerdown',e=>{
+  letGo();swallow=!!zoomed;
+  if(zoomed)return unzoom(true);
+  const cell=e.target.closest?.('#others .cells span.has');
   if(!cell||$('others').matches('.compact,.gliding'))return;
-  e.stopPropagation();
-  if(cell==zoomed)return unzoom(true);
+  const {clientX:x,clientY:y}=e;
+  holding={x,y,timer:setTimeout(()=>{holding=null;swallow=true;zoom(cell)},420)};
+},true);
+addEventListener('pointermove',e=>{if(holding&&Math.hypot(e.clientX-holding.x,e.clientY-holding.y)>10)letGo()},true);
+for(const type of ['pointerup','pointercancel'])addEventListener(type,letGo,true);
+addEventListener('click',e=>{if(swallow){swallow=false;e.stopPropagation();e.preventDefault()}},true);
+$('others').addEventListener('contextmenu',e=>e.preventDefault());
+function zoom(cell){
   unzoom();
   const [year,artist,title]=[...cell.children].map(x=>x.textContent);
   // die Karte selbst wächst zu einer großen quadratischen Karte und legt sich wieder zurück
@@ -1723,7 +1735,7 @@ $('others').addEventListener('click',e=>{
   zoomed=cell;
   big.animate([onSmall(big,cell),{transform:'none'}],ZOOM);
   cell.style.visibility='hidden';
-},true);
+}
 // Wer ohne Handy spielt, hat an seiner Tischseite einen kleinen Münzstapel. Die oberste Münze zieht man in eine Lücke
 // (oder tippt den Stapel an und dann die Lücke). Die Stapel liegen fest und halten sich von Karten und Knöpfen fern
 const byButton=()=>window.TOUR||localStorage.handys!='1';
