@@ -484,9 +484,12 @@ html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transfo
 #win .acts{margin-top:28px}
 #win .acts .main{max-width:320px;margin-top:0}
 #win .acts .link{display:block;margin:10px auto 0}
-#board{position:fixed;inset:0;z-index:30;overflow:auto;display:flex;background:#f4efe6;animation:fade .25s ease-out}
+#board{position:fixed;inset:0;z-index:30;overflow:auto;display:flex;padding:16px;box-sizing:border-box;background:rgba(31,29,27,.45);animation:fade .25s ease-out}
 #board[hidden],#boardBtn[hidden]{display:none}
-#board .inner{margin:auto;width:100%;max-width:460px;box-sizing:border-box;padding:24px 20px;text-align:center}
+#board .inner{margin:auto;width:100%;max-width:440px;box-sizing:border-box;padding:22px 16px 18px;border-radius:26px;background:#fbf8f2;box-shadow:0 24px 70px rgba(31,29,27,.35);text-align:center}
+#board h2{margin:0;font-size:22px}
+#board .board{margin-top:14px}
+@media(min-width:700px) and (min-height:700px){#board .inner{max-width:520px;padding:28px 24px 22px}#board h2{font-size:26px}#board .board{max-width:none;zoom:1.12}}
 #boardClose{max-width:320px}
 .board{max-width:420px;margin:18px auto 0;text-align:center}
 .board .tabs{display:inline-flex;gap:4px;padding:4px;border-radius:99px;background:rgba(140,122,92,.16)}
@@ -2540,6 +2543,8 @@ function board(manage,tab='round'){
 function boardLink(){$('boardBtn').hidden=!games().length}
 $('boardBtn').onclick=()=>{$('boardBody').replaceChildren(board(true));$('board').hidden=false};
 $('boardClose').onclick=()=>$('board').hidden=true;
+// Tippen neben die Karte schließt sie auch
+$('board').onclick=e=>{if(e.target==$('board'))$('board').hidden=true};
 
 // erst die letzte Karte sehen lassen, dann die Siegerehrung
 let winTimer;
