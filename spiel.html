@@ -2119,14 +2119,22 @@ function stackLook(b,left){
   b.style.boxShadow=coins?[...under,`0 ${up+3}px 8px rgba(31,29,27,.35)`].join():'';
 }
 let thrown;
+const freeSlots=()=>[...$('line').querySelectorAll('.slot:not(.bet)')];
+// die nächstgelegene Lücke zählt, auch wenn der Finger noch ein Stück davor ist
+function nearSlot(event){
+  const u=point(event);
+  const away=x=>{const r=rect(x);return Math.hypot(Math.max(r.left-u.clientX,0,u.clientX-r.right),Math.max(r.top-u.clientY,0,u.clientY-r.bottom))};
+  return freeSlots().map(x=>[away(x),x]).filter(([d])=>d<REACH).sort((a,b)=>a[0]-b[0])[0]?.[1];
+}
+// beim Antippen genauso: ist ein Token gewählt, reicht ein Tipp knapp neben die Lücke.
+// Knöpfe und die gelegte Fragekarte behalten ihre eigene Wirkung
+document.addEventListener('click',e=>{
+  if(!G||G.picking==null||!e.detail||e.target.closest('button,summary,a,input,.slot,.card.hidden,#others'))return;
+  const spot=nearSlot(e);if(!spot)return;
+  e.stopPropagation();e.preventDefault();spot.click();
+},true);
 function seatDrag(b,k){
-  const free=()=>[...$('line').querySelectorAll('.slot:not(.bet)')];
-  const under=event=>{
-    const u=point(event);
-    // die nächstgelegene Lücke zählt, auch wenn der Finger noch ein Stück davor ist
-    const away=x=>{const r=rect(x);return Math.hypot(Math.max(r.left-u.clientX,0,u.clientX-r.right),Math.max(r.top-u.clientY,0,u.clientY-r.bottom))};
-    return free().map(x=>[away(x),x]).filter(([d])=>d<REACH).sort((a,b)=>a[0]-b[0])[0]?.[1];
-  };
+  const free=freeSlots,under=nearSlot;
   const aim=spot=>free().forEach(x=>x.classList.toggle('aim',x==spot));
   const may=()=>!G.bets.some(x=>x.p==k)&&(G.picking==null||G.picking==k)&&G.players[k].tokens>=1;
   let coin;
