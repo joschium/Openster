@@ -1694,12 +1694,13 @@ const fits=(cards,i,y)=>(i==0||cards[i-1].year<=y)&&(i==cards.length||y<=cards[i
 let zoomed;
 // die große Karte so verschoben und gestaucht, dass sie genau auf der kleinen liegt. Nur per transform,
 // damit sich die Schrift unterwegs nicht neu umbricht
-const onSmall=(big,cell)=>{
-  const r=rect(cell),x=parseFloat(big.style.left),y=parseFloat(big.style.top),size=parseFloat(big.style.width);
-  const sx=cell.offsetWidth/size,sy=cell.offsetHeight/size,css=getComputedStyle(cell);
+const onSmall=(big,cell,base)=>{
+  // base: wo die große Karte ohne Verformung liegt
+  const {x,y,w,h}=base||{x:parseFloat(big.style.left),y:parseFloat(big.style.top),w:parseFloat(big.style.width),h:parseFloat(big.style.height)};
+  const r=rect(cell),sx=cell.offsetWidth/w,sy=cell.offsetHeight/h,css=getComputedStyle(cell);
   // Ecken und Schatten werden mitgestaucht: gegengerechnet, damit am Ende beides wie auf der kleinen Karte aussieht
   const round=parseFloat(css.borderTopLeftRadius)||0,lengths=css.boxShadow.match(/-?[\d.]+px/g);
-  return {transform:`translate(${r.left+r.width/2-x-size/2}px,${r.top+r.height/2-y-size/2}px) scale(${sx},${sy})`,
+  return {transform:`translate(${r.left+r.width/2-x-w/2}px,${r.top+r.height/2-y-h/2}px) scale(${sx},${sy})`,
     borderColor:css.borderTopColor,
     borderRadius:`${round/sx}px / ${round/sy}px`,
     boxShadow:css.boxShadow=='none'||!lengths?'0px 0px 0px 0px transparent':
@@ -1709,23 +1710,23 @@ const ZOOM={duration:320,easing:'cubic-bezier(.4,0,.2,1)'};
 // Das Jahr wandert von seinem Platz auf der kleinen Karte an den auf der großen. Interpret und Titel sind klein
 // oft mit … gekürzt und stehen woanders: sie werden deshalb nicht verzogen, sondern überblendet. Die kleine
 // Fassung wächst blass werdend mit der Karte, die volle erscheint an ihrem Platz
-function zoomText(big,cell,closing){
+function zoomText(big,cell,closing,timing=ZOOM){
   const sx=cell.offsetWidth/big.offsetWidth,sy=cell.offsetHeight/big.offsetHeight,from=rect(cell);
   const at=z=>{const r=rect(z);return [(r.left+r.width/2-from.left-from.width/2)/sx,(r.top+r.height/2-from.top-from.height/2)/sy]};
   const a=big.querySelector('.face>b'),z=cell.querySelector('b');
   if(a&&z){
     const [x,y]=at(z),grow=parseFloat(getComputedStyle(z).fontSize)/parseFloat(getComputedStyle(a).fontSize);
     const small={transform:`translate(${x-(a.offsetLeft+a.offsetWidth/2-big.offsetWidth/2)}px,${y-(a.offsetTop+a.offsetHeight/2-big.offsetHeight/2)}px) scale(${grow/sx},${grow/sy})`};
-    a.animate(closing?[{transform:getComputedStyle(a).transform},small]:[small,{transform:'none'}],{...ZOOM,fill:'forwards'});
+    a.animate(closing?[{transform:getComputedStyle(a).transform},small]:[small,{transform:'none'}],{...timing,fill:'forwards'});
   }
   for(const e of big.querySelectorAll('.face>span,.face>i'))
-    e.animate(closing?[{opacity:1},{opacity:0,offset:.4},{opacity:0}]:[{opacity:0},{opacity:0,offset:.3},{opacity:1}],{...ZOOM,fill:'forwards'});
+    e.animate(closing?[{opacity:1},{opacity:0,offset:.4},{opacity:0}]:[{opacity:0},{opacity:0,offset:.3},{opacity:1}],{...timing,fill:'forwards'});
   for(const e of cell.querySelectorAll('i,em')){
     if(!e.offsetWidth)continue; // bei vielen Personen ist der Titel klein ausgeblendet
     const css=getComputedStyle(e),[x,y]=at(e),ghost=big.appendChild(el('u','zoomGhost',e.textContent));
     Object.assign(ghost.style,{font:css.font,color:css.color,letterSpacing:css.letterSpacing,width:css.width,
       textAlign:css.textAlign,transform:`translate(-50%,-50%) scale(${1/sx},${1/sy})`,left:`calc(50% + ${x}px)`,top:`calc(50% + ${y}px)`});
-    ghost.animate(closing?[{opacity:0},{opacity:0,offset:.5},{opacity:1}]:[{opacity:1},{opacity:0,offset:.35},{opacity:0}],{...ZOOM,fill:'forwards'});
+    ghost.animate(closing?[{opacity:0},{opacity:0,offset:.5},{opacity:1}]:[{opacity:1},{opacity:0,offset:.35},{opacity:0}],{...timing,fill:'forwards'});
   }
 }
 function unzoom(slow){
@@ -2184,20 +2185,37 @@ function steal(){
   if(matchMedia('(prefers-reduced-motion:reduce)').matches){G.moved=true;save();return render(true)}
   const arrive=()=>{
     if(flying==song)flying=null;
-    for(const m of $('others').querySelectorAll('.cells span'))if(m.style.visibility){
-      m.style.visibility='';m.animate([{transform:'scale(1.25)'},{transform:'none'}],{duration:260,easing:'ease-out'});
-    }
+    for(const m of $('others').querySelectorAll('.cells span'))m.style.visibility='';
   };
   setTimeout(async()=>{
     const c=$('line').querySelector('.card.bad'),to=[...$('others').querySelectorAll('.cells span')].find(m=>m.style.visibility);
     if(G!=game||G.song!=song||G.thief==null||!c||!to)return arrive();
-    const a=rect(c),b=rect(to);
+    const a=rect(c),timing={duration:950,easing:'cubic-bezier(.5,0,.25,1)',fill:'forwards'};
     c.style.position='relative';c.style.zIndex=30;
-    await c.animate([
-      {transformOrigin:'0 0',transform:'none'},
-      {transformOrigin:'0 0',transform:'translateY(-14px) scale(1.04)',offset:.18},
-      {transformOrigin:'0 0',transform:`translate(${b.left-a.left}px,${b.top-a.top}px) scale(${b.width/a.width},${b.height/a.height})`}
-    ],{duration:950,easing:'cubic-bezier(.5,0,.25,1)',fill:'forwards'}).finished;
+    const lift={transform:'translateY(-14px) scale(1.04)',offset:.18};
+    let flight;
+    if(to.offsetWidth){
+      // die Karte wird unterwegs zur kleinen: Jahr an seinen Platz, Interpret und Titel überblendet, der rote
+      // Rand läuft aus, Ecken und Schatten passen am Ende. So ist der Tausch bei der Ankunft nicht zu sehen
+      const end=onSmall(c,to,{x:a.left,y:a.top,w:a.width,h:a.height}),turn=getComputedStyle(to).rotate;
+      const red=getComputedStyle(c).boxShadow.match(/rgba?\([^)]*\)/)?.[0]||'transparent';
+      const framed=`${red} 0px 0px 0px 5px inset, transparent 0px 0px 0px 0px`;
+      c.animate([{boxShadow:framed},{boxShadow:framed,offset:.5},{boxShadow:`transparent 0px 0px 0px 0px inset, ${end.boxShadow}`}],timing);
+      delete end.boxShadow;
+      if(turn&&turn!='none'){
+        // im Fächer liegt sie schräg (die Drehung gehört in transform, sonst dreht sie den Flugweg mit) und
+        // unter den anderen: dorthin rutscht sie, statt am Ende obenauf zu liegen und dann zu verschwinden
+        end.transform=end.transform.replace(' scale(',` rotate(${turn}) scale(`);
+        if(+to.style.getPropertyValue('--i'))c.animate([{opacity:1},{opacity:1,offset:.9},{opacity:0}],timing);
+      }
+      zoomText(c,to,true,timing);
+      flight=c.animate([{transform:'none'},lift,end],timing);
+    }else{ // ist der Kasten zugeklappt, verschwindet sie in der Zeile der Person
+      const b=rect(to.closest('.row'));
+      flight=c.animate([{transform:'none',opacity:1},{...lift,opacity:1},
+        {transform:`translate(${b.left+b.width/2-a.left-a.width/2}px,${b.top+b.height/2-a.top-a.height/2}px) scale(.2)`,opacity:0}],timing);
+    }
+    await flight.finished;
     arrive();
     if(G!=game||G.song!=song||!c.isConnected)return;
     G.moved=true;save();
