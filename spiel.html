@@ -1830,7 +1830,9 @@ function deal(card,cell,done){
     // Rückseite und Vorderseite fliegen denselben Weg; in der Mitte der Drehung übernimmt die eine von der anderen
     const faces=[deck,card].map((source,front)=>{
       const u=source.cloneNode(true),steps=[];u.classList.remove('drag','hear','live','flip');u.classList.add('dealt');u.removeAttribute('data-key');
-      u.style.cssText=`left:${b.left-base.left}px;top:${b.top-base.top}px;width:${b.width}px;height:${b.height}px`;
+      // außerhalb der Zeitleiste gelten deren Regeln nicht (flache Streifen, Schriftgrößen): so wie dort ausgemessen mitnehmen
+      if(front)looks(source,u);
+      u.style.cssText+=`;position:absolute;inset:auto;margin:0;visibility:visible;animation:none;transition:none;left:${b.left-base.left}px;top:${b.top-base.top}px;width:${b.width}px;height:${b.height}px`;
       $('game').append(u);
       for(let n=0;n<=48;n++){
         const e=smooth(n/48),arc=Math.sin(Math.PI*e),grow=1+.12*arc;
@@ -1845,6 +1847,10 @@ function deal(card,cell,done){
       cell?.animate([{transform:'scale(1.25)'},{transform:'none'}],{duration:260,easing:'ease-out'});
     });
   },1100);
+}
+function looks(from,to){
+  const a=[from,...from.querySelectorAll('*')],b=[to,...to.querySelectorAll('*')];
+  a.forEach((e,i)=>{const css=getComputedStyle(e);for(const p of css)b[i].style.setProperty(p,css.getPropertyValue(p));b[i].style.visibility='visible'});
 }
 const fits=(cards,i,y)=>(i==0||cards[i-1].year<=y)&&(i==cards.length||y<=cards[i].year);
 
