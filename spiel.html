@@ -63,7 +63,7 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 @media(orientation:landscape) and (min-width:900px){
   #top{gap:32px}
   #top #stage{flex:none;width:calc(var(--big) + 16px);--big:min(230px,23vh)}
-  #others{flex:none;width:max-content;margin-left:auto;gap:2px;padding:5px;overflow:hidden;--cw:min(76px,calc((min(100vw,1100px) - 340px - clamp(0px,1340px - 100vw,80px) - var(--nw,92px)) / 10))}
+  #others{flex:none;width:max-content;margin-left:auto;gap:2px;padding:5px;overflow:hidden;--cw:min(76px,calc((min(100vw,1100px) - var(--narrow,0px) - 340px - clamp(0px,1340px - 100vw,80px) - var(--nw,92px)) / 10))}
   [data-size=many] .cells{--mini:27px}
 }
 @media(max-width:699px){#top{flex-direction:column-reverse}#others{align-self:stretch;width:auto}}
@@ -167,7 +167,7 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
   #top,#me{display:contents}
   .playing #msg:empty{display:none}
   #line{grid-area:line;flex-direction:column-reverse;justify-content:center;height:auto;min-height:0;margin:0;padding:8px 0 0}
-  #others{grid-area:others;justify-self:center;width:max-content;max-width:100%;overflow:hidden;gap:2px;padding:5px;--cw:min(72px,calc((100vw - 98px - var(--nw,92px)) / 10))}
+  #others{grid-area:others;justify-self:center;width:max-content;max-width:100%;overflow:hidden;gap:2px;padding:5px;--cw:min(72px,calc((100vw - var(--narrow,0px) - 98px - var(--nw,92px)) / 10))}
   [data-size=many] .cells{--mini:31px}
   [data-size=many] .row{padding:0 4px}
   /* die Fläche bleibt auch leer gleich hoch, damit nichts springt */
@@ -362,8 +362,8 @@ label:has(#strict,#autoturn,#finish){display:flex;align-items:center;justify-con
 #game:not([data-size=few]) #others.guessed .typed span{min-width:0;gap:3px;padding:1px 6px;font-size:11px}
 #game:not([data-size=few]) #others.guessed .typed span:nth-child(3){flex:none}
 /* die Mini-Karten geben dafür etwas Breite ab */
-@media(orientation:landscape){#game:not([data-size=few]) #others.guessed{--cw:min(76px,calc((min(100vw,1100px) - 552px - var(--nw,92px)) / var(--cols)))}}
-@media(orientation:portrait){#game:not([data-size=few]) #others.guessed{--cw:min(72px,calc((100vw - 312px - var(--nw,92px)) / var(--cols)))}}
+@media(orientation:landscape){#game:not([data-size=few]) #others.guessed{--cw:min(76px,calc((min(100vw,1100px) - var(--narrow,0px) - 552px - var(--nw,92px)) / var(--cols)))}}
+@media(orientation:portrait){#game:not([data-size=few]) #others.guessed{--cw:min(72px,calc((100vw - var(--narrow,0px) - 312px - var(--nw,92px)) / var(--cols)))}}
 .webapp .playing #open{top:calc(104px + env(safe-area-inset-top))}
 @media(orientation:portrait) and (min-width:700px){
   .webapp body:not(.playing) #rotate{top:calc(62px + env(safe-area-inset-top))}
@@ -1914,12 +1914,13 @@ function seatMargin(){
 // hochkant auch oben und unten niedriger. Quer liegen die Stapel oben und unten neben Karte und Knöpfen
 function seatRoom(){
   const game=$('game');
-  for(const x of ['width','max-width','height','margin-top','margin-bottom','margin-left','margin-right'])game.style.removeProperty(x);
+  for(const x of ['width','max-width','height','margin-top','margin-bottom','margin-left','margin-right','--narrow'])game.style.removeProperty(x);
   if(!G||game.hidden||!byButton())return;
   const sides=new Set(G.players.map(p=>sideNow(p.side))),margin=seatMargin();
   const need=side=>sides.has(side)?margin[side]+DEPTH+STACK:0;
   const wide=vw()-2*Math.max(need('l'),need('r'));
-  if(game.offsetWidth>wide){game.style.width=game.style.maxWidth=wide+'px';game.style.marginLeft=game.style.marginRight='auto'}
+  // --narrow: um so viel schmaler müssen auch die kleinen Karten im Gegnerkasten zusammen sein
+  if(game.offsetWidth>wide){game.style.setProperty('--narrow',game.offsetWidth-wide+'px');game.style.width=game.style.maxWidth=wide+'px';game.style.marginLeft=game.style.marginRight='auto'}
   if(!upright()||!(sides.has('t')||sides.has('b')))return;
   const height=game.offsetHeight,from=rect(game),top=Math.max(0,need('t')-from.top-(parseFloat(getComputedStyle($('others')).marginTop)||0)),bottom=Math.max(0,need('b')-(vh()-from.bottom));
   game.style.setProperty('height',height-top-bottom+'px','important');
