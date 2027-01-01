@@ -2501,9 +2501,11 @@ function board(manage,tab='round'){
   const league=tab=='league',byWins=league&&localStorage.ligaSort=='wins',share=x=>x.wins/x.games,rated=x=>byWins||x.games>=RATED;
   if(league&&!byWins)table.sort((a,b)=>rated(b)-rated(a)||share(b)-share(a)||b.wins-a.wins||a.name.localeCompare(b.name));
   rows.className=tab;
+  // Die Balken messen sich an der besten Quote (ab drei Spielen), sonst wären bei vielen Mitspielenden alle kurz
+  const best=league?Math.max(0,...table.filter(x=>x.games>=RATED).map(share))||1:1;
   const head=rows.createTHead().insertRow(),body=rows.createTBody(),cell=(row,tag,...kids)=>{const c=el(tag);c.append(...kids);row.append(c);return c};
   cell(head,'th').setAttribute('aria-label','Platz');
-  for(const text of league?['Name','Gewonnen','Siege']:['Name','Siege','Spiele']){
+  for(const text of league?['Name','Quote','Siege']:['Name','Siege','Spiele']){
     const th=cell(head,'th',text);if(!league||text=='Name')continue;
     const wins=text=='Siege',on=wins==byWins,b=el('button','',text);b.type='button';
     b.setAttribute('aria-pressed',on);b.onclick=()=>{localStorage.ligaSort=wins?'wins':'';box.replaceWith(board(manage,tab))};
@@ -2527,14 +2529,14 @@ function board(manage,tab='round'){
     placed(row,place,x.wins);
     cell(row,'td',x.name).className='name';
     if(place){
-      const bar=el('span','bar'),fill=el('span');fill.style.width=share(x)*100+'%';bar.append(fill);
+      const bar=el('span','bar'),fill=el('span');fill.style.width=Math.min(1,share(x)/best)*100+'%';bar.append(fill);
       bar.setAttribute('role','img');bar.setAttribute('aria-label',`${x.wins} von ${x.games} Spielen gewonnen`);
       cell(row,'td',bar);
     }else cell(row,'td',RATED-x.games==1?'noch 1 Spiel':`noch ${RATED-x.games} Spiele`).className='soon';
     cell(row,'td',`${x.wins}/${x.games}`);
   }
   box.append(tabs,table.length?rows:el('p','',tab=='round'?'In dieser Runde ist noch kein Spiel zu Ende.':'Noch kein Spiel zu Ende.'));
-  if(league&&table.length)box.append(el('p','note',byWins?'Platz nach Zahl der Siege.':`Platz nach Anteil gewonnener Spiele, ab ${RATED} Spielen.`));
+  if(league&&table.length)box.append(el('p','note',byWins?'Platz nach Zahl der Siege.':`Platz nach Quote, dem Anteil gewonnener Spiele, ab ${RATED} Spielen.`));
   if(manage&&table.length){
     const b=el('button','link',tab=='round'?'Neue Runde beginnen':'Liga zurücksetzen');b.type='button';
     b.onclick=async()=>{
