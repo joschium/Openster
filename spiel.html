@@ -75,6 +75,12 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
   /* oben liegt schon die nächste verdeckte Karte, mit demselben Fragezeichen */
   background:var(--q) center/88% 88% no-repeat #26231f;
   box-shadow:2px 2px 0 #d8cfbd,4px 4px 0 #34302a,6px 6px 0 #d8cfbd,8px 8px 0 #34302a,10px 10px 0 #d8cfbd,12px 12px 0 #2b2823,12px 16px 20px rgba(31,29,27,.22);pointer-events:none}
+#stage[data-stack="1"]::before{box-shadow:2px 2px 0 #d8cfbd,2px 6px 20px rgba(31,29,27,.22)}
+#stage[data-stack="2"]::before{box-shadow:2px 2px 0 #d8cfbd,4px 4px 0 #34302a,4px 8px 20px rgba(31,29,27,.22)}
+#stage[data-stack="3"]::before{box-shadow:2px 2px 0 #d8cfbd,4px 4px 0 #34302a,6px 6px 0 #d8cfbd,6px 10px 20px rgba(31,29,27,.22)}
+#stage[data-stack="4"]::before{box-shadow:2px 2px 0 #d8cfbd,4px 4px 0 #34302a,6px 6px 0 #d8cfbd,8px 8px 0 #34302a,8px 12px 20px rgba(31,29,27,.22)}
+#stage[data-stack="5"]::before{box-shadow:2px 2px 0 #d8cfbd,4px 4px 0 #34302a,6px 6px 0 #d8cfbd,8px 8px 0 #34302a,10px 10px 0 #d8cfbd,10px 14px 20px rgba(31,29,27,.22)}
+#stage[data-stack="0"]::before{display:none}
 #who{font-size:22px;margin:0}
 #line{display:flex;flex-wrap:nowrap;gap:3px;justify-content:center;align-items:stretch;height:clamp(150px,20vh,230px);margin:16px 0 4px}
 .card{box-sizing:border-box;container-type:inline-size;border-radius:14px;background:#fff;box-shadow:0 4px 14px rgba(31,29,27,.14);overflow:hidden}
@@ -1465,6 +1471,13 @@ const lastTurn=()=>(G.turn+1)%G.players.length==(G.start||0);
 function decide(){
   const done=full(),most=Math.max(...done.map(k=>G.players[k].tokens)),lead=done.filter(k=>G.players[k].tokens==most);
   Object.assign(G,{phase:'won',winner:lead[0],out:lead.length>1?lead:null,seen:false});
+}
+// wie dick der Stapel unter der Fragekarte noch ist (6 = voll): auf den letzten rund zwanzig Songs wird er
+// dünner, beim letzten ist er weg. Gezählt wird, was nach der Karte obenauf noch kommt
+function stackLevel(){
+  if(window.TOUR)return 6;
+  const used=new Set(G.used),left=G.deck.filter(x=>!used.has(key(x))).length+(ahead?1:0)-(G.song?0:1);
+  return Math.max(0,Math.min(6,Math.ceil(left/4)));
 }
 function outOfSongs(){
   if(G.finish&&full().length)return decide();
@@ -2982,6 +2995,7 @@ function render(keepMsg){
   shownPhase=G.phase;
   const items=p.cards.map(s=>hearable(card(s),s));
   if(G.phase=='ready'&&!stays)$('stage').append(card(null));
+  $('stage').dataset.stack=stackLevel();
   if(G.phase=='guess'){
     if(G.slot==null){const c=stays?top:card(null);draggable(c);if(!stays)$('stage').append(c)}
     for(let i=0;i<=p.cards.length;i++){
