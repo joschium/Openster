@@ -322,7 +322,7 @@ label:has(#strict,#autoturn,#finish){display:flex;align-items:center;justify-con
 #game .ask.result{background:#1f1d1b;color:#f4efe6}
 /* der Token für Titel und Interpret: er liegt in der Überschrift bereit, bis klar ist, wer ihn bekommt,
    so groß wie die Stapel am Rand. Die Überschrift selbst bleibt gleich hoch, er ragt nach oben in die freie Fläche */
-.prize{display:flex;align-items:center;gap:14px;max-width:100%;align-self:flex-end;font-size:20px;line-height:1.2}
+.prize{position:relative;display:flex;align-items:center;gap:14px;max-width:100%;align-self:flex-end;font-size:20px;line-height:1.2}
 .prize svg{flex:none;width:var(--q,76px);height:var(--q,76px);border-radius:50%;box-shadow:0 3px 8px rgba(31,29,27,.35)}
 .prize .ways{display:flex;flex-direction:column;align-items:flex-start;gap:.15em;min-width:0}
 .prize .names{display:flex;flex-wrap:wrap;align-items:center;gap:.2em .3em}
@@ -412,8 +412,8 @@ html body .prize button.name[aria-pressed=true]{box-shadow:none;background:#d9a5
 }
 /* gedreht ist oben, was am Gerät unten ist */
 /* gehört die Karte jemand anderem, steht „Jahr prüfen“ unten rechts, nicht über dem Drehen-Knopf */
-.playing #controls>#fix{position:fixed;right:150px;bottom:calc(10px + env(safe-area-inset-bottom));margin:0}
-@media(orientation:portrait){.playing #controls>#fix{right:14px;bottom:calc(52px + env(safe-area-inset-bottom))}}
+.playing #fix:not(.at){position:fixed;right:150px;bottom:calc(10px + env(safe-area-inset-bottom));margin:0}
+@media(orientation:portrait){.playing #fix:not(.at){right:14px;bottom:calc(52px + env(safe-area-inset-bottom))}}
 html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transform:rotate(180deg);transform-origin:50% 50%}
 /* gedreht liegt der untere Rand unter der Statusleiste: dort Platz lassen */
 .webapp.upside body.playing{padding-bottom:calc(34px + env(safe-area-inset-top))}
@@ -2921,9 +2921,11 @@ function status(){
   // nur einmal aufploppen, auch wenn der Hinweis später den Platz wechselt
   if(chip&&note!=asked){chip.classList.add('new');chip.onanimationend=()=>chip.classList.remove('new')}
   // immer direkt unter dem Gegnerkasten
-  asked=note;$('who').replaceChildren(...parts);$('askRow').replaceChildren(...chip?[chip]:[]);
+  asked=note;
+  const spotsWere=prizeSpots();$('who').replaceChildren(...parts);$('askRow').replaceChildren(...chip?[chip]:[]);
   $('askRow').classList.remove('side');
   placeAsk();
+  prizeGlide(spotsWere);
 }
 // Der Token mit dem Fragezeichen und daneben, wer in welcher Reihenfolge raten darf. Nach dem Umdrehen werden
 // die Namen zu Knöpfen: wer beides wusste, wird angetippt, und der Token fliegt dorthin
@@ -2931,27 +2933,61 @@ function prize(){
   const line=el('span','prize'),shown=G.phase=='shown',was=$('who').querySelector('.prize');
   const name=k=>{
     const n=el(shown?'button':'span','name',G.players[k].name);
+    n.dataset.m='n'+k;
     if(shown){n.type='button';n.setAttribute('aria-label',`${G.players[k].name} hat Titel und Interpret gewusst`);n.setAttribute('aria-pressed',G.bonus===k);n.onclick=()=>award(k)}
     return n;
   };
   line.append(coinFace('?'));
+  line.firstChild.dataset.m='q';
   // vergeben: sein Platz bleibt frei, damit die Namen nicht rutschen
   if(typeof G.bonus=='number')line.firstChild.style.visibility='hidden';
   const ways=el('span','ways'),names=el('span','names');
   ways.append(el('span','','Titel & Interpret?'));line.append(ways);
+  ways.firstChild.dataset.m='title';
+  const word=t=>{const e=el('span','',t);e.dataset.m=t;return e};
   if(G.bets.length){
     // vor dem Umdrehen ist es ein Satz, danach stehen die Namen als Knöpfe da
     const list=[G.turn,...G.bets.map(b=>b.p)].map((k,n,all)=>{const e=name(k);if(!shown&&n<all.length-1)e.textContent+=',';return e});
-    names.append('Erst',list[0],'dann',...list.slice(1));
+    names.append(word('Erst'),list[0],word('dann'),...list.slice(1));
   }
   else if(shown)names.append(name(G.turn));
   if(names.firstChild)ways.append(names);
   if(!was||was.matches('.new')){line.classList.add('new');line.onanimationend=()=>line.classList.remove('new')}
   return line;
 }
+// Wo Token und Wörter gerade stehen, gemessen in der Überschrift (die als Ganzes für sich gleiten kann)
+function prizeSpots(){
+  const line=$('who').querySelector('.prize');if(!line||!line.offsetWidth)return null;
+  const base=rect($('who'));
+  return new Map([...line.querySelectorAll('[data-m]')].map(e=>{const r=rect(e);return [e.dataset.m,{x:r.left-base.left+r.width/2,y:r.top-base.top+r.height/2,w:r.width,h:r.height,e}]}));
+}
+// kommt ein Name dazu oder fällt einer weg, rückt alles weich an den neuen Platz; Neues blendet ein, Altes aus
+function prizeGlide(was,timing={duration:380,easing:'cubic-bezier(.4,0,.2,1)'}){
+  if(!was||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const now=prizeSpots();if(!now)return;
+  const line=$('who').querySelector('.prize');
+  const moved=now.size!=was.size||[...now].some(([m,a])=>{const b=was.get(m);return !b||Math.abs(a.x-b.x)+Math.abs(a.y-b.y)>1||Math.abs(a.w-b.w)>1});
+  if(!moved)return;
+  line.classList.remove('new');
+  for(const [m,a] of now){
+    const b=was.get(m);
+    if(!b){a.e.animate([{opacity:0,translate:'0px 6px'},{opacity:1,translate:'0px 0px'}],{...timing,delay:90,fill:'backwards'});continue}
+    // nur der Token ändert dabei sichtbar seine Größe, Schrift würde verzerrt
+    a.e.animate([{translate:`${b.x-a.x}px ${b.y-a.y}px`,...m=='q'?{scale:b.w/a.w}:{}},{translate:'0px 0px',...m=='q'?{scale:1}:{}}],timing);
+  }
+  const base=rect($('who')),own=rect(line);
+  for(const [m,b] of was){
+    if(now.has(m)||m=='q')continue;
+    const ghost=b.e.cloneNode(true);delete ghost.dataset.m;ghost.setAttribute('aria-hidden','true');
+    Object.assign(ghost.style,{position:'absolute',left:b.x-b.w/2-(own.left-base.left)+'px',top:b.y-b.h/2-(own.top-base.top)+'px',margin:0,pointerEvents:'none',fontSize:getComputedStyle(line).fontSize});
+    line.append(ghost);
+    ghost.animate([{opacity:1},{opacity:0}],{duration:220,fill:'forwards'}).finished.then(()=>ghost.remove());
+  }
+}
 // Token und Namen nutzen die freie Fläche über der Überschrift; liegt dort schon etwas oder sind es viele Namen, wird es kleiner
 function fitPrize(){
   const line=$('who').querySelector('.prize'),room=$('who');if(!line||!line.offsetWidth)return;
+  const ways=line.querySelector('.ways');
   line.style.fontSize='';line.style.setProperty('--q','76px');
   const me=rect(line),floor=rect(room).bottom,chip=$('askRow').firstChild;
   // das Feld des Stapels reicht weiter nach unten als die Karten: gezählt wird ab den Karten selbst
@@ -2960,7 +2996,7 @@ function fitPrize(){
   const above=[[pile,18],[rect($('others')),chip&&!upright()?50:8]].filter(([r])=>r.width&&r.left<me.right+8&&r.right>me.left-8&&r.top<floor).map(([r,air])=>r.bottom+air);
   const high=Math.max(40,Math.min(84,floor-Math.max(0,...above)));
   line.style.setProperty('--q',Math.min(76,high)+'px');
-  for(let size=20;size>12&&(line.offsetWidth>room.clientWidth||line.scrollWidth>line.clientWidth+1||line.offsetHeight>high+1);)line.style.fontSize=--size+'px';
+  for(let size=20;size>12&&(line.offsetWidth>room.clientWidth||ways.offsetLeft+ways.offsetWidth>line.clientWidth+1||line.offsetHeight>high+1);)line.style.fontSize=--size+'px';
 }
 // Der Token aus der Überschrift fliegt zu einer Person (oder zurück): er schrumpft unterwegs auf die Größe der
 // kleinen Token, und das Fragezeichen verschwindet dabei
@@ -3134,7 +3170,9 @@ function glideBox(){
   const chip=()=>$('askRow').firstElementChild||$('who').querySelector('.ask');
   const tag=chip(),tagWas=tag&&tag.offsetWidth?rect(tag):null;
   // die Überschrift rückt zur Seite, wenn der Hinweis neben sie kommt
-  const name=()=>$('who').querySelector('span:not(.ask)');
+  const name=()=>$('who').querySelector('span:not(.ask):not(.prize)');
+  // der Token mit den Namen gleitet Stück für Stück (prizeGlide), als Ganzes skaliert sähe die Schrift verzerrt aus
+  const prizeWas=prizeSpots();
   const title=name(),nameWas=title&&title.offsetWidth?rect(title):null;
   // nur innerhalb ihrer Zeile: wandert die ganze Zeile, gleitet sie schon mit dem Rest (render)
   const inRow=e=>{const a=rect(e),b=rect($('who'));return {left:a.left-b.left,top:a.top-b.top,width:a.width,height:a.height}};
@@ -3159,6 +3197,8 @@ function glideBox(){
     const to=size(),timing={...MOVE,fill:'both'},end=rect(box),left=parseFloat(getComputedStyle(box).marginLeft)||0;
     // Hinweis jetzt schon an seinen Endplatz setzen: gleich beim Klappen stimmen die Maße kurz nicht
     placeAsk();
+    for(const a of $('who').querySelector('.prize')?.getAnimations({subtree:true})||[])if(!a.animationName)a.cancel();
+    prizeGlide(prizeWas,MOVE);
     box.gliding=true;
     box.classList.add('gliding');
     let steps=[{width:from.w+'px',height:from.h+'px',marginBottom:from.m+'px'},{width:to.w+'px',height:to.h+'px',marginBottom:to.m+'px'}];
@@ -3434,7 +3474,9 @@ function render(keepMsg){
       const r=rect(pop),g=rect($('game')),shift=Math.max(Math.max(8,g.left)-r.left,Math.min(0,Math.min(vw()-8,g.right)-r.right));
       pop.style.marginLeft=shift+'px';
     };
-    $('controls').append(box);placeFix();
+    // liegt die Karte bei jemand anderem, steht es fest in der Ecke: dafür nicht in #controls, denn das
+    // gleitet beim Klappen des Kastens mit und nähme den Knopf dabei mit auf die Reise
+    $(G.thief!=null?'game':'controls').append(box);placeFix();
   }
   if(G.phase=='shown'){
   const line=el('div');line.id='after';$('controls').append(line);
