@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Openster</title>
+<script>
+// Auf dem Tablet ist das digitale Spiel die Startseite. Hierher geht es dort zum Anmelden, mit „?karten“ zum Spielen
+// mit echten Karten und für alles, was mit eigener Adresse kommt (Anmeldung, Erklärtour, Kopplung)
+const TABLET=/iPad/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1||/Android/.test(navigator.userAgent)&&!/Mobile/.test(navigator.userAgent);
+try{if(TABLET&&localStorage.refresh&&!location.search&&!location.hash)location.replace('spiel.html')}catch(e){}
+</script>
 <meta name="apple-mobile-web-app-title" content="Openster">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script src="spotify.js"></script>
@@ -513,7 +519,7 @@ $('toggle').onclick=()=>{
 };
 
 // digitales Spiel nur auf iPad und Android-Tablet anbieten
-$('gameLink').hidden=!(/iPad/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1||/Android/.test(navigator.userAgent)&&!/Mobile/.test(navigator.userAgent));
+$('gameLink').hidden=!TABLET;
 $('home').hidden=!(/iPhone|iPad|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1&&!navigator.standalone);
 
 let idle;
@@ -547,10 +553,11 @@ document.addEventListener('visibilitychange',()=>restore().catch(()=>{}));
     await token({grant_type:'authorization_code',code,redirect_uri:redirect,code_verifier:sessionStorage.v});
   }
   const want=new URLSearchParams(location.search).get('login');
-  if(want){history.replaceState(null,'',redirect);if(want=='player')delete sessionStorage.next;else sessionStorage.next=want=='mix'?'mix.html':want=='spiel'?'spiel.html':'karten.html'}
+  if(want){history.replaceState(null,'',redirect);if(want=='player'&&!TABLET)delete sessionStorage.next;else sessionStorage.next=want=='mix'?'mix.html':want=='spiel'?'spiel.html':want=='player'?'./?karten':'karten.html'}
   else if(!code)delete sessionStorage.next;
   if(want&&localStorage.cid)return $('login').onclick();
-  if(code&&sessionStorage.next){const next=sessionStorage.next;delete sessionStorage.next;return location.replace(next)}
+  const next=sessionStorage.next||(TABLET?'spiel.html':'');
+  if(code&&next){delete sessionStorage.next;return location.replace(next)}
   $(localStorage.refresh&&!want?'app':'setup').hidden=false;
   if(localStorage.refresh&&!want)startPlayer();
   refresh();
