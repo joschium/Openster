@@ -138,6 +138,8 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 #seatBets button:active:not(:disabled),#line.coins>.slot.bet:active:not(:disabled){opacity:1;transform:none}
 #seatBets button.away:active:not(:disabled){opacity:0}
 #seatBets button.on{filter:drop-shadow(0 0 3px #ffc95c) drop-shadow(0 0 10px #f2b340) drop-shadow(0 0 18px rgba(242,179,64,.7))}
+/* der Schein zum Aufblinken ist fertig gemalt und wird nur ein- und ausgeblendet, das bleibt flüssig */
+#seatBets button::after{content:'';position:absolute;inset:-40%;border-radius:50%;pointer-events:none;opacity:0;background:radial-gradient(closest-side,transparent 52%,rgba(255,216,122,.95) 58%,rgba(242,179,64,.5) 74%,rgba(242,179,64,0))}
 #seatBets button svg,.seatCoin svg{width:100%;height:100%;flex:none;fill:#1f1d1b;pointer-events:none}
 /* nach dem Drücken leuchten die freien Stellen dezent gold */
 #line.betting>.slot:not(.bet){border:2px solid #d9a54c;background:rgba(217,165,76,.24);color:#8a6014;box-shadow:0 0 6px rgba(217,165,76,.4);animation:slotBlink .9s ease-in-out}
@@ -2163,9 +2165,11 @@ function betButtons(settled){
       b=el('button');b.type='button';b.dataset.k=x.k;
       seatDrag(b,x.k);seatBets.append(b);
       // ist der Stapel hereingerutscht, leuchtet er einmal auf, damit man ihn bemerkt
-      const glow='drop-shadow(0 0 4px #ffd87a) drop-shadow(0 0 16px #f2b340) drop-shadow(0 0 30px rgba(242,179,64,.9))';
       b.addEventListener('animationend',e=>{
-        if(e.animationName=='seatIn')b.animate([{filter:'none',scale:1},{filter:glow,scale:1.18,offset:.45},{filter:'none',scale:1}],{duration:700,easing:'ease-in-out'});
+        if(e.animationName!='seatIn')return;
+        // weich hinauf und weich zurück: jede Hälfte bekommt ihre eigene Kurve, sonst knickt die Bewegung oben
+        const swell=(from,to,pseudoElement)=>b.animate([{...from,easing:'cubic-bezier(.4,0,.4,1)'},{...to,offset:.42,easing:'cubic-bezier(.4,0,.4,1)'},from],{duration:900,pseudoElement});
+        swell({scale:1},{scale:1.16});swell({opacity:0},{opacity:1},'::after');
       });
     }
     if(spots){
