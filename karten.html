@@ -563,12 +563,6 @@ const dgState=()=>{
 };
 dgState();
 $('dg').oninput=()=>{localStorage.discogs=$('dg').value.trim();dgState()};
-// vom Spiel aus (#dg): Anleitung gleich aufgeklappt, und zurück geht es wieder ins Spiel
-if(location.hash=='#dg'){
-  $('dgbox').open=true;$('dg').insertAdjacentHTML('beforebegin','<p><b>Fürs Spiel</b> genügt es, den Token hier einzufügen. Danach oben auf „Zurück“.</p>');
-  document.querySelector('a.zurueck').href='spiel.html';
-  requestAnimationFrame(()=>$('dgbox').scrollIntoView());
-}
 // direkt aus dem Mix: Karten für die neue Playlist sofort erzeugen
 {
   const id=new URLSearchParams(location.search).get('playlist');

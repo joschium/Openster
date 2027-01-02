@@ -265,6 +265,17 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 /* der Haken in den Farben der App statt im Blau des Systems */
 #dghint{display:block;padding:4px 0;font-size:12.5px;color:inherit;opacity:.75}
 #dghint[hidden]{display:none}
+#discogs{box-sizing:border-box;width:min(400px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:24px 22px 16px;border:0;border-radius:26px;background:var(--d-box,#fbf8f2);color:var(--d-fg,#1f1d1b);font:15px/1.45 system-ui,sans-serif;box-shadow:0 24px 70px rgba(31,29,27,.35)}
+#discogs::backdrop{background:rgba(31,29,27,.45)}
+#discogs h2{margin:0 0 6px;font-size:20px;line-height:1.3;text-align:center;color:inherit}
+#discogs p{margin:0 0 12px;text-align:center;color:var(--d-mut,#6d675e)}
+#discogs ol{margin:0 0 16px;padding-left:22px;text-align:left}#discogs li{margin:0 0 8px}
+#discogs a{color:inherit;font-weight:600}
+#discogs input{display:block;box-sizing:border-box;width:100%;max-width:none;margin:0 0 8px;padding:14px;border:1.5px solid rgba(140,122,92,.45);border-radius:10px;background:transparent;color:inherit;font:16px ui-monospace,Menlo,monospace}
+#discogs input:focus{outline:none;border-color:#d9a54c}
+#discogs .note{min-height:1.45em;margin:0 0 4px;font-size:13px}
+#discogs button{display:block;box-sizing:border-box;width:100%;max-width:none;min-height:48px;margin:8px 0 0;padding:10px 16px;border:0;border-radius:99px;font:600 16px system-ui,sans-serif;box-shadow:none}
+#discogs .yes{background:var(--d-fg,#1f1d1b);color:var(--d-ink,#fff)}#discogs .no{background:transparent;color:inherit}
 label:has(#strict,#autoturn,#finish){display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px;cursor:pointer}
 #strict,#autoturn,#finish{appearance:none;-webkit-appearance:none;flex:none;box-sizing:border-box;width:24px;height:24px;margin:0;padding:0;border:1.5px solid #1f1d1b;border-radius:8px;background:transparent;display:grid;place-content:center;cursor:pointer}
 #strict::after,#autoturn::after,#finish::after{content:'';width:6px;height:12px;margin-top:-3px;border:solid #1f1d1b;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) scale(0);transition:transform .15s ease-out}
@@ -761,7 +772,7 @@ html.quer body.playing{position:fixed;left:50%;top:50%;width:100vh;width:100dvh;
 <div id="savedBox" hidden><h2>Gespeicherte Karten</h2><div class="chips" id="saved"></div></div>
 </div>
 <div id="opts">
-<label><input type="checkbox" id="strict" checked> <span>Nur bestätigte Jahre<small>Songs mit unsicherem Jahr werden übersprungen</small><a id="dghint" href="karten.html#dg" hidden>Zuverlässiger mit Discogs (einmal einrichten)</a></span></label>
+<label><input type="checkbox" id="strict" checked> <span>Nur bestätigte Jahre<small>Songs mit unsicherem Jahr werden übersprungen</small><a id="dghint" href="#discogs" role="button" hidden>Zuverlässiger mit Discogs (einmal einrichten)</a></span></label>
 <label><input type="checkbox" id="finish"> <span>Runde zu Ende spielen<small>Wenn jemand 10 Karten hat, sind die anderen noch dran</small></span></label>
 </div>
 </div>
@@ -799,6 +810,14 @@ html.quer body.playing{position:fixed;left:50%;top:50%;width:100vh;width:100dvh;
 </div>
 </div>
 <div id="board" role="dialog" aria-modal="true" aria-label="Rangliste" hidden><div class="inner"><h2>Rangliste</h2><div id="boardBody"></div><button class="main" id="boardClose" type="button">Schließen</button></div></div>
+<dialog id="discogs" aria-labelledby="dgTitle">
+<h2 id="dgTitle">Discogs einrichten</h2>
+<p>Mit dieser Musikdatenbank lassen sich mehr Jahre bestätigen. Das ist kostenlos und nur einmal nötig.</p>
+<ol><li>Auf <a href="https://www.discogs.com" target="_blank" rel="noopener">discogs.com</a> registrieren oder anmelden</li><li><a href="https://www.discogs.com/settings/developers" target="_blank" rel="noopener">Diese Seite</a> öffnen und „Generate new token“ antippen</li><li>Den angezeigten Token kopieren und hier einfügen</li></ol>
+<input id="dgToken" placeholder="Discogs-Token" aria-label="Discogs-Token" autocomplete="off" autocapitalize="off" spellcheck="false">
+<p class="note" role="status"></p>
+<button type="button" class="yes">Speichern</button><button type="button" class="no">Abbrechen</button>
+</dialog>
 <div id="msg" role="status"></div>
 <button id="open" hidden>Spotify öffnen</button>
 
@@ -1549,9 +1568,33 @@ $('next').onclick=()=>step(2);
 document.querySelector('.back').addEventListener('click',e=>{if($('setup').dataset.step=='2'){e.preventDefault();step(1)}});
 // nach einem Abstecher zum Mix geht es bei den Playlists weiter
 $('mixlink').addEventListener('click',()=>sessionStorage.step='2');
-// Hinweis auf Discogs nur, solange noch kein Token gespeichert ist; zurück geht es zu den Playlists
-$('dghint').addEventListener('click',()=>sessionStorage.step='2');
-addEventListener('pageshow',()=>$('dghint').hidden=!!localStorage.discogs);
+// Discogs gleich hier einrichten. Der Hinweis steht nur da, solange noch kein Token gespeichert ist
+{
+  const box=$('discogs'),input=$('dgToken'),note=box.querySelector('.note'),yes=box.querySelector('.yes');
+  const hint=()=>$('dghint').hidden=!!localStorage.discogs;
+  addEventListener('pageshow',hint);hint();
+  let unchecked='';
+  $('dghint').onclick=e=>{e.preventDefault();input.value='';note.textContent=unchecked='';box.showModal();box.querySelector('h2').focus()};
+  // lädt das iPad die Seite nach dem Ausflug zu Discogs neu, geht es bei den Playlists weiter
+  for(const a of box.querySelectorAll('a'))a.addEventListener('click',()=>sessionStorage.step='2');
+  const close=()=>{delete sessionStorage.step;box.close()};
+  box.querySelector('.no').onclick=close;
+  yes.onclick=async()=>{
+    const token=input.value.trim();
+    if(!token)return note.textContent='Füge zuerst den Token ein.';
+    // kurz ausprobieren. Antwortet Discogs nicht, wird beim zweiten Tippen trotzdem gespeichert
+    if(token!=unchecked){
+      yes.disabled=true;note.textContent='Wird geprüft …';
+      const status=await fetch('https://api.discogs.com/database/search?'+new URLSearchParams({type:'master',artist:'Nena',track:'99 Luftballons',per_page:1,token}),{signal:AbortSignal.timeout(8000)}).then(r=>r.status,()=>0);
+      yes.disabled=false;
+      if(!box.open)return;
+      if(status==401||status==403)return note.textContent='Diesen Token nimmt Discogs nicht an. Kopiere ihn nochmal vollständig.';
+      if(status!=200&&status!=429){unchecked=token;return note.textContent='Discogs hat den Token nicht bestätigt. Stimmt er sicher? Dann tippe nochmal auf Speichern.'}
+    }
+    localStorage.discogs=token;doubtful.clear();hint();close();say('Discogs ist eingerichtet.');
+  };
+  input.onkeydown=e=>{if(e.key=='Enter')yes.click()};
+}
 if(sessionStorage.step){delete sessionStorage.step;$('setup').dataset.step=2}
 
 $('start').onclick=async()=>{
