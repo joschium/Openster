@@ -27,6 +27,15 @@ figure{margin:16px auto 4px;max-width:330px;text-align:center}
 .line .spot{width:32px}
 .spot u{width:24px;height:24px;border-radius:50%;background:#e2b055;border:1.5px solid #8a6420;box-sizing:border-box}
 .axis{display:flex;justify-content:space-between;margin:6px 14px 0;font-size:13px;font-weight:600;color:var(--d-mut,#6d675e)}
+/* am Tablet: die Karten und der Token, wie sie im digitalen Spiel aussehen */
+.digital{max-width:440px}
+.digital .line{gap:10px}
+.digital .line i{width:112px;height:112px;border-radius:14px;flex-direction:column;gap:3px;padding:4px;font-size:32px;line-height:1.2;box-shadow:0 4px 14px rgba(31,29,27,.14)}
+.digital small{font-size:10.5px;font-weight:400;white-space:nowrap}.digital small+b+small{color:var(--d-mut,#6d675e)}
+.digital .card.down{background:#26231f;padding:0}.digital .card.down svg{width:88%;height:88%}
+.digital .line .spot{width:68px;height:112px;border-radius:10px;border:2px solid #d9a54c;background:rgba(217,165,76,.14)}
+.digital .spot svg{width:56px;height:56px;border-radius:50%;box-shadow:0 3px 8px rgba(31,29,27,.35)}
+@media(prefers-color-scheme:dark){.digital .card.down{background:#35302a;box-shadow:0 0 0 2px #7d7366,0 4px 14px rgba(0,0,0,.5)}}
 figcaption{margin-top:6px;font-size:14px;color:var(--d-mut,#6d675e)}
 </style>
 <link rel="stylesheet" href="dunkel.css" media="screen and (prefers-color-scheme:dark)">
@@ -69,6 +78,14 @@ if(Math.min(screen.width,screen.height)<600){
   const trial=document.getElementById('trial');
   trial.nextElementSibling.querySelector('b').textContent='Tour zum Mitmachen';
   trial.remove();
+}
+else{
+  const figure=document.querySelector('figure'),card=(artist,year,title)=>`<i class="card"><small>${artist}</small><b>${year}</b><small>${title}</small></i>`;
+  figure.classList.add('digital');
+  figure.querySelector('.line').innerHTML=card('Queen',1975,'Bohemian Rhapsody')+
+    '<i class="spot"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="48.6" fill="#d9a54c" stroke="#8a6014" stroke-width="2.8"/><circle cx="50" cy="50" r="40" fill="none" stroke="#8a6014" stroke-opacity=".4" stroke-width="2.5"/><text x="50" y="67.5" font-size="50" font-weight="800" text-anchor="middle" fill="#1f1d1b">A</text></svg></i>'+
+    card('Lou Bega',1999,'Mambo No. 5')+
+    '<i class="card down"><svg viewBox="0 0 100 100" fill="none"><circle cx="50" cy="50" r="46" stroke="#d9a54c" stroke-opacity=".22" stroke-width="1.2"/><circle cx="50" cy="50" r="39" stroke="#d9a54c" stroke-opacity=".5" stroke-width="1.2"/><path d="M37.5 39.5C38 31.8 43.2 27.5 50.4 27.5C57.8 27.5 63 32 63 38.6C63 44 59.8 46.8 55.8 49.6C52 52.3 50.3 54.6 50.3 59.5V61" stroke="#d9a54c" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="50.3" cy="72.5" r="4.2" fill="#d9a54c"/></svg></i>';
 }
 </script>
 <script src="aktuell.js"></script>
