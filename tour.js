@@ -177,7 +177,7 @@ function game(){
     {at:'#stage .card, #line>*',use:true,title:'Wann erschien er?',text:()=>'Sagen wir, der Song klingt nach den Neunzigern, also neuer als 1983. Zieh die Karte mit dem Fragezeichen '+(up()?'unter':'rechts neben')+' die 1983 oder tipp dort auf das +.',done:()=>G.slot!=null},
     {at:'#line>*',calm:900,use:true,title:'Aufdecken',text:'Sicher? Dann tipp auf die gelegte Karte, um sie umzudrehen. Vorher kannst du sie noch verschieben.',done:()=>G.phase=='shown'},
     {at:'#line>*',title:()=>G.right?'Richtig!':'Leider falsch',text:()=>G.right?'Der Song ist von 1996. Die Karte bleibt in deiner Zeitleiste.':'Der Song ist von 1996, also neuer als 1983. Eine falsch gelegte Karte bekommst du nicht.',next:'Weiter'},
-    {at:'#others',use:true,title:'Titel und Interpret',text:'Wenn du auch Titel und Interpret wusstest, tipp in der Liste auf „Ben“. Dafür gibt es 1 Token.',next:'Weiter'},
+    {at:'#who',use:true,title:'Titel und Interpret',text:'Wenn du auch Titel und Interpret wusstest, tipp hier auf „Ben“. Dafür bekommst du den Token mit dem Fragezeichen.',next:'Weiter'},
     {at:'#after button',use:true,title:'Weiter geht’s',text:'Jetzt ist Anna an der Reihe. Tipp auf „Anna ist dran“.',done:()=>G.turn==1&&G.phase=='ready'},
     {title:'Anna spielt',text:'Auch Anna hört einen Song und legt ihre Karte. Schau zu.',next:'Zuschauen',
       leave:async()=>{await next();setTimeout(()=>place(2),900)},wait:()=>G.slot!=null},

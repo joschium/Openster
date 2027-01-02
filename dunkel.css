@@ -90,6 +90,7 @@ html body.p-spiel #setup[data-step="1"] #next{background:#f4efe6;color:#1f1d1b;b
 .p-spiel #strict:checked,.p-spiel #autoturn:checked,.p-spiel #finish:checked{background:var(--d-gold);border-color:var(--d-gold)}
 .p-spiel #strict::after,.p-spiel #autoturn::after,.p-spiel #finish::after{border-color:var(--d-ink)}
 .p-spiel #game .ask{background:var(--d-gold);color:var(--d-ink)}
+.p-spiel #game .ask.result{background:var(--d-card);color:var(--d-fg);box-shadow:0 0 0 1px var(--d-edge)}
 .p-spiel #fix summary{background:var(--d-card);border-color:var(--d-edge);color:var(--d-mut)}
 .p-spiel #names input{background:var(--d-card);box-shadow:0 0 0 1px var(--d-edge),0 7px 16px -5px #000}
 .p-spiel #s2 .chips>[aria-pressed=true]{background:var(--d-on)!important}

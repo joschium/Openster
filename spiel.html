@@ -115,7 +115,7 @@ label{display:block;margin-top:18px;font-size:15px}label input{width:18px;height
 @keyframes appear{from{opacity:0}}
 @keyframes vanish{to{opacity:0}}
 @media(prefers-reduced-motion:reduce){.card.live .disc{animation:none}.card.live .qm{display:none}}
-.card.drag{touch-action:none;cursor:grab;position:relative;z-index:5}
+.card.drag{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;cursor:grab;position:relative;z-index:5}
 .card.good{box-shadow:inset 0 0 0 5px #4d8b55}.card.bad{box-shadow:inset 0 0 0 5px #b4483a}
 .card.flip{animation:flip .55s ease-out}
 @keyframes flip{from{transform:rotateY(90deg)}to{transform:rotateY(0)}}
@@ -318,6 +318,21 @@ label:has(#strict,#autoturn,#finish){display:flex;align-items:center;justify-con
 #game #who .ask{margin-left:18px}
 #game .ask{transition:opacity .35s}
 #game.turning .ask{opacity:0;transition:none;pointer-events:none}
+/* wie es ausging, steht beim Raten um Titel und Interpret hier statt in der Überschrift: eine Nachricht, kein Knopf */
+#game .ask.result{background:#1f1d1b;color:#f4efe6}
+/* der Token für Titel und Interpret: er liegt in der Überschrift bereit, bis klar ist, wer ihn bekommt */
+.prize{display:inline-flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.2em .3em;font-size:20px;line-height:1.2}
+.prize svg{flex:none;width:1.9em;height:1.9em;margin-right:.25em;border-radius:50%;box-shadow:0 2px 6px rgba(31,29,27,.3)}
+.prize.new svg{animation:prize .5s cubic-bezier(.3,1.5,.5,1) backwards}
+@keyframes prize{from{scale:0}}
+.prize .name{box-sizing:border-box;width:auto;max-width:9em;min-height:0;margin:0;padding:.3em .7em;border:2px solid transparent;border-radius:99px;background:none;box-shadow:none;color:inherit;font:inherit;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prize span.name{padding-inline:.1em}
+html body .prize button.name{border-color:#d9a54c!important;background:rgba(217,165,76,.16);position:relative;overflow:visible}
+html body .prize button.name::after{content:'';position:absolute;inset:-6px -2px}
+html body .prize button.name[aria-pressed=true]{box-shadow:none;background:#d9a54c;color:#1f1d1b}
+#game .prizeFly{position:absolute;z-index:32;width:40px;height:40px;margin:-20px;border-radius:50%;box-shadow:0 3px 8px rgba(31,29,27,.35);pointer-events:none;will-change:transform}
+.prizeFly svg{display:block;width:100%;height:100%}
+@media(prefers-reduced-motion:reduce){.prize.new svg{animation:none}}
 @keyframes ask{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){#game .ask.new{animation:none}}
 @media(orientation:landscape) and (min-width:900px){.playing #line{margin-top:8px}}
@@ -2196,8 +2211,9 @@ function betButtons(settled){
   }
 }
 // die Münze sieht überall gleich aus: am Stapel, am Finger und in der Lücke
+// k: die Person oder '?' für den Token, der noch niemandem gehört
 function coinFace(k){
-  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),text=initials(k),size=[50,40,32][Math.min(text.length,3)-1];
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),text=k==='?'?k:initials(k),size=[50,40,32][Math.min(text.length,3)-1];
   svg.setAttribute('viewBox','0 0 100 100');
   svg.innerHTML=`<circle cx="50" cy="50" r="48.6" fill="#d9a54c" stroke="#8a6014" stroke-width="2.8"/><circle cx="50" cy="50" r="40" fill="none" stroke="#8a6014" stroke-opacity=".4" stroke-width="2.5"/><text x="50" y="${50+size*.35}" font-size="${size}" font-weight="800" text-anchor="middle"></text>`;
   svg.lastChild.textContent=text;
@@ -2670,13 +2686,19 @@ let dragDone;
 function draggable(c){
   c.classList.add('drag');
   c.onpointerdown=e=>{
-    const {clientX:x,clientY:y}=point(e);let moved=false;
+    let {clientX:x,clientY:y}=point(e),moved=false;
+    // die gelegte Karte wird meist nur zum Umdrehen angetippt: dabei darf der Finger ruhig etwas verrutschen
+    const slack=c.parentNode==$('line')?26:8;
     c.setPointerCapture(e.pointerId);
     // sonst überschreibt das Wackeln die Ziehbewegung
     c.classList.remove('nudge');
     c.onpointermove=event=>{
       const m=point(event);
-      moved||=Math.hypot(m.clientX-x,m.clientY-y)>8;
+      if(!moved&&Math.hypot(m.clientX-x,m.clientY-y)>slack){
+        moved=true;
+        // von hier aus folgt sie dem Finger, statt ihm das Stück hinterherzuspringen
+        if(slack>8){x=m.clientX;y=m.clientY}
+      }
       // nach einem Einspruch liegt die Karte fest
       if(!moved||G.picking!=null||G.bets.length)return;
       clearTimeout(dragDone);document.documentElement.classList.add('dragging');
@@ -2880,28 +2902,69 @@ const upright=()=>mq('(orientation:portrait) and (min-width:700px)');
 function status(){
   const below=upright();wasUpright=below;
   const p=G.players[G.turn],thief=G.thief!=null&&G.players[G.thief].name,got=typeof G.bonus=='number'&&G.players[G.bonus].name;
-  const back=byButton()&&got&&G.bonus!==G.turn,others=byButton()?G.bets.map(b=>G.players[b.p].name):[];
-  const order=others.length?`Titel & Interpret? Erst ${p.name}, dann ${others.join(', ')}`:'';
-  const who=!byButton()?'Wer kannte Titel & Interpret? Namen antippen':order||`Titel & Interpret gewusst? ${p.name} antippen`;
-  const ask=G.phase=='shown'?got?back?`✓ ${got} bekommt den Token zurück`:`✓ +${amount(G.value??1)} Token für ${got}`:who:
+  // ohne Handys liegt der Token für Titel und Interpret in der Überschrift, sobald die Karte liegt
+  const open=byButton()&&(G.phase=='shown'||G.phase=='guess'&&G.slot!=null);
+  const ask=G.phase=='shown'?open?'':got?`✓ +${amount(G.value??1)} Token für ${got}`:'Wer kannte Titel & Interpret? Namen antippen':
     G.phase!='guess'||G.slot==null?'':G.picking!=null?`${G.players[G.picking].name}: freie Stelle wählen`:
-    // sobald jemand Einspruch erhoben hat, steht schon vor dem Umdrehen da, wer in welcher Reihenfolge raten darf
-    order||(    openSlots()>0&&G.players.some((x,k)=>k!=G.turn&&x.tokens>=1&&!G.bets.some(b=>b.p==k))?byButton()?'Einspruch? Eigenen Token legen':'Einspruch? Jetzt Namen antippen':'');
+        openSlots()>0&&G.players.some((x,k)=>k!=G.turn&&x.tokens>=1&&!G.bets.some(b=>b.p==k))?byButton()?'Einspruch? Eigenen Token legen':'Einspruch? Jetzt Namen antippen':'';
   const text=G.phase=='shown'?G.right?`Richtig, ${p.name}!`:thief?`Falsch. ${thief} bekommt die Karte!`:`Leider falsch, ${p.name}.`:
     G.phase=='won'?G.out?.length>1?'Gleichstand!':`${winners()} gewinnt!`:`${p.name} ist dran`;
   const closing=G.finish&&G.phase!='won'&&full().length;
   const parts=[];
-  if(text){const line=el('span','',closing?`${text}${/[!.]$/.test(text)?'':' ·'} Letzte Runde`:text);line.dataset.text=text;parts.push(line)}
-  const chip=ask&&el('span','ask',ask);
+  const full1=closing?`${text}${/[!.]$/.test(text)?'':' ·'} Letzte Runde`:text;
+  if(open){$('who').classList.remove('arrive');parts.push(prize())}
+  else if(text){const line=el('span','',full1);line.dataset.text=text;parts.push(line)}
+  const note=ask||(open&&G.phase=='shown'?full1:''),chip=note&&el('span',ask?'ask':'ask result',note);
   // nur einmal aufploppen, auch wenn der Hinweis später den Platz wechselt
-  if(chip&&ask!=asked){chip.classList.add('new');chip.onanimationend=()=>chip.classList.remove('new')}
+  if(chip&&note!=asked){chip.classList.add('new');chip.onanimationend=()=>chip.classList.remove('new')}
   // immer direkt unter dem Gegnerkasten
-  asked=ask;$('who').replaceChildren(...parts);$('askRow').replaceChildren(...chip?[chip]:[]);
+  asked=note;$('who').replaceChildren(...parts);$('askRow').replaceChildren(...chip?[chip]:[]);
   $('askRow').classList.remove('side');
   placeAsk();
 }
+// Der Token mit dem Fragezeichen und daneben, wer in welcher Reihenfolge raten darf. Nach dem Umdrehen werden
+// die Namen zu Knöpfen: wer beides wusste, wird angetippt, und der Token fliegt dorthin
+function prize(){
+  const line=el('span','prize'),shown=G.phase=='shown',was=$('who').querySelector('.prize');
+  const name=k=>{
+    const n=el(shown?'button':'span','name',G.players[k].name);
+    if(shown){n.type='button';n.setAttribute('aria-label',`${G.players[k].name} hat Titel und Interpret gewusst`);n.setAttribute('aria-pressed',G.bonus===k);n.onclick=()=>award(k)}
+    return n;
+  };
+  line.append(coinFace('?'));
+  // vergeben: sein Platz bleibt frei, damit die Namen nicht rutschen
+  if(typeof G.bonus=='number')line.firstChild.style.visibility='hidden';
+  if(G.bets.length){
+    // vor dem Umdrehen ist es ein Satz, danach stehen die Namen als Knöpfe da
+    const list=[G.turn,...G.bets.map(b=>b.p)].map((k,n,all)=>{const e=name(k);if(!shown&&n<all.length-1)e.textContent+=',';return e});
+    line.append('Erst',list[0],'dann',...list.slice(1));
+  }
+  else line.append('Titel & Interpret?',...shown?[name(G.turn)]:[]);
+  if(!was||was.matches('.new')){line.classList.add('new');line.onanimationend=()=>line.classList.remove('new')}
+  return line;
+}
+// viele oder lange Namen: kleiner, bis alles in die Überschrift passt
+function fitPrize(){
+  const line=$('who').querySelector('.prize'),room=$('who');if(!line||!line.offsetWidth)return;
+  line.style.fontSize='';
+  for(let size=20;size>12&&(line.offsetWidth>room.clientWidth||line.scrollWidth>line.clientWidth+1||line.offsetHeight>Math.max(44,room.clientHeight));)line.style.fontSize=--size+'px';
+}
+// Der Token aus der Überschrift fliegt zu einer Person (oder zurück): er schrumpft unterwegs auf die Größe der
+// kleinen Token, und das Fragezeichen verschwindet dabei
+function prizeFly(from,to,big,done){
+  const base=rect($('game')),u=el('div','prizeFly'),face=coinFace('?'),dx=to.x-from.x,dy=to.y-from.y,steps=[],small=13/40,back=to.w>from.w;
+  u.setAttribute('aria-hidden','true');u.append(face);u.style.left=from.x-base.left+'px';u.style.top=from.y-base.top+'px';$('game').append(u);
+  const a=back?small:big/40,z=back?big/40:small,lift=Math.min(40,Math.hypot(dx,dy)*.12);
+  for(let n=0;n<=48;n++){
+    const t=n/48,e=smooth(t),arc=Math.sin(Math.PI*e);
+    steps.push({offset:t,transform:`translate(${dx*e}px,${dy*e-lift*arc}px) scale(${a+(z-a)*e+.25*arc})`});
+  }
+  for(const part of [...face.children].slice(1))part.animate(back?[{opacity:0},{opacity:0,offset:.3},{opacity:1}]:[{opacity:1},{opacity:1,offset:.3},{opacity:0}],{duration:900,fill:'both'});
+  u.animate(steps,{duration:900,fill:'both'}).finished.then(()=>{u.remove();done()});
+}
 // quer schwebt der Hinweis unter dem Kasten; nur wenn er dort auf die Überschrift oder die Karten stieße, steht er neben dem Text
 function placeAsk(){
+  fitPrize();
   const row=$('askRow'),box=$('others'),game=$('game');
   if(upright()){row.classList.remove('side');row.style.left=row.style.top='';return}
   const chip=row.firstChild||$('who').querySelector('.ask');
@@ -3194,8 +3257,8 @@ function render(keepMsg){
       if(!byButton())row.classList.add(bet?'bet':G.picking==k?'picking':'can');
       pressable(row,bet?`Einspruch von ${x.name} zurücknehmen`:`${x.name} erhebt Einspruch`,()=>challenge(k));
     }
-    // nach dem Umdrehen: wer Titel und Interpret gewusst hat, wird hier angetippt
-    if(G.phase=='shown'&&mayName(k)){
+    // nach dem Umdrehen: wer Titel und Interpret gewusst hat, wird mit Handys hier angetippt, sonst in der Überschrift (prize)
+    if(G.phase=='shown'&&!byButton()){
       row.classList.add(G.bonus===k?'bet':'can');
       pressable(row,`${x.name} hat Titel und Interpret gewusst`,()=>award(k)).setAttribute('aria-pressed',G.bonus===k);
     }
@@ -3481,6 +3544,9 @@ function coinMoves(was){
   const placed=now.bets.filter(k=>!last.bets.includes(k)),gone=last.bets.filter(k=>!now.bets.includes(k));
   const diff=now.counts.map((n,k)=>n-last.counts[k]+(placed.includes(k)?1:0)-(gone.includes(k)&&G.phase=='guess'?1:0));
   if(!placed.length&&!gone.length&&!diff.some(d=>d))return;
+  // der Token aus der Überschrift: er bleibt dort liegen, bis er losfliegt, und fehlt, bis er zurück ist
+  const token=G.phase=='shown'&&byButton()&&$('who').querySelector('.prize svg');
+  if(token&&diff.some(d=>d))token.style.visibility=typeof G.bonus=='number'&&!diff.some(d=>d<0)?'visible':'hidden';
   requestAnimationFrame(()=>{
     if(G!=game)return;
     const spots=coinSpots(),// ab fünf steht nur noch ein Token mit Zahl da: der bleibt liegen, und der neue fliegt obendrauf
@@ -3537,6 +3603,12 @@ function coinMoves(was){
       show(before);
       // erst wenn Karte und Kasten stillstehen, wird gemessen: beim Aufdecken klappt der Kasten noch auf,
       // und die Zeile der Person liegt dann woanders als beim ersten Bild
+      if(token&&prev==null)return void Promise.all([arrived($('others'))]).then(()=>{
+        const at=$('who').querySelector('.prize svg'),spot=coinSpots(),to=spot.rows[k];
+        if(G!=game||G.bonus!==k||!at||!to)return show(total);
+        at.style.visibility='hidden';
+        prizeFly({...spot.of(at),w:40},{...to,w:13},at.clientWidth||38,()=>show(total));
+      });
       const card=prev==null&&songCard();
       Promise.all([arrived($('others')),card&&arrived(card)]).then(()=>{
         if(G!=game)return show(total);
@@ -3554,6 +3626,11 @@ function coinMoves(was){
     });
     for(const k of losers){
       const from=was.rows[k];if(!from)continue;
+      // doch nicht gewusst: der Token kommt zurück in die Überschrift
+      if(token&&G.bonus==null){
+        prizeFly({...from,w:13},{...spots.of(token),w:40},token.clientWidth||38,()=>{const at=$('who').querySelector('.prize svg');if(at&&G.bonus==null)at.style.visibility=''});
+        continue;
+      }
       // Joker: die Token fliegen nacheinander in den Stapel, aus dem gleich die neue Karte kommt, und lösen sich dort auf
       const card=diff[k]<=-JOKER&&spots.of($('stage').querySelector('.card'));
       if(card)for(let n=0;n<JOKER;n++)toss(from,card,null,n*110,()=>poof(card));
