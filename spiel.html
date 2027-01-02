@@ -413,7 +413,8 @@ html body .prize button.name[aria-pressed=true]{box-shadow:none;background:#d9a5
 /* gedreht ist oben, was am Gerät unten ist */
 /* gehört die Karte jemand anderem, steht „Jahr prüfen“ unten rechts, nicht über dem Drehen-Knopf */
 .playing #fix:not(.at){position:fixed;right:150px;bottom:calc(10px + env(safe-area-inset-bottom));margin:0}
-@media(orientation:portrait){.playing #fix:not(.at){right:14px;bottom:calc(52px + env(safe-area-inset-bottom))}}
+@media(orientation:portrait){.playing #fix:not(.at){right:14px;bottom:calc(68px + env(safe-area-inset-bottom))}
+  .webapp.upside .playing #fix:not(.at){bottom:calc(92px + env(safe-area-inset-top))}}
 html.upside:has(body.playing){height:100vh;height:100dvh;overflow:hidden;transform:rotate(180deg);transform-origin:50% 50%}
 /* gedreht liegt der untere Rand unter der Statusleiste: dort Platz lassen */
 .webapp.upside body.playing{padding-bottom:calc(34px + env(safe-area-inset-top))}
@@ -3190,6 +3191,7 @@ function glideBox(){
     }
     const run=++glideRun;
     box.gliding=false;
+    $('game').style.removeProperty('grid-template-rows');
     for(const a of box.getAnimations({subtree:true}))a.cancel();
     box.classList.remove('gliding');
     // lief beim Zeichnen noch das vorige Klappen, sind Kasten und Stapel mit halber Breite gemessen: jetzt richtig
@@ -3217,7 +3219,23 @@ function glideBox(){
       steps=[{width:from.w+'px',height:from.h+'px',marginLeft:side+'px',marginRight:side+'px',marginBottom:to.h+to.m-from.h+'px',translate:`${old.left+old.width/2-end.left-end.width/2}px ${old.top-end.top}px`},
         {width:to.w+'px',height:to.h+'px',marginLeft:'0px',marginRight:'0px',marginBottom:to.m+'px',translate:'0px 0px'}];
     }
+    // hochkant im Raster: ist wenig Platz, quetscht die fertige Seite den Kasten in seine Zeile. Während der Bewegung
+    // hat er eine feste Höhe und drückte die Zeile auf, alles darunter liefe nach unten und spränge am Ende zurück.
+    // Deshalb bleiben die Zeilen so, wie sie am Ende sein werden
+    if(upright())$('game').style.gridTemplateRows=getComputedStyle($('game')).gridTemplateRows;
     const all=[box.animate(steps,timing)];
+    // ist er zugeklappt höher als offen, rückt die Seite ihn währenddessen anders ein: dann spränge er beim Start.
+    // Deshalb das erste Bild nachmessen und den Unterschied in die Verschiebung nehmen
+    {
+      all[0].pause();all[0].currentTime=0;
+      const first=rect(box),dx=old.left+old.width/2-first.left-first.width/2,dy=old.top-first.top;
+      if(Math.abs(dx)+Math.abs(dy)>.5){
+        const [x,y]=(steps[0].translate||'0px 0px').split(' ').map(parseFloat);
+        steps[0].translate=`${x+dx}px ${(y||0)+dy}px`;steps[1].translate||='0px 0px';
+        all[0].effect.setKeyframes(steps);
+      }
+      all[0].play();
+    }
     // ab vier Personen steht das Eingetippte in einer eigenen Spalte neben dem Namen
     const beside=box.classList.contains('guessed')&&$('game').dataset.size!='few';
     const gap=getComputedStyle(box.querySelector('.row')).rowGap;
@@ -3245,6 +3263,7 @@ function glideBox(){
     Promise.all(all.map(a=>a.finished)).then(()=>{
       if(run!=glideRun)return;
       box.classList.remove('gliding');box.gliding=false;
+      $('game').style.removeProperty('grid-template-rows');
       for(const a of all)a.cancel();
       if(!box.classList.contains('compact')){fitOthers();centerStage()}
       placeAsk();
