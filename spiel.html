@@ -2041,6 +2041,9 @@ const sideNow=side=>({0:'b',270:'r',180:'t',90:'l'})[(((ANGLE[side||'b']-turned(
 function seatMargin(){
   const web=document.documentElement.classList.contains('webapp'),margin={t:8,b:8,l:8,r:8};
   if(web){for(const k in margin)margin[k]=16;margin[sideNow('t')]=56+notch.offsetHeight}
+  // wer am unteren Rand des Geräts sitzt, zieht den Token nach oben: beginnt das zu nah am Rand,
+  // hält iPadOS es für das Hochwischen, das die App schließt
+  margin[sideNow('b')]=44;
   return margin;
 }
 // Platz freihalten, wo sonst keiner wäre: an den Seiten, an denen jemand sitzt, wird das Spiel schmaler,
