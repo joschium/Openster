@@ -2079,6 +2079,11 @@ function betButtons(settled){
     if(fresh){
       b=el('button');b.type='button';b.dataset.k=x.k;
       seatDrag(b,x.k);seatBets.append(b);
+      // ist der Stapel hereingerutscht, leuchtet er einmal auf, damit man ihn bemerkt
+      const glow='drop-shadow(0 0 4px #ffd87a) drop-shadow(0 0 16px #f2b340) drop-shadow(0 0 30px rgba(242,179,64,.9))';
+      b.addEventListener('animationend',e=>{
+        if(e.animationName=='seatIn')b.animate([{filter:'none',scale:1},{filter:glow,scale:1.18,offset:.45},{filter:'none',scale:1}],{duration:700,easing:'ease-in-out'});
+      });
     }
     if(spots){
       const to=spots[x.k];
