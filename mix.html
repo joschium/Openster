@@ -256,6 +256,7 @@ async function connect(){
   const login=()=>{sessionStorage.back=1;location.href='./?login=mix';return false};
   if(!localStorage.refresh||!(localStorage.scopes||'').includes('playlist-modify-private'))return login();
   const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',body:new URLSearchParams({client_id:localStorage.cid,grant_type:'refresh_token',refresh_token:localStorage.refresh})});
+  if(r.status>401)throw Error('Spotify antwortet gerade nicht. Versuch es gleich nochmal.');
   if(!r.ok){localStorage.removeItem('refresh');return login()}
   const d=await r.json();
   access=localStorage.access=d.access_token;

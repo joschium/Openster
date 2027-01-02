@@ -1110,11 +1110,17 @@ plates().forEach(movable);
 order();
 
 // ---------- Spotify ----------
+// Spotify tauscht den Schlüssel bei jedem Erneuern aus: fragen Playlists, Geräte und Player gleichzeitig,
+// darf nur einer erneuern, die anderen warten mit. Sonst gilt die Anmeldung plötzlich als abgelaufen
+let renewing;
 async function token(){
   if(!localStorage.refresh)throw Error('Verbinde dich zuerst auf der Openster-Startseite mit Spotify.');
   if(Date.now()<+localStorage.until)return;
+  return renewing||=renew().finally(()=>renewing=null);
+}
+async function renew(){
   const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',body:new URLSearchParams({client_id:localStorage.cid,grant_type:'refresh_token',refresh_token:localStorage.refresh})});
-  if(!r.ok)throw Error('Anmeldung abgelaufen. Öffne die Startseite und melde dich neu an.');
+  if(!r.ok)throw Error(r.status==400||r.status==401?'Anmeldung abgelaufen. Öffne die Startseite und melde dich neu an.':'Spotify antwortet gerade nicht. Versuch es gleich nochmal.');
   const d=await r.json();
   localStorage.access=d.access_token;
   localStorage.until=Date.now()+(d.expires_in-60)*1000;
@@ -1459,7 +1465,8 @@ const point=e=>{
   return a==180?{clientX:innerWidth-x,clientY:innerHeight-y}:a==90?{clientX:y,clientY:innerWidth-x}:a==270?{clientX:innerHeight-y,clientY:x}:e;
 };
 // in der Proberunde bleibt ein pausiertes Spiel unangetastet
-const save=()=>{if(window.TOUR)return;localStorage.game=JSON.stringify(G);window.netSync?.()};
+// ist der Speicher voll, geht das Spiel trotzdem weiter (nur ein Neuladen mittendrin kennt dann den letzten Stand)
+const save=()=>{if(window.TOUR)return;try{localStorage.game=JSON.stringify(G)}catch(e){console.warn(e)}window.netSync?.()};
 const key=s=>nk(s.first)+'|'+nk(s.title);
 
 // geprüften Song ziehen; unsichere werden auf Wunsch übersprungen
@@ -1562,9 +1569,11 @@ $('start').onclick=async()=>{
   const paused=stored('game','null');
   if(paused?.v==2&&paused.phase!='won'&&!await ask('Neues Spiel starten?','Das pausierte Spiel wird dabei verworfen.','Neues Spiel'))return;
   $('start').disabled=true;say('Startkarten werden geprüft …');
-  await begin(names.map((name,i)=>({name,side:sideOf(seats[i])})),deck,$('strict').checked,[],$('finish').checked);
+  try{
+    await begin(names.map((name,i)=>({name,side:sideOf(seats[i])})),deck,$('strict').checked,[],$('finish').checked);
+    say('');save();prepare();render();
+  }catch(e){say(e.message)}
   $('start').disabled=false;
-  say('');save();prepare();render();
 };
 // neues Spiel: die Tokens liegen wieder an den Plätzen, jede Person bekommt eine offene Startkarte
 async function begin(people,deck,strict,used=[],finish=false,start=0){
@@ -1605,7 +1614,7 @@ async function applySeats(game){
   const players=[];
   for(const [n,e] of els.entries()){
     const old=game.players[found.get(e)],name=e.value.trim()||old?.name||'Person '+(e.dataset.nr||n+1);
-    players.push(old?Object.assign(old,{name,side:sideOf(e)}):{name,cards:[await draw(game)],tokens:2,side:sideOf(e)});
+    players.push(old?Object.assign(old,{name,side:sideOf(e)}):{name,cards:[await draw(game)].filter(Boolean),tokens:2,side:sideOf(e)});
   }
   // alle Verweise auf Spielernummern mitziehen
   const before=game.players.slice(),to=k=>{const i=k==null?-1:players.indexOf(before[k]);return i<0?null:i};
@@ -1818,7 +1827,7 @@ async function joker(){
   if(!s){Object.assign(G,{right:false,thief:null});outOfSongs();save();return render()}
   const p=G.players[G.turn],after=p.cards.findIndex(c=>c.year>s.year),at=after<0?p.cards.length:after;
   p.tokens-=JOKER;p.cards.splice(at,0,s);G.peek=true;
-  if(p.cards.length>=GOAL&&(!G.finish||lastTurn()&&full().length==1))Object.assign(G,{phase:'won',winner:G.turn,song:s,slot:at,right:true,thief:null});
+  if(p.cards.length>=GOAL&&(!G.finish||lastTurn()&&full().length==1))Object.assign(G,{phase:'won',winner:G.turn,song:s,slot:at,right:true,thief:null,joker:true});
   else prepare();
   save();render();
   const drawn=[...$('line').querySelectorAll('.card[data-key]')].find(c=>c.dataset.key==(s.uri||`${s.year} ${s.artist} ${s.title}`));
@@ -2464,6 +2473,8 @@ function steal(){
 function settle(){
   const song=G.song,p=G.players[G.turn],same=c=>c===song||song.uri&&c.uri===song.uri;
   for(const x of G.players)x.cards=x.cards.filter(c=>!same(c));
+  // eine Joker-Karte wurde nicht geraten: mit anderem Jahr rutscht sie nur an die passende Stelle
+  if(G.joker){const at=p.cards.findIndex(c=>c.year>song.year);G.slot=at<0?p.cards.length:at}
   G.right=fits(p.cards,G.slot,song.year);G.thief=null;G.moved=false;
   if(G.right)p.cards.splice(G.slot,0,song);
   else{
@@ -2903,15 +2914,23 @@ function intro(){
 }
 // während des Songs zeigt der Kasten nur den Stand; die Zeitleisten kommen beim Aufdecken und zwischen den Zügen
 let peek=null,peekKey,wasOpen=true,reflow=false;
+// Kasten auf oder zu; zugeklappt bleibt der freie Platz reserviert, damit darunter nichts springt
+function reserve(open){
+  const box=$('others');
+  box.classList.remove('compact');box.style.marginBottom='';
+  fitOthers();
+  if(open)return;
+  const full=box.offsetHeight;
+  box.classList.add('compact');
+  box.style.marginBottom=Math.max(0,full-box.offsetHeight)+'px';
+}
 function fold(){
   const box=$('others'),key=G.turn+'/'+G.phase;
   if(key!=peekKey){peek=null;peekKey=key}
   const open=peek??G.phase!='guess';
   const more=el('button','peek',open?'Einklappen':'Zeitleisten zeigen');
   more.onclick=()=>{peek=!open;reflow=true;document.querySelectorAll('.dir').forEach(x=>x.remove());render(true)};box.append(more);
-  box.classList.remove('compact');box.style.marginBottom='';
-  fitOthers();
-  const full=box.offsetHeight;
+  reserve(true);
   // wie weit die Karten im Fächer auseinanderliegen, damit alle nebeneinander in die schmale Spalte passen
   for(const c of box.querySelectorAll('.cells')){
     const n=c.querySelectorAll('.has').length,w=c.firstElementChild?.offsetWidth||0,gaps=Math.max(1,n-1);
@@ -2919,11 +2938,7 @@ function fold(){
     c.style.setProperty('--mid',(n-1)/2);
     c.style.setProperty('--deg',Math.min(6,12/gaps)+'deg');
   }
-  // der freie Platz bleibt reserviert, damit darunter nichts springt
-  if(!open){
-    box.classList.add('compact');
-    box.style.marginBottom=Math.max(0,full-box.offsetHeight)+'px';
-  }
+  if(!open)reserve(false);
   const opened=open&&!wasOpen;wasOpen=open;return opened;
 }
 
@@ -2976,6 +2991,8 @@ function glideBox(){
     box.gliding=false;
     for(const a of box.getAnimations({subtree:true}))a.cancel();
     box.classList.remove('gliding');
+    // lief beim Zeichnen noch das vorige Klappen, sind Kasten und Stapel mit halber Breite gemessen: jetzt richtig
+    reserve(!shut);centerStage();
     const to=size(),timing={...MOVE,fill:'both'},end=rect(box),left=parseFloat(getComputedStyle(box).marginLeft)||0;
     // Hinweis jetzt schon an seinen Endplatz setzen: gleich beim Klappen stimmen die Maße kurz nicht
     placeAsk();
@@ -3026,7 +3043,7 @@ function glideBox(){
       if(run!=glideRun)return;
       box.classList.remove('gliding');box.gliding=false;
       for(const a of all)a.cancel();
-      if(!box.classList.contains('compact'))fitOthers();
+      if(!box.classList.contains('compact')){fitOthers();centerStage()}
       placeAsk();
     }).catch(()=>{});
   });

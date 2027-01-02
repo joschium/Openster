@@ -32,7 +32,7 @@ const Netz=(()=>{
   }
   // bleibt an einem Zweig dran; meldet bei jeder Änderung den ganzen Inhalt
   function listen(path,changed,lost){
-    let source,tree=null,closed=false,retry;
+    let source,tree=null,closed=false,retry,opening=0;
     function set(at,data){
       const keys=at.split('/').filter(Boolean);
       if(!keys.length)return void(tree=data);
@@ -44,7 +44,11 @@ const Netz=(()=>{
     async function open(){
       clearTimeout(retry);source?.close();
       if(closed)return;
-      try{source=new EventSource(url(path,await signIn()))}catch(e){return again()}
+      // wird während der Anmeldung noch einmal geöffnet oder geschlossen, gilt nur der letzte Versuch
+      const mine=++opening;
+      let me;try{me=await signIn()}catch(e){if(mine==opening)again();return}
+      if(closed||mine!=opening)return;
+      source=new EventSource(url(path,me));
       const apply=patch=>e=>{
         const {path:at,data}=JSON.parse(e.data);
         if(patch)for(const k in data)set(at+'/'+k,data[k]);else set(at,data);

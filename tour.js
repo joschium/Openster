@@ -221,7 +221,7 @@ function cards(){
 function scan(){
   $('setup').hidden=true;$('app').hidden=false;$('msg').textContent='';
   const get=async path=>{
-    if(Date.now()>+localStorage.until)await token({grant_type:'refresh_token',refresh_token:localStorage.refresh});
+    if(Date.now()>+localStorage.until)await (typeof fresh=='function'?fresh():token({grant_type:'refresh_token',refresh_token:localStorage.refresh}));
     const r=await fetch('https://api.spotify.com/v1/'+path,{headers:{Authorization:'Bearer '+localStorage.access}});
     if(!r.ok)throw Error();return r.json();
   };

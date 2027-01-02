@@ -167,6 +167,8 @@ let scanner,playing=false,device;
 
 async function token(params){
   const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',body:new URLSearchParams({client_id:localStorage.cid,...params})});
+  // nur wenn Spotify die Anmeldung wirklich ablehnt, ist sie weg; bei einer Störung bleibt sie
+  if(r.status>401)throw Error('Spotify antwortet gerade nicht. Versuch es gleich nochmal.');
   const d=await r.json();
   if(!r.ok){localStorage.removeItem('refresh');throw Error('Anmeldung abgelaufen. Bitte Seite neu laden.')}
   localStorage.access=d.access_token;
@@ -175,8 +177,12 @@ async function token(params){
   if(d.refresh_token)localStorage.refresh=d.refresh_token;
 }
 
+// fragen mehrere gleichzeitig, erneuert nur einer: Spotify tauscht den Schlüssel dabei jedes Mal aus
+let renewing;
+const fresh=async()=>{if(Date.now()>+localStorage.until)await (renewing||=token({grant_type:'refresh_token',refresh_token:localStorage.refresh}).finally(()=>renewing=null))};
+
 async function api(path,method='GET',body){
-  if(Date.now()>+localStorage.until)await token({grant_type:'refresh_token',refresh_token:localStorage.refresh});
+  await fresh();
   const r=await fetch('https://api.spotify.com/v1/me/player'+path,{method,headers:{Authorization:'Bearer '+localStorage.access},body:body&&JSON.stringify(body)});
   if(r.status==429)throw await spotifyBremse(r);
   if(!r.ok)throw Error(r.status==403?'Spotify hat abgelehnt. Premium und User Management prüfen.':r.status==404?'Kein Gerät gefunden. Öffne Spotify kurz und komm zurück.':'Spotify-Fehler '+r.status);
@@ -335,7 +341,7 @@ async function play(id){
 // die Seite ist selbst ein Abspielgerät (Web Playback SDK), die Spotify-App bleibt als Ersatz
 let player,webId,webError='',pendingPause;
 const canStream=()=>(localStorage.scopes||'').includes('streaming');
-const fresh=async()=>{if(Date.now()>+localStorage.until)await token({grant_type:'refresh_token',refresh_token:localStorage.refresh})};
+
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 function startPlayer(){
   if(player||window.onSpotifyWebPlaybackSDKReady)return;

@@ -147,6 +147,7 @@ async function connect(){
     return false;
   }
   const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',body:new URLSearchParams({client_id:localStorage.cid,grant_type:'refresh_token',refresh_token:localStorage.refresh})});
+  if(r.status>401)throw Error('Spotify antwortet gerade nicht. Versuch es gleich nochmal.');
   if(!r.ok){localStorage.removeItem('refresh');return connect()}
   const d=await r.json();
   access=localStorage.access=d.access_token;
