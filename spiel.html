@@ -2881,11 +2881,12 @@ function status(){
   const below=upright();wasUpright=below;
   const p=G.players[G.turn],thief=G.thief!=null&&G.players[G.thief].name,got=typeof G.bonus=='number'&&G.players[G.bonus].name;
   const back=byButton()&&got&&G.bonus!==G.turn,others=byButton()?G.bets.map(b=>G.players[b.p].name):[];
-  const who=!byButton()?'Wer kannte Titel & Interpret? Namen antippen':
-    others.length?`Titel & Interpret? Erst ${p.name}, dann ${others.join(', ')}`:`Titel & Interpret gewusst? ${p.name} antippen`;
+  const order=others.length?`Titel & Interpret? Erst ${p.name}, dann ${others.join(', ')}`:'';
+  const who=!byButton()?'Wer kannte Titel & Interpret? Namen antippen':order||`Titel & Interpret gewusst? ${p.name} antippen`;
   const ask=G.phase=='shown'?got?back?`✓ ${got} bekommt den Token zurück`:`✓ +${amount(G.value??1)} Token für ${got}`:who:
     G.phase!='guess'||G.slot==null?'':G.picking!=null?`${G.players[G.picking].name}: freie Stelle wählen`:
-    openSlots()>0&&G.players.some((x,k)=>k!=G.turn&&x.tokens>=1&&!G.bets.some(b=>b.p==k))?byButton()?'Einspruch? Eigenen Token legen':'Einspruch? Jetzt Namen antippen':'';
+    // sobald jemand Einspruch erhoben hat, steht schon vor dem Umdrehen da, wer in welcher Reihenfolge raten darf
+    order||(    openSlots()>0&&G.players.some((x,k)=>k!=G.turn&&x.tokens>=1&&!G.bets.some(b=>b.p==k))?byButton()?'Einspruch? Eigenen Token legen':'Einspruch? Jetzt Namen antippen':'');
   const text=G.phase=='shown'?G.right?`Richtig, ${p.name}!`:thief?`Falsch. ${thief} bekommt die Karte!`:`Leider falsch, ${p.name}.`:
     G.phase=='won'?G.out?.length>1?'Gleichstand!':`${winners()} gewinnt!`:`${p.name} ist dran`;
   const closing=G.finish&&G.phase!='won'&&full().length;
