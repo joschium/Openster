@@ -320,13 +320,16 @@ label:has(#strict,#autoturn,#finish){display:flex;align-items:center;justify-con
 #game.turning .ask{opacity:0;transition:none;pointer-events:none}
 /* wie es ausging, steht beim Raten um Titel und Interpret hier statt in der Überschrift: eine Nachricht, kein Knopf */
 #game .ask.result{background:#1f1d1b;color:#f4efe6}
-/* der Token für Titel und Interpret: er liegt in der Überschrift bereit, bis klar ist, wer ihn bekommt */
-.prize{display:inline-flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.2em .3em;font-size:20px;line-height:1.2}
-.prize svg{flex:none;width:1.9em;height:1.9em;margin-right:.25em;border-radius:50%;box-shadow:0 2px 6px rgba(31,29,27,.3)}
+/* der Token für Titel und Interpret: er liegt in der Überschrift bereit, bis klar ist, wer ihn bekommt,
+   so groß wie die Stapel am Rand. Die Überschrift selbst bleibt gleich hoch, er ragt nach oben in die freie Fläche */
+.prize{display:flex;align-items:center;gap:14px;max-width:100%;align-self:flex-end;font-size:20px;line-height:1.2}
+.prize svg{flex:none;width:var(--q,76px);height:var(--q,76px);border-radius:50%;box-shadow:0 3px 8px rgba(31,29,27,.35)}
+.prize .ways{display:flex;flex-direction:column;align-items:flex-start;gap:.15em;min-width:0}
+.prize .names{display:flex;flex-wrap:wrap;align-items:center;gap:.2em .3em}
 .prize.new svg{animation:prize .5s cubic-bezier(.3,1.5,.5,1) backwards}
 @keyframes prize{from{scale:0}}
 .prize .name{box-sizing:border-box;width:auto;max-width:9em;min-height:0;margin:0;padding:.3em .7em;border:2px solid transparent;border-radius:99px;background:none;box-shadow:none;color:inherit;font:inherit;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.prize span.name{padding-inline:.1em}
+.prize span.name{padding:0}
 html body .prize button.name{border-color:#d9a54c!important;background:rgba(217,165,76,.16);position:relative;overflow:visible}
 html body .prize button.name::after{content:'';position:absolute;inset:-6px -2px}
 html body .prize button.name[aria-pressed=true]{box-shadow:none;background:#d9a54c;color:#1f1d1b}
@@ -353,7 +356,7 @@ html body .prize button.name[aria-pressed=true]{box-shadow:none;background:#d9a5
 /* Knöpfe und Zeile behalten beim Tippen ihre Höhe: nichts davon darf das Layout verschieben */
 .playing #controls{display:flow-root}
 @media(orientation:landscape) and (min-width:900px){.playing #who{height:40px;flex-wrap:nowrap;white-space:nowrap}}
-@media(orientation:portrait) and (min-width:700px){.playing #who{height:64px;min-height:0;line-height:1.3}}
+@media(orientation:portrait) and (min-width:700px){.playing #who{height:84px;min-height:0;line-height:1.3}}
 /* hochkant bekommt „Jahr prüfen“ auf der Karte seinen eigenen Platz, sonst liegt es auf dem Titel */
 @media(orientation:portrait) and (min-width:700px){
   /* im flachen Streifen rückt die Jahreszahl hoch und der Knopf (direkt unter der Zahl reicht „Prüfen“) kommt darunter: so bleibt rechts alles für den Titel */
@@ -2934,30 +2937,40 @@ function prize(){
   line.append(coinFace('?'));
   // vergeben: sein Platz bleibt frei, damit die Namen nicht rutschen
   if(typeof G.bonus=='number')line.firstChild.style.visibility='hidden';
+  const ways=el('span','ways'),names=el('span','names');
+  ways.append(el('span','','Titel & Interpret?'));line.append(ways);
   if(G.bets.length){
     // vor dem Umdrehen ist es ein Satz, danach stehen die Namen als Knöpfe da
     const list=[G.turn,...G.bets.map(b=>b.p)].map((k,n,all)=>{const e=name(k);if(!shown&&n<all.length-1)e.textContent+=',';return e});
-    line.append('Erst',list[0],'dann',...list.slice(1));
+    names.append('Erst',list[0],'dann',...list.slice(1));
   }
-  else line.append('Titel & Interpret?',...shown?[name(G.turn)]:[]);
+  else if(shown)names.append(name(G.turn));
+  if(names.firstChild)ways.append(names);
   if(!was||was.matches('.new')){line.classList.add('new');line.onanimationend=()=>line.classList.remove('new')}
   return line;
 }
-// viele oder lange Namen: kleiner, bis alles in die Überschrift passt
+// Token und Namen nutzen die freie Fläche über der Überschrift; liegt dort schon etwas oder sind es viele Namen, wird es kleiner
 function fitPrize(){
   const line=$('who').querySelector('.prize'),room=$('who');if(!line||!line.offsetWidth)return;
-  line.style.fontSize='';
-  for(let size=20;size>12&&(line.offsetWidth>room.clientWidth||line.scrollWidth>line.clientWidth+1||line.offsetHeight>Math.max(44,room.clientHeight));)line.style.fontSize=--size+'px';
+  line.style.fontSize='';line.style.setProperty('--q','76px');
+  const me=rect(line),floor=rect(room).bottom,chip=$('askRow').firstChild;
+  // das Feld des Stapels reicht weiter nach unten als die Karten: gezählt wird ab den Karten selbst
+  const field=rect($('stage')),deck=parseFloat(getComputedStyle($('stage'),'::before').width)||$('stage').firstElementChild?.offsetHeight||0;
+  const pile=new DOMRect(field.left+field.width/2-deck/2,field.top+field.height/2-deck/2,deck,deck);
+  const above=[[pile,18],[rect($('others')),chip&&!upright()?50:8]].filter(([r])=>r.width&&r.left<me.right+8&&r.right>me.left-8&&r.top<floor).map(([r,air])=>r.bottom+air);
+  const high=Math.max(40,Math.min(84,floor-Math.max(0,...above)));
+  line.style.setProperty('--q',Math.min(76,high)+'px');
+  for(let size=20;size>12&&(line.offsetWidth>room.clientWidth||line.scrollWidth>line.clientWidth+1||line.offsetHeight>high+1);)line.style.fontSize=--size+'px';
 }
 // Der Token aus der Überschrift fliegt zu einer Person (oder zurück): er schrumpft unterwegs auf die Größe der
 // kleinen Token, und das Fragezeichen verschwindet dabei
 function prizeFly(from,to,big,done){
-  const base=rect($('game')),u=el('div','prizeFly'),face=coinFace('?'),dx=to.x-from.x,dy=to.y-from.y,steps=[],small=13/40,back=to.w>from.w;
-  u.setAttribute('aria-hidden','true');u.append(face);u.style.left=from.x-base.left+'px';u.style.top=from.y-base.top+'px';$('game').append(u);
-  const a=back?small:big/40,z=back?big/40:small,lift=Math.min(40,Math.hypot(dx,dy)*.12);
+  const base=rect($('game')),u=el('div','prizeFly'),face=coinFace('?'),dx=to.x-from.x,dy=to.y-from.y,steps=[],small=13/big,back=to.w>from.w;
+  u.setAttribute('aria-hidden','true');u.append(face);Object.assign(u.style,{width:big+'px',height:big+'px',margin:-big/2+'px'});u.style.left=from.x-base.left+'px';u.style.top=from.y-base.top+'px';$('game').append(u);
+  const a=back?small:1,z=back?1:small,lift=Math.min(40,Math.hypot(dx,dy)*.12);
   for(let n=0;n<=48;n++){
     const t=n/48,e=smooth(t),arc=Math.sin(Math.PI*e);
-    steps.push({offset:t,transform:`translate(${dx*e}px,${dy*e-lift*arc}px) scale(${a+(z-a)*e+.25*arc})`});
+    steps.push({offset:t,transform:`translate(${dx*e}px,${dy*e-lift*arc}px) scale(${a+(z-a)*e+.1*arc})`});
   }
   for(const part of [...face.children].slice(1))part.animate(back?[{opacity:0},{opacity:0,offset:.3},{opacity:1}]:[{opacity:1},{opacity:1,offset:.3},{opacity:0}],{duration:900,fill:'both'});
   u.animate(steps,{duration:900,fill:'both'}).finished.then(()=>{u.remove();done()});
